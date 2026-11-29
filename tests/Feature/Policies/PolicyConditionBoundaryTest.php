@@ -409,3 +409,41 @@ describe('les deux chemins d\'autorisation ne se croisent jamais', function (): 
             ->and($policy->delete($utilisateur))->toBeFalse();
     });
 });
+
+describe('les abilites de collection d\'un utilisateur ne passent pas par les permissions', function (): void {
+    it('ouvre la liste et la creation a un utilisateur sans aucune permission', function (): void {
+        $utilisateur = User::factory()->create();
+
+        expect(new GoalPolicy()->viewAny($utilisateur))->toBeTrue()
+            ->and(new GoalPolicy()->create($utilisateur))->toBeTrue()
+            ->and(new SupplementLogPolicy()->viewAny($utilisateur))->toBeTrue()
+            ->and(new SupplementLogPolicy()->create($utilisateur))->toBeTrue();
+    });
+});
+
+describe('rouvrir une seance', function (): void {
+    /**
+     * Le proprietaire porte l'identifiant de l'administrateur : sans la garde de
+     * type, l'administrateur passerait pour le proprietaire de la seance.
+     */
+    it('refuse a un administrateur de rouvrir la seance dont l\'identifiant est le sien', function (): void {
+        $administrateur = adminGranted(['Update:Workout']);
+        $proprietaire = User::factory()->create(['id' => $administrateur->id]);
+        $seance = Workout::factory()->create(['user_id' => $proprietaire->id, 'ended_at' => now()->subMinute()]);
+
+        expect(new WorkoutPolicy()->reopen($administrateur, $seance))->toBeFalse()
+            ->and(new WorkoutPolicy()->reopen($proprietaire, $seance))->toBeTrue();
+    });
+
+    /**
+     * L'instant lu par l'appelant fait foi : une seance close il y a 20 minutes
+     * est hors delai a l'heure courante, et dans le delai a l'instant passe.
+     */
+    it('juge le delai a l\'instant fourni, pas a l\'horloge', function (): void {
+        $proprietaire = User::factory()->create();
+        $seance = Workout::factory()->create(['user_id' => $proprietaire->id, 'ended_at' => now()->subMinutes(20)]);
+
+        expect(new WorkoutPolicy()->reopen($proprietaire, $seance, now()->subMinutes(10)))->toBeTrue()
+            ->and(new WorkoutPolicy()->reopen($proprietaire, $seance))->toBeFalse();
+    });
+});
