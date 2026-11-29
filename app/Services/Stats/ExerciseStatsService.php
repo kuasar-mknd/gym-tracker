@@ -66,20 +66,22 @@ final class ExerciseStatsService
             ->whereIn('id', $parExercice->pluck('exercise_id')->all())
             ->pluck('category', 'id');
 
+        /** @var array<string, float> $volumes Les catégories sont celles de `ExerciseCategory`, jamais numériques. */
         $volumes = [];
 
         foreach ($parExercice as $workoutLine) {
-            $exerciceId = is_numeric($workoutLine->exercise_id) ? (int) $workoutLine->exercise_id : 0;
+            /** @var int $exerciceId */
+            $exerciceId = $workoutLine->exercise_id;
             $categorie = $categories[$exerciceId] ?? null;
             $cle = is_string($categorie) ? $categorie : 'Unknown';
 
             // `SUM()` rend NULL quand tout le groupe l'est : `sets.weight` et
             // `sets.reps` sont nullables.
-            $volumes[$cle] = ($volumes[$cle] ?? 0.0) + (is_numeric($workoutLine->volume) ? (float) $workoutLine->volume : 0.0);
+            $volumes[$cle] = ($volumes[$cle] ?? 0.0) + (is_numeric($workoutLine->volume) ? $workoutLine->volume : 0.0);
         }
 
         return array_map(
-            fn (string|int $categorie, float $volume): MuscleDistributionStat => new MuscleDistributionStat((string) $categorie, $volume),
+            fn (string $categorie, float $volume): MuscleDistributionStat => new MuscleDistributionStat($categorie, $volume),
             array_keys($volumes),
             $volumes,
         );
@@ -149,10 +151,13 @@ final class ExerciseStatsService
 
                     $jour = CarbonImmutable::parse($demarreLe);
 
+                    /** @var float $epley1rm */
+                    $epley1rm = $set->epley_1rm;
+
                     return new Exercise1RMProgressPoint(
                         $jour->format('d/m'),
                         $jour->format('Y-m-d'),
-                        is_numeric($set->epley_1rm) ? round((float) $set->epley_1rm, 2) : 0.0,
+                        round($epley1rm, 2),
                     );
                 })
                 ->all()

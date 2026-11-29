@@ -19,10 +19,10 @@ final class BodyStatsService
             now()->addMinutes(30),
             function () use ($user): LatestBodyMetrics {
                 $measurements = $user->bodyMeasurements()
-                    // `id` et `user_id` etaient selectionnes sans jamais etre
-                    // lus : la closure ne rend que le poids et la masse grasse.
-                    // `measured_at` reste, il sert de cle de tri juste dessous.
-                    ->select(['weight', 'body_fat', 'measured_at'])
+                    // `id`, `user_id` et `measured_at` etaient selectionnes sans
+                    // jamais etre lus : la closure ne rend que le poids et la
+                    // masse grasse, et le tri n'exige pas la colonne.
+                    ->select(['weight', 'body_fat'])
                     ->latest('measured_at')
                     ->take(2)
                     ->get();
@@ -31,7 +31,7 @@ final class BodyStatsService
                 $previous = $measurements->skip(1)->first();
 
                 $weightChange = $latest !== null && $previous !== null
-                    ? round((float) $latest->weight - (float) $previous->weight, 1)
+                    ? round($latest->weight - $previous->weight, 1)
                     : 0.0;
 
                 return new LatestBodyMetrics(

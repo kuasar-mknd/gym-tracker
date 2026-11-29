@@ -51,7 +51,7 @@ final class VolumeStatsService
                  */
                 $workouts = $user->workouts()
                     ->where('started_at', '>=', now()->subDays($jours))
-                    ->select(['id', 'started_at', 'started_at_offset', 'name', 'workout_volume'])
+                    ->select(['started_at', 'started_at_offset', 'name', 'workout_volume'])
                     ->orderBy('started_at')
                     ->orderBy('id')
                     ->get();
@@ -204,19 +204,25 @@ final class VolumeStatsService
         $maintenant ??= now();
         $debutDeSemaine = $maintenant->copy()->startOfWeek();
         $semainePrecedente = $debutDeSemaine->copy()->subWeek()->startOfWeek();
+        $finDeSemaine = $debutDeSemaine->copy()->endOfWeek();
         $weekKey = $debutDeSemaine->format('Y-W');
 
         $comparison = Cache::remember(
             ClesDeStats::seances($user, "weekly_volume_to_date.{$weekKey}"),
             $maintenant->copy()->addMinutes(10),
-            fn (): array => $this->calculateComparison(
-                $user,
-                $debutDeSemaine,
-                $semainePrecedente,
-                $maintenant->copy()->subWeek(),
-                $debutDeSemaine->copy()->endOfWeek(),
-                compterLesSeances: true,
-            )
+            fn (): array => [
+                ...$this->calculateComparison(
+                    $user,
+                    $debutDeSemaine,
+                    $semainePrecedente,
+                    $maintenant->copy()->subWeek(),
+                    $finDeSemaine,
+                ),
+                'sessions_count' => $user->seancesFaites()
+                    ->where('workouts.started_at', '>=', $debutDeSemaine)
+                    ->where('workouts.started_at', '<=', $finDeSemaine)
+                    ->count(),
+            ]
         );
 
         return new VolumeComparison(
@@ -257,16 +263,18 @@ final class VolumeStatsService
                 // Le regroupement et la somme se font en SQL : ramener des mois
                 // entiers de séances en PHP pour les additionner ne tiendrait pas
                 // sur un long historique.
+                $moisAffiches = collect(range($months - 1, 0))
+                    ->map(fn (int $i): Carbon => $debutDuMois->copy()->subMonths($i));
+
                 $results = $user->workouts()
                     ->toBase()
-                    ->where('started_at', '>=', $debutDuMois->copy()->subMonths($months - 1))
+                    ->where('started_at', '>=', $moisAffiches->first())
                     ->selectRaw("DATE_FORMAT(started_at, '%Y-%m') as month, SUM(workout_volume) as volume")
                     ->groupBy('month')
                     ->pluck('volume', 'month');
 
-                return collect(range($months - 1, 0))
-                    ->map(function (int $i) use ($results, $debutDuMois): MonthlyVolumePoint {
-                        $date = $debutDuMois->copy()->subMonths($i);
+                return $moisAffiches
+                    ->map(function (Carbon $date) use ($results): MonthlyVolumePoint {
                         $monthKey = $date->format('Y-m');
                         $sum = $results->get($monthKey) ?? 0.0;
 
@@ -298,10 +306,9 @@ final class VolumeStatsService
      * @param  Carbon  $prevStart  Le début de la période précédente.
      * @param  Carbon  $prevEnd  La fin de la période précédente.
      * @param  Carbon|null  $currentEnd  La fin de la période courante ; à défaut, elle n'a pas de borne.
-     * @param  bool  $compterLesSeances  Lire aussi les séances faites de la période courante (`User::seancesFaites()`), par une requête à part ; sinon `sessions_count` vaut 0.
-     * @return array{current_volume: float, previous_volume: float, difference: float, percentage: float|null, sessions_count: int} Le pourcentage est nul quand il n'y a rien à comparer.
+     * @return array{current_volume: float, previous_volume: float, difference: float, percentage: float|null} Le pourcentage est nul quand il n'y a rien à comparer.
      */
-    private function calculateComparison(User $user, Carbon $currentStart, Carbon $prevStart, Carbon $prevEnd, ?Carbon $currentEnd = null, bool $compterLesSeances = false): array
+    private function calculateComparison(User $user, Carbon $currentStart, Carbon $prevStart, Carbon $prevEnd, ?Carbon $currentEnd = null): array
     {
         $dansLaPeriodeCourante = $currentEnd === null ? 'started_at >= ?' : 'started_at >= ? AND started_at <= ?';
         $bornesCourantes = $currentEnd === null ? [$currentStart] : [$currentStart, $currentEnd];
@@ -324,17 +331,13 @@ final class VolumeStatsService
             SUM(CASE WHEN started_at <= ? THEN workout_volume ELSE 0 END) as previous_volume
         ", [...$bornesCourantes, $prevEnd]);
 
-        /** @var \stdClass|null $stats */
+        // Une agrégation sans groupe rend toujours une ligne, aux sommes nulles
+        // quand aucune séance ne tombe dans la plage.
+        /** @var \stdClass $stats */
         $stats = $query->first();
 
-        $sessionsCount = $compterLesSeances
-            ? $user->seancesFaites()
-                ->where('workouts.started_at', '>=', $currentStart)
-                ->when($currentEnd !== null, fn ($requete) => $requete->where('workouts.started_at', '<=', $currentEnd))
-                ->count()
-            : 0;
-        $currentVolume = is_numeric($stats?->current_volume) ? (float) $stats->current_volume : 0.0;
-        $previousVolume = is_numeric($stats?->previous_volume) ? (float) $stats->previous_volume : 0.0;
+        $currentVolume = is_numeric($stats->current_volume) ? (float) $stats->current_volume : 0.0;
+        $previousVolume = is_numeric($stats->previous_volume) ? (float) $stats->previous_volume : 0.0;
 
         $diff = $currentVolume - $previousVolume;
 
@@ -358,7 +361,6 @@ final class VolumeStatsService
             'previous_volume' => $previousVolume,
             'difference' => $diff,
             'percentage' => $percentage,
-            'sessions_count' => $sessionsCount,
         ];
     }
 }
