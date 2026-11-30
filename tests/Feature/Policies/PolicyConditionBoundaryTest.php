@@ -427,9 +427,10 @@ describe('rouvrir une seance', function (): void {
      * type, l'administrateur passerait pour le proprietaire de la seance.
      */
     it('refuse a un administrateur de rouvrir la seance dont l\'identifiant est le sien', function (): void {
+        $this->travelTo('2026-11-29 12:00:00');
         $administrateur = adminGranted(['Update:Workout']);
         $proprietaire = User::factory()->create(['id' => $administrateur->id]);
-        $seance = Workout::factory()->create(['user_id' => $proprietaire->id, 'ended_at' => now()->subMinute()]);
+        $seance = Workout::factory()->create(['user_id' => $proprietaire->id, 'ended_at' => '2026-11-29 11:59:00']);
 
         expect(new WorkoutPolicy()->reopen($administrateur, $seance))->toBeFalse()
             ->and(new WorkoutPolicy()->reopen($proprietaire, $seance))->toBeTrue();
@@ -440,8 +441,9 @@ describe('rouvrir une seance', function (): void {
      * est hors delai a l'heure courante, et dans le delai a l'instant passe.
      */
     it('juge le delai a l\'instant fourni, pas a l\'horloge', function (): void {
+        $this->travelTo('2026-11-29 12:00:00');
         $proprietaire = User::factory()->create();
-        $seance = Workout::factory()->create(['user_id' => $proprietaire->id, 'ended_at' => now()->subMinutes(20)]);
+        $seance = Workout::factory()->create(['user_id' => $proprietaire->id, 'ended_at' => '2026-11-29 11:40:00']);
 
         expect(new WorkoutPolicy()->reopen($proprietaire, $seance, now()->subMinutes(10)))->toBeTrue()
             ->and(new WorkoutPolicy()->reopen($proprietaire, $seance))->toBeFalse();
