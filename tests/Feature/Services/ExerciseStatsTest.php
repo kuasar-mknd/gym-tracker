@@ -67,6 +67,47 @@ it('répartit le volume par groupe musculaire', function (): void {
 });
 
 /**
+ * Deux exercices d'une même catégorie additionnent leurs volumes.
+ *
+ * L'accumulation part de zéro pour la première ligne d'une catégorie et reprend
+ * le total déjà posé pour la suivante : sans la reprise, la dernière ligne lue
+ * écraserait les autres.
+ */
+it('additionne le volume des exercices d’une même catégorie', function (): void {
+    $user = User::factory()->create();
+
+    serieDeCategorie($user, 'Pectoraux', 100, 10);   // 1000
+    serieDeCategorie($user, 'Pectoraux', 50, 10);    // 500
+
+    $repartition = app(ExerciseStatsService::class)->getMuscleDistribution($user->refresh());
+
+    expect($repartition)->toHaveCount(1)
+        ->and($repartition[0]->category)->toBe('Pectoraux')
+        ->and($repartition[0]->volume)->toBe(1500.0);
+});
+
+/**
+ * Une série cochée sans poids vaut zéro, pas moins un ni un.
+ *
+ * `SUM()` rend NULL quand tout le groupe l'est : la catégorie apparaît alors
+ * avec un volume nul, et c'est le repli sur 0.0 qui l'écrit.
+ */
+it('donne un volume nul à une catégorie dont les séries n’ont pas de poids', function (): void {
+    $user = User::factory()->create();
+
+    $exercise = serieDeCategorie($user, 'Cardio', 10, 10);
+    Set::query()
+        ->whereIn('workout_line_id', WorkoutLine::query()->where('exercise_id', $exercise->id)->select('id'))
+        ->update(['weight' => null]);
+
+    $repartition = app(ExerciseStatsService::class)->getMuscleDistribution($user->refresh());
+
+    expect($repartition)->toHaveCount(1)
+        ->and($repartition[0]->category)->toBe('Cardio')
+        ->and($repartition[0]->volume)->toBe(0.0);
+});
+
+/**
  * La fenetre de la repartition, des deux cotes.
  *
  * Trente jours par defaut : une seance du trentieme jour compte, une du
@@ -105,6 +146,29 @@ it('estime le 1RM par la formule d’Epley', function (): void {
 
     expect($progression)->toHaveCount(1)
         ->and(round($progression[0]->one_rep_max, 2))->toBe(133.33);
+});
+
+/**
+ * La borne basse du poids : une série à 1 kg compte, une à 0 kg non.
+ *
+ * Un seul kilo est un poids valable pour une répétition ; la borne est « plus
+ * de zéro », pas « plus de un ».
+ */
+it('compte une série à 1 kg et ignore celle sans poids dans la courbe de 1RM', function (): void {
+    $user = User::factory()->create();
+
+    $exercise = serieDeCategorie($user, 'Pectoraux', 1, 1, Carbon::now()->subDays(3));
+    $ligne = WorkoutLine::query()->where('exercise_id', $exercise->id)->firstOrFail();
+
+    $autreSeance = Workout::factory()->create(['user_id' => $user->id, 'started_at' => now()->subDays(2)]);
+    $autreLigne = WorkoutLine::factory()->create(['workout_id' => $autreSeance->id, 'exercise_id' => $exercise->id]);
+    Set::factory()->create(['workout_line_id' => $autreLigne->id, 'weight' => 0, 'reps' => 10, 'is_warmup' => false]);
+
+    $progression = app(ExerciseStatsService::class)->getExercise1RMProgress($user->refresh(), $exercise->id);
+
+    expect($ligne->exists)->toBeTrue()
+        ->and($progression)->toHaveCount(1)
+        ->and($progression[0]->one_rep_max)->toBe(1.0);
 });
 
 /**
