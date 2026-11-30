@@ -5,6 +5,9 @@ declare(strict_types=1);
 use App\Models\BodyMeasurement;
 use App\Models\User;
 use App\Services\Stats\BodyStatsService;
+use App\Services\Stats\ClesDeStats;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /*
  * `getLatestBodyMetrics` n'avait aucun test, et huit mutants y survivaient : la
@@ -94,3 +97,39 @@ it('ne renvoie rien quand aucune mesure n’existe', function (): void {
         ->and($mesures->latest_body_fat)->toBeNull()
         ->and($mesures->weight_change)->toBe(0.0);
 });
+
+/**
+ * La durée de vie des deux lectures corporelles, encadrée des deux côtés : une
+ * minute de plus ou de moins ne change aucune valeur lue, seulement le moment
+ * où le cache cesse de répondre.
+ */
+it('garde chaque statistique corporelle en cache trente minutes', function (string $methode, string $cle): void {
+    $user = User::factory()->create();
+
+    $maintenant = Carbon::parse('2026-06-15 12:00:00');
+    Carbon::setTestNow($maintenant);
+
+    BodyMeasurement::factory()->create([
+        'user_id' => $user->id,
+        'weight' => 80.0,
+        'body_fat' => 18.0,
+        'measured_at' => '2026-06-10',
+    ]);
+
+    app(BodyStatsService::class)->{$methode}($user->refresh());
+
+    $cleComplete = ClesDeStats::mesures($user, $cle);
+
+    expect(Cache::has($cleComplete))->toBeTrue('la clé attendue n’a pas été écrite');
+
+    Carbon::setTestNow($maintenant->copy()->addMinutes(30)->subSecond());
+    expect(Cache::has($cleComplete))->toBeTrue('l’entrée a expiré trop tôt');
+
+    Carbon::setTestNow($maintenant->copy()->addMinutes(30)->addSecond());
+    expect(Cache::has($cleComplete))->toBeFalse('l’entrée a survécu au-delà de trente minutes');
+
+    Carbon::setTestNow();
+})->with([
+    'dernières mesures' => ['getLatestBodyMetrics', 'latest_metrics'],
+    'historique' => ['getBodyProgressOverview', 'body_progress.90'],
+]);

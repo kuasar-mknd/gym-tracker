@@ -174,3 +174,74 @@ it('compare la semaine à la précédente quand lundi commence pendant le calcul
     // celle du 5.
     expect([$comparaison->current_volume, $comparaison->previous_volume])->toBeIn([[500.0, 1000.0], [0.0, 500.0]]);
 })->with([1, 2, 3, 4, 5]);
+
+/**
+ * Sans aucune séance, chaque somme vaut zéro, et non « -1 » ou « 1 ».
+ *
+ * La requête agrège sans groupe : elle rend une ligne même quand rien ne tombe
+ * dans la plage, et ses deux sommes y sont nulles. Le repli sur 0.0 de chacune
+ * est le seul chemin qui les rend, et personne ne le lisait à la valeur près.
+ */
+it('compare à zéro un compte sans séance', function (): void {
+    $user = User::factory()->create();
+
+    Carbon::setTestNow(Carbon::parse('2026-06-15 12:00:00'));
+
+    $comparaison = app(VolumeStatsService::class)->getMonthlyVolumeComparison($user);
+
+    expect($comparaison->current_volume)->toBe(0.0)
+        ->and($comparaison->previous_volume)->toBe(0.0)
+        ->and($comparaison->difference)->toBe(0.0)
+        ->and($comparaison->percentage)->toBeNull();
+
+    Carbon::setTestNow();
+});
+
+/**
+ * Le pourcentage d'évolution : sa précision et sa borne basse.
+ *
+ * 300 puis 400 donnent 33,333… : arrondi à une décimale, 33,3 ; à zéro, 33 ;
+ * à deux, 33,33. Un volume précédent d'exactement 1 reste une base valable :
+ * 1 puis 2 font +100 %, là où une borne à « plus de 1 » dirait qu'il n'y a
+ * rien à comparer.
+ */
+it('arrondit l’évolution à une décimale, dès un volume précédent de 1', function (float $avant, float $apres, float $attendu): void {
+    $user = User::factory()->create();
+
+    Carbon::setTestNow(Carbon::parse('2026-06-15 12:00:00'));
+
+    seanceDeVolume($user, Carbon::parse('2026-05-10 10:00:00'), $avant, 1);
+    seanceDeVolume($user, Carbon::parse('2026-06-10 10:00:00'), $apres, 1);
+
+    $comparaison = app(VolumeStatsService::class)->getMonthlyVolumeComparison($user->refresh());
+
+    expect($comparaison->previous_volume)->toBe($avant)
+        ->and($comparaison->current_volume)->toBe($apres)
+        ->and($comparaison->percentage)->toBe($attendu);
+
+    Carbon::setTestNow();
+})->with([
+    'un tiers de plus' => [300.0, 400.0, 33.3],
+    'un volume précédent de 1' => [1.0, 2.0, 100.0],
+]);
+
+/**
+ * Les étiquettes de la semaine s'ouvrent par une majuscule.
+ *
+ * Le format court des jours est en minuscules en français (« lun. »). La carte
+ * de l'accueil ne lit plus ce champ, mais il fait partie de la forme des props
+ * que les copies hors ligne gardent (`contrat-des-pages-gardees.json`) : le
+ * retirer demande de monter `VERSION_DU_CONTRAT`.
+ */
+it('écrit chaque jour de la semaine avec une majuscule', function (): void {
+    $user = User::factory()->create();
+
+    Carbon::setTestNow(Carbon::parse('2026-06-15 12:00:00'));
+
+    $tendance = app(VolumeStatsService::class)->getWeeklyVolumeTrend($user);
+
+    expect(array_map(static fn (WeeklyVolumeTrendPoint $point): string => $point->day_label, $tendance))
+        ->toBe(['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.']);
+
+    Carbon::setTestNow();
+});
