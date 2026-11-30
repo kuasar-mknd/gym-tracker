@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Models\Admin;
+use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Panel;
 use LogicException;
@@ -52,7 +53,26 @@ final class FilamentAdminPanel
 
         Filament::setCurrentPanel('admin');
 
+        self::ouvrirLActionDeModificationDeLaTable();
+
         return $admin;
+    }
+
+    /**
+     * Depuis Filament 5.12.1, une action dont le seul effet est un lien (la
+     * modification d'une rangée, quand la ressource a une page de
+     * modification) ne se monte plus par Livewire. Dans le panneau, ce bouton
+     * est donc un lien, jamais une fenêtre.
+     *
+     * Les tests de la table qui appellent `callAction(TestAction::make('edit')
+     * ->table(...))` éprouvent la règle d'écriture que ce chemin partagerait
+     * avec la page de modification, au cas où une ressource rouvrirait une
+     * fenêtre. Cette ouverture n'existe que sous test : la production garde le
+     * lien, et `ActionDeModificationDeLaTableLienTest` le démontre.
+     */
+    public static function ouvrirLActionDeModificationDeLaTable(): void
+    {
+        EditAction::configureUsing(fn (EditAction $action): EditAction => $action->livewireClickHandlerEnabled());
     }
 
     /**
