@@ -6,6 +6,7 @@ use App\Http\Middleware\AdminRateLimiter;
 use App\Http\Middleware\IpWhitelist;
 use App\Providers\Filament\AdminPanelProvider;
 use Filament\Panel;
+use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Mechanisms\PersistentMiddleware\PersistentMiddleware;
 
@@ -73,6 +74,10 @@ it('repond 404 a une mise a jour Livewire du panneau venue d une adresse hors li
 it('laisse passer une mise a jour Livewire du panneau venue d une adresse de la liste', function (): void {
     $instantane = instantaneDeLaConnexionDuPanneau();
     $this->app->detectEnvironment(fn (): string => 'production');
+    // Un navigateur n'est pas la console : sans cela, Filament (5.12) exige le
+    // domaine courant, que sa requête tire de l'hôte, et refuse hors environnement de test.
+    $console = new ReflectionProperty(Application::class, 'isRunningInConsole');
+    $console->setValue(app(), false);
 
     miseAJourLivewireDepuis(ADRESSE_ADMISE_DU_PANNEAU, $instantane)->assertOk();
 });
