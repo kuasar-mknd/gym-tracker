@@ -21,6 +21,20 @@ it('ne teinte aucune lueur de fond de cyan', () => {
     expect(fond).not.toContain('accent-info')
 })
 
+/**
+ * Un filtre de flou sur une lueur bloquait le fil principal de Safari iOS
+ * pendant la première image d'une page : 2,3 s de Séances à Progrès dans le
+ * simulateur. Le flou est calculé d'avance, dans les arrêts du dégradé.
+ */
+it('ne floute aucune lueur de fond par un filtre', () => {
+    expect(corpsDeLUtilitaire('liquid-bg-1')).not.toBe('')
+    expect(corpsDeLUtilitaire('liquid-bg-2')).not.toBe('')
+
+    for (const source of [fond, corpsDeLUtilitaire('liquid-bg-1'), corpsDeLUtilitaire('liquid-bg-2')]) {
+        expect(source).not.toMatch(/filter|blur/)
+    }
+})
+
 it('nomme la variante des statistiques par ses couleurs', () => {
     expect(fond).toContain("variant === 'violet-bleu'")
     expect(fond).not.toContain('cyan-magenta')
