@@ -16,6 +16,7 @@ use App\Http\Requests\ErreurNavigateurStoreRequest;
 use App\Http\Requests\GoalStoreRequest;
 use App\Http\Requests\HabitStoreRequest;
 use App\Http\Requests\HabitUpdateRequest;
+use App\Http\Requests\NavigationLenteStoreRequest;
 use App\Http\Requests\StoreWaterLogRequest;
 use App\Http\Requests\StoreWorkoutTemplateRequest;
 use App\Http\Requests\ToggleHabitRequest;
@@ -78,6 +79,10 @@ function bornesBaseInventaire(): array
 
     foreach (['message', 'source', 'pile', 'url', 'agent'] as $champ) {
         $champs[] = [ErreurNavigateurStoreRequest::class, $champ, 'erreurs_navigateur.'.$champ];
+    }
+
+    foreach (['duree_ms', 'attente_du_worker_ms', 'connexion_ms', 'reponse_du_serveur_ms', 'temps_du_serveur_ms', 'avant_affichage_ms', 'peinture_ms', 'fichiers', 'fichiers_ms'] as $champ) {
+        $champs[] = [NavigationLenteStoreRequest::class, $champ, 'navigations_lentes.'.$champ];
     }
 
     // Le nom d'une séance démarrée par la file hors ligne (#2049).

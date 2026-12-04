@@ -148,6 +148,12 @@ final class EntetesLus
                 'refus' => 404,
                 'methodes' => ['GET', 'HEAD'],
             ],
+            // NavigationLenteController::store() : la famille du navigateur et du système en est tirée (`AppareilDeLAgent`), « Autre » pour une valeur inconnue.
+            'User-Agent' => [
+                'attendue' => static fn (User $compte): string => 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) Safari/604.1',
+                'refus' => null,
+                'methodes' => null,
+            ],
             // VerifieLeCompteDeLEcriture : un autre compte que celui de la session répond 409.
             VerifieLeCompteDeLEcriture::ENTETE => [
                 'attendue' => static fn (User $compte): string => (string) $compte->id,
@@ -217,6 +223,16 @@ final class EntetesLus
             // Le début laissé tel quel et la fin du jeûne partent avec l'heure de l'appareil au départ (#2198).
             'tools.fasting.store' => static fn (User $compte): array => ['start_time' => $instant(), 'target_duration_minutes' => 960, 'type' => '16:8'],
             'tools.fasting.update' => static fn (User $compte): array => ['end_time' => $instant(), 'status' => 'completed'],
+            'navigations-lentes.store' => static fn (User $compte): array => [
+                'type' => 'visite',
+                'destination' => 'Stats/Index',
+                'duree_ms' => 2000,
+                'fichiers' => 0,
+                'premier_passage' => true,
+                'seance_en_cours' => false,
+                'worker_controle' => true,
+                'installee' => false,
+            ],
             'workouts.store' => static fn (User $compte): array => [],
             'templates.execute' => static fn (User $compte): array => [],
         ];

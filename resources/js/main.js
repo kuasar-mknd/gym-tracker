@@ -20,6 +20,7 @@ import { demarrerHorsLigne, estLaCoquille } from '@/Utils/demarrageHorsLigne'
 import { installerLInvitationDInstallation } from '@/composables/useInvitationDInstallation'
 import { installerLaPoliceDeRepliDesIcones } from '@/Utils/policeDeRepliDesIcones'
 import { installerLeReleveDesTemps } from '@/Utils/releveDesTemps'
+import { installerLeRapporteurDeNavigationsLentes } from '@/Utils/rapporteurDeNavigationsLentes'
 import { vPress } from './directives/vPress'
 import { registerSW } from 'virtual:pwa-register'
 
@@ -107,6 +108,12 @@ const demarrerLApplication = () => {
          * première visite.
          */
         installerLeReleveDesTemps({ routeur: router })
+
+        /*
+         * Les navigations de plus d'une seconde partent vers le panneau, une
+         * fois par page et par document, sans dépendre du relevé ci-dessus.
+         */
+        installerLeRapporteurDeNavigationsLentes({ routeur: router })
     }
 
     // Expose router for testing (Dusk)

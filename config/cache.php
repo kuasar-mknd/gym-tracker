@@ -168,7 +168,7 @@ return [
             [
                 'Achievement', 'ActivityLog', 'Admin', 'BaseMeasurement', 'BodyMeasurement', 'BodyPartMeasurement',
                 'DailyJournal', 'ErreurNavigateur', 'ExceptionEnregistree', 'Exercise', 'Fast', 'Goal', 'Habit', 'HabitLog', 'IntervalTimer', 'JetonDeDiagnostic',
-                'MacroCalculation', 'NotificationPreference', 'PersonalRecord', 'Plate', 'Set',
+                'MacroCalculation', 'NavigationLente', 'NotificationPreference', 'PersonalRecord', 'Plate', 'Set',
                 'Supplement', 'SupplementLog', 'TachePlanifiee', 'User', 'UserAchievement', 'WarmupPreference',
                 'WaterLog', 'WilksScore', 'Workout', 'WorkoutLine', 'WorkoutTemplate',
                 'WorkoutTemplateLine', 'WorkoutTemplateSet',

@@ -81,6 +81,11 @@ Route::middleware('auth')->group(function (): void {
             ->middleware('throttle:'.\App\Models\ErreurNavigateur::LIMITEUR)
             ->name('erreurs-navigateur.store');
 
+        // Même règle pour les navigations lentes (`NavigationLente::LIMITEUR`).
+        Route::post('/navigations-lentes', [\App\Http\Controllers\NavigationLenteController::class, 'store'])
+            ->middleware('throttle:'.\App\Models\NavigationLente::LIMITEUR)
+            ->name('navigations-lentes.store');
+
         // 'create' is excluded on purpose: goals are created from a form that
         // expands on the index, so there is no create page and the generated
         // route pointed at a controller method that does not exist.
