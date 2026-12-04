@@ -13,6 +13,7 @@ import { installerLesVisitesHorsLigne } from '@/Utils/visitesHorsLigne'
 import { installerLaSondeDuServeur } from '@/Utils/sondeDuServeur'
 import { installerLEcritureDesCopies } from '@/Utils/ecritureDesCopies'
 import { installerLePrechauffage } from '@/Utils/prechauffage'
+import { precharger } from '@/Utils/prechargementDesPages'
 import { oublierLesCopiesDUnAutreTitulaire } from '@/Utils/copiesHorsLigne'
 import { installerLesMessagesDuWorker } from '@/Utils/messagesDuWorker'
 import { demarrerHorsLigne, estLaCoquille } from '@/Utils/demarrageHorsLigne'
@@ -115,10 +116,11 @@ const demarrerLApplication = () => {
     installerLaRouteGlobale()
 
     const appName = import.meta.env.VITE_APP_NAME || 'GymTracker'
+    const pages = import.meta.glob('./Pages/**/*.vue')
 
     createInertiaApp({
         title: (title) => `${title} - ${appName}`,
-        resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue')),
+        resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, pages),
         setup({ el, App, props, plugin }) {
             const app = createApp({ render: () => h(App, props) })
                 .use(plugin)
@@ -146,6 +148,9 @@ const demarrerLApplication = () => {
             color: jeton('text-muted'),
         },
     })
+
+    // Le code des pages de la barre du bas, avant le premier toucher (voir le module).
+    precharger({ charger: (nom) => pages[`./Pages/${nom}.vue`]() })
 }
 
 /*
