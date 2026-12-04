@@ -12200,16 +12200,16 @@
     "packages-dev": [
         {
             "name": "andreapollastri/checkpoint",
-            "version": "1.2.1",
+            "version": "1.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/andreapollastri/checkpoint.git",
-                "reference": "282998e9d9353ca16dc1e6d8ebd5f30619600765"
+                "reference": "99a265b7bc56b2cf280aef41a293ddc792869abc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/andreapollastri/checkpoint/zipball/282998e9d9353ca16dc1e6d8ebd5f30619600765",
-                "reference": "282998e9d9353ca16dc1e6d8ebd5f30619600765",
+                "url": "https://api.github.com/repos/andreapollastri/checkpoint/zipball/99a265b7bc56b2cf280aef41a293ddc792869abc",
+                "reference": "99a265b7bc56b2cf280aef41a293ddc792869abc",
                 "shasum": ""
             },
             "require": {
@@ -12255,7 +12255,7 @@
                 "security": "https://github.com/andreapollastri/checkpoint/security/advisories",
                 "source": "https://github.com/andreapollastri/checkpoint"
             },
-            "time": "2026-10-07T09:51:41+00:00"
+            "time": "2026-11-19T14:31:59+00:00"
         },
         {
             "name": "barryvdh/laravel-ide-helper",
