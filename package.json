@@ -62,8 +62,9 @@
         "nanoid@3": "^3.3.18",
         "shell-quote@1": "^1.12.0",
         "minimatch@10": "^11.0.4",
-        "glob@11": "^14.0.3",
-        "glob@13": "^14.0.3"
+        "glob@11": "^14.0.6",
+        "glob@13": "^14.0.6",
+        "glob@14": "^14.0.6"
     },
     "optionalDependencies": {
         "@rollup/rollup-linux-arm64-gnu": "^4.68.7"
