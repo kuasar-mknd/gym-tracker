@@ -49,8 +49,8 @@ class JetonDeDiagnostic extends Model
     /** Le plus de jetons actifs à la fois. */
     public const int ACTIFS_AU_PLUS = 2;
 
-    /** Les durées permises, en jours. */
-    public const array DUREES = [1, 7, 30];
+    /** Les durées permises, en jours : celle de 90 jours n'est pas pour un jeton qui porte `TexteBrut`. */
+    public const array DUREES = [1, 7, 30, 90];
 
     public const int DUREE_PAR_DEFAUT = 7;
 

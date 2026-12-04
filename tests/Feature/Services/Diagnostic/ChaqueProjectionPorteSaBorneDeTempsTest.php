@@ -14,6 +14,7 @@ use App\Services\Diagnostic\Projections\ProjectionDeLaSante;
 use App\Services\Diagnostic\Projections\ProjectionDesErreursNavigateur;
 use App\Services\Diagnostic\Projections\ProjectionDesExceptions;
 use App\Services\Diagnostic\Projections\ProjectionDesFiles;
+use App\Services\Diagnostic\Projections\ProjectionDesNavigationsLentes;
 use App\Services\Diagnostic\Projections\ProjectionDesTachesPlanifiees;
 use App\Services\Diagnostic\Projections\ProjectionDesVersions;
 use App\Services\Diagnostic\ValeurLue;
@@ -39,6 +40,7 @@ beforeEach(function (): void {
     $groupe = ExceptionEnregistree::query()->create(['type' => RuntimeException::class, 'code' => '0', 'message' => 'boum', 'file' => 'f', 'line' => 1, 'trace' => [], 'method' => 'GET', 'path' => '/']);
     DB::table('failed_jobs')->insert(['uuid' => (string) Str::uuid(), 'connection' => 'database', 'queue' => 'default', 'payload' => '{}', 'exception' => 'RuntimeException: boum', 'failed_at' => now()]);
     ErreurNavigateur::query()->create(['user_id' => $compte->id, 'type' => 'error', 'message' => 'm', 'url' => '/', 'empreinte' => md5('e')]);
+    DB::table('navigations_lentes')->insert(['user_id' => $compte->id, 'type' => 'visite', 'destination' => 'Stats/Index', 'duree_ms' => 2_000, 'fichiers' => 0, 'premier_passage' => false, 'seance_en_cours' => false, 'worker_controle' => false, 'installee' => false, 'created_at' => now()]);
     $tache = TachePlanifiee::query()->create(['name' => 'b:echouee', 'type' => 'command', 'cron_expression' => '0 18 * * *', 'grace_time_in_minutes' => 5, 'last_failed_at' => now()]);
     DB::table('monitored_scheduled_task_log_items')->insert(['monitored_scheduled_task_id' => $tache->id, 'type' => 'failed', 'meta' => json_encode(['failure_message' => 'boum']), 'created_at' => now(), 'updated_at' => now()]);
     test()->groupe = $groupe->id;
@@ -103,6 +105,9 @@ function projectionLire(string $projection, int $groupe, int $tache): void
             $lue->liste($fenetre);
             $lue->detail($tache, $fenetre, true);
         })(),
+        'navigations lentes' => (static function () use ($fenetre): void {
+            new ProjectionDesNavigationsLentes()->liste($fenetre);
+        })(),
         default => (static function () use ($fenetre): void {
             $lue = new ProjectionDesErreursNavigateur();
             $lue->liste($fenetre);
@@ -119,7 +124,7 @@ it('envoie chaque lecture de la base sous la borne de temps de MySQL', function 
 
     expect($requetes)->not->toBe([])
         ->and(array_filter($requetes, static fn (string $sql): bool => ! str_starts_with($sql, 'select '.$indice.' ')))->toBe([]);
-})->with(['exceptions', 'files', 'tâches planifiées', 'erreurs navigateur']);
+})->with(['exceptions', 'files', 'tâches planifiées', 'erreurs navigateur', 'navigations lentes']);
 
 it('n’envoie aucun SQL quand elle ne lit que le cache ou Redis', function (): void {
     $fenetre = FenetreDeDiagnostic::jours(30, now());
@@ -144,7 +149,7 @@ it('connaît chaque projection du dossier, et aucune ne lit la base sans passer 
     sort($projections);
 
     expect($projections)->toBe([
-        'ProjectionDeLaSante', 'ProjectionDesErreursNavigateur', 'ProjectionDesExceptions', 'ProjectionDesFiles', 'ProjectionDesTachesPlanifiees', 'ProjectionDesVersions',
+        'ProjectionDeLaSante', 'ProjectionDesErreursNavigateur', 'ProjectionDesExceptions', 'ProjectionDesFiles', 'ProjectionDesNavigationsLentes', 'ProjectionDesTachesPlanifiees', 'ProjectionDesVersions',
     ]);
 
     foreach (projectionLesFichiers($dossier.'/*.php') as $fichier) {

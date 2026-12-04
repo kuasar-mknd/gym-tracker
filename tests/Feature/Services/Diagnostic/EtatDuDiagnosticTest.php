@@ -7,6 +7,7 @@ use App\Models\TachePlanifiee;
 use App\Models\User;
 use App\Services\Diagnostic\EnveloppeDeDiagnostic;
 use App\Services\Diagnostic\EtatDuDiagnostic;
+use App\Support\PagesConnues;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -107,6 +108,25 @@ it('ne garde que trois groupes d’erreurs du navigateur, et dit qu’il en rest
 
     expect($donnees['erreurs_navigateur']['groupes'])->toHaveCount($montres)
         ->and($donnees['erreurs_navigateur']['tronque'])->toBe($tronque);
+})->with([[2, 2, false], [3, 3, false], [4, 3, true]]);
+
+it('ne garde que trois groupes de navigations lentes, et dit qu’il en reste', function (int $groupes, int $montres, bool $tronque): void {
+    $compte = User::factory()->create();
+    foreach (array_slice(PagesConnues::noms(), 0, $groupes) as $page) {
+        DB::table('navigations_lentes')->insert([
+            'user_id' => $compte->id, 'type' => 'visite', 'destination' => $page, 'duree_ms' => 2_000, 'fichiers' => 0,
+            'premier_passage' => false, 'seance_en_cours' => false, 'worker_controle' => false, 'installee' => false, 'created_at' => now()->subHour(),
+        ]);
+    }
+
+    $enveloppe = new EtatDuDiagnostic()(etatDuDiagnosticJeton(['navigations-lentes']), now());
+    /** @var array<string, array<string, mixed>> $donnees */
+    $donnees = $enveloppe->enveloppe['donnees'];
+
+    expect($donnees['navigations_lentes']['groupes'])->toHaveCount($montres)
+        ->and($donnees['navigations_lentes']['tronque'])->toBe($tronque)
+        ->and($donnees['navigations_lentes']['sur_7_jours'])->toBe(['total' => $groupes, 'plafonne' => false])
+        ->and(EtatDuDiagnostic::GROUPES_DES_NAVIGATIONS_LENTES)->toBe(3);
 })->with([[2, 2, false], [3, 3, false], [4, 3, true]]);
 
 it('rend l’état d’Horizon et les échecs de files sans en garder plus de cinq groupes', function (): void {

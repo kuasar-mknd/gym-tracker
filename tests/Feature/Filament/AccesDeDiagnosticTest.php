@@ -392,6 +392,26 @@ it('propose sept jours par défaut et un jour seulement avec le texte brut', fun
         ->assertSchemaStateSet(['jours' => 1]);
 });
 
+it('refuse 30 et 90 jours avec le texte brut', function (int $jours): void {
+    [, $secret] = accesDeDiagnosticSuperAdministrateur();
+
+    Livewire::test(AccesDeDiagnostic::class)
+        ->callAction('creer', ['nom' => 'Agent', 'portees' => ['sante', 'texte-brut'], 'jours' => $jours, 'code' => new Google2FA()->getCurrentOtp($secret)])
+        ->assertHasActionErrors(['jours']);
+
+    expect(JetonDeDiagnostic::query()->count())->toBe(0);
+})->with([30, 90]);
+
+it('crée un jeton de 90 jours sans le texte brut', function (): void {
+    [, $secret] = accesDeDiagnosticSuperAdministrateur();
+
+    Livewire::test(AccesDeDiagnostic::class)
+        ->callAction('creer', ['nom' => 'Agent', 'portees' => ['sante'], 'jours' => 90, 'code' => new Google2FA()->getCurrentOtp($secret)])
+        ->assertActionMounted('afficherLeJeton');
+
+    expect((int) round(now()->diffInDays(JetonDeDiagnostic::query()->sole()->expire_le, true)))->toBe(90);
+});
+
 it('révoque un jeton par sa ligne, et tous par « Tout révoquer »', function (): void {
     [$administrateur] = accesDeDiagnosticSuperAdministrateur();
     $premier = JetonDeDiagnostic::factory()->create();

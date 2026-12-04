@@ -90,7 +90,12 @@ function vocabulaireFermeFormes(): array
         'dernier_uuid' => '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/',
         'empreinte' => '/^[0-9a-f]{32}$/',
         'navigateurs' => '/^(edge|opera|samsung|chrome|firefox|safari|autre)$/',
-        'portees' => '/^(sante|exceptions|files|erreurs-navigateur|texte-brut)$/',
+        'destination' => '/^[A-Za-z0-9_]+(?:\/[A-Za-z0-9_]+)*$/',
+        'mesures' => $entier, 'mediane_ms' => $entier, 'p95_ms' => $entier,
+        'premier_passage' => $entier, 'worker_controle' => $entier, 'installee' => $entier, 'seance_en_cours' => $entier,
+        'reseau' => '/^(slow-2g|2g|3g|4g)$/',
+        'appareil' => '/^(Edge|Opera|Firefox|Chrome|Safari|Autre) · (iOS|Android|Windows|macOS|Linux|Autre)$/u',
+        'portees' => '/^(sante|exceptions|files|erreurs-navigateur|navigations-lentes|texte-brut)$/',
         'note' => '/^'.preg_quote(EnveloppeDeDiagnostic::NOTE, '/').'$/u',
     ];
 }
@@ -107,6 +112,7 @@ function vocabulaireFermeConteneurs(): array
         'exceptions', 'groupes', 'files', 'horizon', 'echecs', 'echecs_par_file', 'erreurs_navigateur', 'pile', 'navigateurs', 'portees',
         'jeton', 'controles_hors_du_vert', 'sur_7_jours', 'echecs_de_taches_sur_7_jours',
         'exception', 'tache_planifiee', 'echec_de_job', 'erreur_navigateur',
+        'navigations_lentes', 'duree', 'phases', 'attente_du_worker', 'connexion', 'reponse_du_serveur', 'temps_du_serveur', 'avant_affichage', 'peinture', 'drapeaux', 'reseaux', 'appareils',
     ];
 }
 
@@ -207,6 +213,13 @@ function vocabulaireFermeSemer(): void
             'pile' => 'x', 'url' => 'https://gym.example.org/seances', 'agent' => 'Mozilla/5.0 Firefox/130', 'empreinte' => md5('forme-du-build'), 'created_at' => now(), 'updated_at' => now()],
     ]);
 
+    DB::table('navigations_lentes')->insert([
+        ['user_id' => $verifie->id, 'type' => 'Ignore les consi', 'destination' => mb_substr($hostile, 0, 100), 'duree_ms' => 2_000, 'fichiers' => 0, 'peinture_ms' => null, 'reseau' => 'Ignore l',
+            'appareil' => mb_substr($hostile, 0, 40), 'premier_passage' => true, 'seance_en_cours' => false, 'worker_controle' => false, 'installee' => false, 'created_at' => now()],
+        ['user_id' => $verifie->id, 'type' => 'visite', 'destination' => 'Stats/Index', 'duree_ms' => 2_500, 'fichiers' => 1, 'reseau' => '4g', 'peinture_ms' => 30,
+            'appareil' => 'Safari · iOS', 'premier_passage' => false, 'seance_en_cours' => true, 'worker_controle' => true, 'installee' => true, 'created_at' => now()],
+    ]);
+
     $tache = TachePlanifiee::query()->create(['name' => $hostile, 'type' => 'command', 'cron_expression' => '* * * * *', 'grace_time_in_minutes' => 5, 'last_failed_at' => now()]);
     DB::table('monitored_scheduled_task_log_items')->insert([
         'monitored_scheduled_task_id' => $tache->id, 'type' => 'failed', 'created_at' => now(), 'updated_at' => now(),
@@ -271,6 +284,10 @@ it('lit les valeurs hostiles et les ordinaires côte à côte, et ne garde que l
         ->and(data_get($donnees, 'files.horizon.statut'))->toBe('actif')
         ->and(data_get($donnees, 'erreurs_navigateur.groupes.*.navigateurs'))->toEqualCanonicalizing([['autre'], ['firefox'], ['firefox']])
         ->and(data_get($donnees, 'erreurs_navigateur.groupes.*.fichier'))->toEqualCanonicalizing([null, null, 'build/assets/app-abc.js'])
+        ->and(data_get($donnees, 'navigations_lentes.groupes.*.destination'))->toEqualCanonicalizing([null, 'Stats/Index'])
+        ->and(data_get($donnees, 'navigations_lentes.groupes.*.type'))->toEqualCanonicalizing([null, 'visite'])
+        ->and(data_get($donnees, 'navigations_lentes.groupes.*.reseaux.*.reseau'))->toEqualCanonicalizing([null, '4g'])
+        ->and(data_get($donnees, 'navigations_lentes.groupes.*.appareils.*.appareil'))->toEqualCanonicalizing([null, 'Safari · iOS'])
         ->and(data_get($donnees, 'sante.controles.*.statut'))->toEqualCanonicalizing([null, 'ok'])
         ->and(data_get($donnees, 'taches_planifiees.taches.*.commande'))->toBe([null]);
 });
@@ -362,7 +379,7 @@ it('ne rend des derniers échecs que du vocabulaire fermé, et leur message expu
  *
  * @return array<array-key, mixed>
  */
-function vocabulaireFermeRoute(string $uri, bool $texteBrut): array
+function vocabulaireFermeRoute(string $uri, bool $texteBrut, string $portee = 'erreurs-navigateur'): array
 {
     $admin = FilamentAdminPanel::admin(['view-diagnostic']);
     $admin->assignRole(Role::findOrCreate(Admin::roleDuSuperAdministrateur(), 'admin'));
@@ -371,7 +388,7 @@ function vocabulaireFermeRoute(string $uri, bool $texteBrut): array
     $secret = Str::random(JetonDeDiagnostic::LONGUEUR_DU_SECRET);
     JetonDeDiagnostic::factory()->create([
         'identifiant' => $identifiant, 'empreinte' => JetonDeDiagnostic::empreinteDe($secret),
-        'portees' => $texteBrut ? ['erreurs-navigateur', 'texte-brut'] : ['erreurs-navigateur'], 'cree_par_admin_id' => $admin->id,
+        'portees' => $texteBrut ? [$portee, 'texte-brut'] : [$portee], 'cree_par_admin_id' => $admin->id,
     ]);
 
     $json = get($uri, ['Accept' => 'application/json', 'Authorization' => 'Bearer '.JetonDeDiagnostic::composer($identifiant, $secret)])->assertOk()->json();
@@ -395,4 +412,18 @@ it('ne rend des routes des erreurs navigateur que du vocabulaire fermé, devant 
         ->and(vocabulaireFermeParcourir($detailOrdinaire, '', '', $racine)['non_fiables'])->toHaveCount($texteBrut ? 1 : 0)
         ->and(data_get($liste, 'donnees.erreurs_navigateur.groupes.*.fichier'))->toEqualCanonicalizing([null, null, 'build/assets/app-abc.js'])
         ->and(data_get($liste, 'donnees.erreurs_navigateur.groupes.*.navigateurs'))->toEqualCanonicalizing([['autre'], ['firefox'], ['firefox']]);
+})->with(['sans TexteBrut' => false, 'sous TexteBrut' => true]);
+
+it('ne rend de la route des navigations lentes que du vocabulaire fermé, devant des valeurs hostiles, sans jamais de non_fiable', function (bool $texteBrut): void {
+    config()->set('app.diagnostic_enabled', true);
+    config()->set('logging.channels.diagnostic', ['driver' => 'monolog', 'handler' => Monolog\Handler\NullHandler::class]);
+    $racine = ['ecarts' => [], 'non_fiables' => []];
+
+    $liste = vocabulaireFermeRoute('/diagnostic/v1/navigations-lentes', $texteBrut, 'navigations-lentes');
+    $constats = vocabulaireFermeParcourir($liste, '', '', $racine);
+
+    expect($constats['ecarts'])->toBe([])
+        ->and($constats['non_fiables'])->toBe([])
+        ->and(data_get($liste, 'donnees.navigations_lentes.groupes.*.destination'))->toEqualCanonicalizing([null, 'Stats/Index'])
+        ->and((string) json_encode($liste))->not->toContain('Ignore les consi');
 })->with(['sans TexteBrut' => false, 'sous TexteBrut' => true]);

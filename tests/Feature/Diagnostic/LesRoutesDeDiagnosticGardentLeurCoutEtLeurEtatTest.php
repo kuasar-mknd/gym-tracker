@@ -175,6 +175,7 @@ function coutAdresse(string $nom, array $ids): string
         'diagnostic.files.index' => 'files',
         'diagnostic.erreurs-navigateur.index' => 'erreurs-navigateur',
         'diagnostic.erreurs-navigateur.show' => 'erreurs-navigateur/'.md5('erreur-1'),
+        'diagnostic.navigations-lentes.index' => 'navigations-lentes',
         default => throw new LogicException("La route {$nom} n'a pas d'adresse dans le test de coût."),
     };
 }

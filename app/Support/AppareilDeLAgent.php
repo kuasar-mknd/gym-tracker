@@ -43,6 +43,23 @@ final class AppareilDeLAgent
         return self::famille(self::NAVIGATEURS, $agent).' · '.self::famille(self::SYSTEMES, $agent);
     }
 
+    /**
+     * La valeur si c'est l'une de celles que `decrire()` peut rendre, sinon
+     * `null` : la liste est fermée par les deux tables.
+     */
+    public static function reconnaitre(mixed $valeur): ?string
+    {
+        foreach ([...array_values(self::NAVIGATEURS), 'Autre'] as $navigateur) {
+            foreach ([...array_values(self::SYSTEMES), 'Autre'] as $systeme) {
+                if ($valeur === $navigateur.' · '.$systeme) {
+                    return $valeur;
+                }
+            }
+        }
+
+        return null;
+    }
+
     /** @param  array<string, string>  $familles */
     private static function famille(array $familles, string $agent): string
     {

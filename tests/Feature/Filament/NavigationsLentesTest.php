@@ -153,3 +153,17 @@ it('lit la famille du navigateur et du système d’un en-tête, et rien d’aut
     'agent vide' => ['', null],
     'agent absent' => [null, null],
 ]);
+
+it('ne reconnaît que ce que decrire() peut rendre, et rien d’autre', function (mixed $valeur, ?string $attendu): void {
+    expect(AppareilDeLAgent::reconnaitre($valeur))->toBe($attendu);
+})->with([
+    'Safari · iOS' => ['Safari · iOS', 'Safari · iOS'],
+    'Opera · Linux' => ['Opera · Linux', 'Opera · Linux'],
+    'Autre · Autre' => ['Autre · Autre', 'Autre · Autre'],
+    'navigateur inconnu' => ['Netscape · iOS', null],
+    'système inconnu' => ['Safari · BeOS', null],
+    'sans séparateur' => ['Safari iOS', null],
+    'avec du texte autour' => ['Safari · iOS et plus', null],
+    'un nombre' => [12, null],
+    'null' => [null, null],
+]);

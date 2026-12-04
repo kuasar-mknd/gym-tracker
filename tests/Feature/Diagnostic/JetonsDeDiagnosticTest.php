@@ -126,9 +126,29 @@ it('refuse la création côté serveur, un motif par cause', function (array $re
     'code faux' => [[], [PorteeDeDiagnostic::Sante], 7, '000000', CreationDeJetonRefusee::CODE_REFUSE],
     'durée hors liste' => [[], [PorteeDeDiagnostic::Sante], 8, null, CreationDeJetonRefusee::DUREE_INVALIDE],
     'texte brut au-delà d’un jour' => [[], [PorteeDeDiagnostic::Sante, PorteeDeDiagnostic::TexteBrut], 7, null, CreationDeJetonRefusee::DUREE_INVALIDE],
+    'texte brut à 30 jours' => [[], [PorteeDeDiagnostic::Sante, PorteeDeDiagnostic::TexteBrut], 30, null, CreationDeJetonRefusee::DUREE_INVALIDE],
+    'texte brut à 90 jours' => [[], [PorteeDeDiagnostic::TexteBrut], 90, null, CreationDeJetonRefusee::DUREE_INVALIDE],
+    'durée au-delà de 90 jours' => [[], [PorteeDeDiagnostic::Sante], 91, null, CreationDeJetonRefusee::DUREE_INVALIDE],
     'aucune portée' => [[], [], 7, null, CreationDeJetonRefusee::PORTEES_INVALIDES],
     'portée en double' => [[], [PorteeDeDiagnostic::Sante, PorteeDeDiagnostic::Sante], 7, null, CreationDeJetonRefusee::PORTEES_INVALIDES],
 ]);
+
+it('crée un jeton de 90 jours sans texte brut', function (): void {
+    [$admin, $secretTotp] = jetonsDeDiagnosticSuperAdministrateur();
+
+    ['jeton' => $long] = jetonsDeDiagnosticCreer($admin, $secretTotp, [PorteeDeDiagnostic::Sante, PorteeDeDiagnostic::NavigationsLentes], 90);
+
+    expect((int) round(now()->diffInDays($long->expire_le, true)))->toBe(90)
+        ->and(JetonDeDiagnostic::DUREES)->toBe([1, 7, 30, 90]);
+});
+
+it('crée un jeton de texte brut d’un jour', function (): void {
+    [$admin, $secretTotp] = jetonsDeDiagnosticSuperAdministrateur();
+
+    ['jeton' => $court] = jetonsDeDiagnosticCreer($admin, $secretTotp, [PorteeDeDiagnostic::Sante, PorteeDeDiagnostic::TexteBrut], 1);
+
+    expect((int) round(now()->diffInDays($court->expire_le, true)))->toBe(1);
+});
 
 it('refuse sans double authentification, et à qui n’est pas super administrateur', function (): void {
     [$sansDouble] = jetonsDeDiagnosticSuperAdministrateur(avecLaDoubleAuthentification: false);

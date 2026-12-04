@@ -141,7 +141,7 @@ it('ne rend que les sections des portées accordées, et lève les drapeaux d’
     expect(array_keys($exceptions['donnees']))->toBe(['application', 'fenetre', 'portees', 'exceptions'])
         ->and($exceptions['donnees']['portees'])->toBe(['exceptions', 'texte-brut'])
         ->and($exceptions['donnees']['fenetre'])->toBe(['depuis' => '2026-10-11T10:00:00+02:00', 'jusqua' => '2026-10-12T10:00:00+02:00'])
-        ->and(array_keys($tout['donnees']))->toBe(['application', 'fenetre', 'portees', 'sante', 'taches_planifiees', 'versions', 'exceptions', 'files', 'erreurs_navigateur'])
+        ->and(array_keys($tout['donnees']))->toBe(['application', 'fenetre', 'portees', 'sante', 'taches_planifiees', 'versions', 'exceptions', 'files', 'erreurs_navigateur', 'navigations_lentes'])
         ->and([$tout['tronque'], $tout['echantillon']])->toBe([false, false])
         ->and(json_encode($tout['donnees']))->not->toContain('non_fiable');
 
@@ -220,11 +220,11 @@ it('nomme ses colonnes et borne chaque lecture : ni select *, ni table lue sans 
     $indice = '/*+ MAX_EXECUTION_TIME('.LecturesBornees::MILLISECONDES_AU_PLUS.') */';
     $sansIndice = array_map(static fn (string $requete): string => str_replace($indice, '', $requete), $lectures);
 
-    expect($lectures)->toHaveCount(18)
+    expect($lectures)->toHaveCount(19)
         ->and(array_filter($sansIndice, static fn (string $requete): bool => str_contains($requete, '*')))->toBe([])
         ->and(array_filter($lectures, static fn (string $requete): bool => str_contains($requete, 'filament_exceptions_table') && ! str_starts_with($requete, 'select '.$indice.' ')))->toBe([])
         ->and($sansBorne)->toBe([])
-        ->and(array_filter($lectures, static fn (string $requete): bool => str_contains($requete, 'limit '.(LecturesBornees::LIGNES_AU_PLUS + 1))))->toHaveCount(6)
+        ->and(array_filter($lectures, static fn (string $requete): bool => str_contains($requete, 'limit '.(LecturesBornees::LIGNES_AU_PLUS + 1))))->toHaveCount(7)
         ->and($texteEntier)->toHaveCount(2)
         ->and(array_filter($texteEntier, static fn (string $requete): bool => ! str_ends_with($requete, ' limit 1')))->toBe([]);
 });

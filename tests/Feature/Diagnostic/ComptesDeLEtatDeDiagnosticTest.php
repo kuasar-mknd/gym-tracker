@@ -211,3 +211,21 @@ it('compte les erreurs du navigateur comme la liste : celles des comptes vérifi
     expect($reponse->json('donnees.erreurs_navigateur.sur_7_jours'))->toBe(['total' => 2, 'plafonne' => false])
         ->and($reponse->json('donnees.erreurs_navigateur.lignes_lues'))->toBe(2);
 });
+
+it('compte les navigations lentes comme la liste : celles des comptes vérifiés seulement, sur sept jours', function (): void {
+    $verifie = User::factory()->create();
+    $nonVerifie = User::factory()->unverified()->create();
+    foreach ([[$verifie, 3], [$verifie, 24 * 6], [$verifie, 24 * 8], [$nonVerifie, 3]] as [$compte, $heures]) {
+        DB::table('navigations_lentes')->insert([
+            'user_id' => $compte->id, 'type' => 'visite', 'destination' => 'Stats/Index', 'duree_ms' => 2_000, 'fichiers' => 0,
+            'premier_passage' => false, 'seance_en_cours' => false, 'worker_controle' => false, 'installee' => false, 'created_at' => now()->subHours($heures),
+        ]);
+    }
+    $cree = etatComptesUnJeton(['navigations-lentes']);
+
+    $reponse = etatComptesAppeler($cree['entete'])->assertOk();
+
+    expect($reponse->json('donnees.navigations_lentes.sur_7_jours'))->toBe(['total' => 2, 'plafonne' => false])
+        ->and($reponse->json('donnees.navigations_lentes.lignes_lues'))->toBe(1)
+        ->and(array_keys((array) Cache::get(ComptesSur7Jours::CLEF.'navigations-lentes')))->toBe(['total', 'plafonne']);
+});

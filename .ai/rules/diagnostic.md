@@ -14,7 +14,7 @@ paths:
 Réglé au fil de #2032 (2026-10-11 au 2026-11-12). `/diagnostic/v1` est une API en lecture seule, protégée par un jeton, qui rend l'état de l'application à qui le propriétaire a donné un jeton : GET et HEAD seulement, aucune écriture hors la trace d'usage du jeton. `DIAGNOSTIC_ENABLED` reste coupé par défaut. Ce fichier tient les décisions et les pièges ; le détail de la garde est dans `.ai/rules/middleware.md`, celui des projections dans `.ai/rules/services.md`.
 
 ## Chaque route déclare sa portée dans `PORTEES`, et la portée se juge par le nom de la route
-`ExigeUnJetonDeDiagnostic::PORTEES` associe chaque route nommée à une portée de `PorteeDeDiagnostic`, ou à `null` pour un jeton quelconque. Une route que la liste ne nomme pas est refusée comme un chemin inconnu, et `LesRoutesDeDiagnosticSontEnLectureSeuleTest` exige que chaque route ait sa portée et chaque portée sa route. La carte au 2026-11-12 :
+`ExigeUnJetonDeDiagnostic::PORTEES` associe chaque route nommée à une portée de `PorteeDeDiagnostic`, ou à `null` pour un jeton quelconque. Une route que la liste ne nomme pas est refusée comme un chemin inconnu, et `LesRoutesDeDiagnosticSontEnLectureSeuleTest` exige que chaque route ait sa portée et chaque portée sa route. La carte au 2026-12-04 :
 
 | Route | Portée |
 | --- | --- |
@@ -23,6 +23,7 @@ Réglé au fil de #2032 (2026-10-11 au 2026-11-12). `/diagnostic/v1` est une API
 | `exceptions` (liste, détail, occurrences) | `Exceptions` |
 | `files` | `Files` |
 | `erreurs-navigateur` (liste et détail) | `ErreursNavigateur` |
+| `navigations-lentes` (liste seule) | `NavigationsLentes` |
 
 `TexteBrut` n'ouvre aucune source : il ajoute au détail seulement le texte libre expurgé, sous `non_fiable`. Une source nouvelle reçoit sa portée, dans l'énumération et dans cette carte, plutôt que de se ranger sous une portée voisine qui ouvrirait plus que prévu ; une route qui prolonge une source existante reprend sa portée (les erreurs navigateur avaient la leur avant d'avoir une route). Un identifiant de route est contraint à la route elle-même (chiffres sans zéro de tête, ou empreinte de 32 chiffres hexadécimaux), jamais lié à un modèle : un paramètre qui ne respecte pas la forme est un chemin inconnu.
 
@@ -40,6 +41,9 @@ Une valeur rendue est un élément d'un vocabulaire fermé (`Vocabulaire::forme(
 
 ## Le cache des comptes de `etat` : une clé par source, des nombres seulement
 `ComptesSur7Jours` garde 60 s les comptes sur sept jours sous une clé par source, jamais par jeton ni par réponse, et n'y met que des nombres. Sur le pilote de cache `database` (le pilote, pas le nom du magasin), chaque écriture du cache est une écriture SQL : une clé par jeton ou par requête en ferait une par appel. Une lecture coupée à la borne de temps n'est pas mise en cache. Pour la même raison, un refus n'est ni compté ni journalisé sur ce pilote (voir `.ai/rules/middleware.md`).
+
+## Un jeton dure 1, 7, 30 ou 90 jours, et le texte brut un jour au plus
+`JetonDeDiagnostic::DUREES` liste les durées permises ; `CreeUnJetonDeDiagnosticAction` refuse toute autre, et refuse tout ce qui dépasse un jour quand le jeton porte `TexteBrut` (`DUREE_AVEC_TEXTE_BRUT`). La durée de 90 jours existe pour qu'un agent reste connecté sans qu'on le renouvelle : c'est la raison de la réserver à un jeton qui ne lit que de la structure. Le sélecteur de `AccesDeDiagnostic` n'offre que le jour quand `texte-brut` est coché.
 
 ## Rien ne se garde d'une requête à l'autre : Octane sert des milliers de requêtes avec un seul démarrage
 Aucune classe du diagnostic n'a de propriété statique ni de variable statique de méthode, aucune n'est liée comme singleton ; la garde relit la configuration, la ligne du jeton, la capacité du créateur et les limiteurs à chaque requête, et les projections s'instancient à l'appel. `LesRoutesDeDiagnosticGardentLeurCoutEtLeurEtatTest` le tient par réflexion sur chaque classe des dossiers du diagnostic, et rejoue deux jetons de portées différentes à la suite pour vérifier qu'aucun n'hérite de l'autre. Le même fichier fixe le coût : chaque route, d'un jeton neuf et d'un cache vide, envoie le même nombre de requêtes SQL devant une ligne et devant cinquante par source (aucune lecture par élément), au plus 20 ; il lit les routes dans `PORTEES`, et une route nouvelle fait échouer le test tant qu'elle n'y a pas son adresse.

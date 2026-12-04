@@ -49,6 +49,7 @@ final class ApercuDuDiagnostic extends Page
         'exceptions' => 'Exceptions',
         'files' => 'Files et jobs échoués',
         'erreurs-navigateur' => 'Erreurs navigateur',
+        'navigations-lentes' => 'Navigations lentes',
         'texte-brut' => 'Texte brut expurgé, au détail',
     ];
 
