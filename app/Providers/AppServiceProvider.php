@@ -11,6 +11,7 @@ use App\Models\Admin;
 use App\Models\BodyMeasurement;
 use App\Models\BodyPartMeasurement;
 use App\Models\ErreurNavigateur;
+use App\Models\NavigationLente;
 use App\Models\Set;
 use App\Models\User;
 use App\Models\Workout;
@@ -104,6 +105,7 @@ final class AppServiceProvider extends ServiceProvider
         );
         $this->ouvrirLeLecteurDeJournaux();
         $this->plafonnerLaCollecteDesErreursDuNavigateur();
+        $this->plafonnerLaCollecteDesNavigationsLentes();
 
         // Le nonce CSP n'est plus tiré ici mais à chaque requête, par
         // NonceCspParRequete : sous Octane, boot() ne tourne qu'une fois par
@@ -690,6 +692,29 @@ final class AppServiceProvider extends ServiceProvider
     }
 
     /**
+     * La collecte des navigations lentes a son limiteur, sur le modèle de
+     * celui des erreurs du navigateur : par compte, par adresse et pour toute
+     * l'application, chacun sous sa clé, et au-delà la route répond 204 sans
+     * rien écrire (`NavigationLente::RAPPORTS_PAR_MINUTE` et suivants).
+     */
+    private function plafonnerLaCollecteDesNavigationsLentes(): void
+    {
+        RateLimiter::for(NavigationLente::LIMITEUR, static function (Request $requete): array {
+            $compte = $requete->user();
+            $cle = $compte instanceof User ? 'compte:'.$compte->id : 'adresse:'.$requete->ip();
+            $sansRienEcrire = static fn (): HttpResponse => response()->noContent();
+
+            return [
+                Limit::perMinute(NavigationLente::RAPPORTS_PAR_MINUTE)->by('minute|'.$cle)->response($sansRienEcrire),
+                Limit::perDay(NavigationLente::RAPPORTS_PAR_JOUR)->by('jour|'.$cle)->response($sansRienEcrire),
+                Limit::perMinute(NavigationLente::RAPPORTS_PAR_ADRESSE_PAR_MINUTE)->by('minute|adresse:'.$requete->ip())->response($sansRienEcrire),
+                Limit::perDay(NavigationLente::RAPPORTS_PAR_ADRESSE_PAR_JOUR)->by('jour|adresse:'.$requete->ip())->response($sansRienEcrire),
+                Limit::perDay(NavigationLente::RAPPORTS_GLOBAUX_PAR_JOUR)->by('global|jour')->response($sansRienEcrire),
+            ];
+        });
+    }
+
+    /**
      * Livewire n'envoie de fichier qu'à un composant qui en a déclaré un : le
      * panneau n'en déclare aucun, et un appel `_startUpload`, `_finishUpload`,
      * `_removeUpload` ou `_uploadErrored` sur un autre composant, celui des
@@ -768,6 +793,8 @@ final class AppServiceProvider extends ServiceProvider
             'DeleteAny:Role',
             'DeleteAny:ExceptionEnregistree',
             'DeleteAny:ErreurNavigateur',
+            'ViewAny:NavigationLente',
+            'View:NavigationLente',
             'view-logs',
             'view-outils',
             'view-diagnostic',

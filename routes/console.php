@@ -165,6 +165,9 @@ declare(strict_types=1);
 \Illuminate\Support\Facades\Schedule::command('model:prune', ['--model' => [\App\Models\ErreurNavigateur::class]])
     ->dailyAt('00:40');
 
+\Illuminate\Support\Facades\Schedule::command('model:prune', ['--model' => [\App\Models\NavigationLente::class]])
+    ->dailyAt('00:42');
+
 /*
  * Un jeton de diagnostic survit `JetonDeDiagnostic::JOURS_DE_CONSERVATION` jours
  * à sa fin, expiré ou révoqué (#2032), puis s'efface.

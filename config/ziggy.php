@@ -44,6 +44,7 @@ return [
         'shortcuts.index',
         'push-subscriptions.*',
         'erreurs-navigateur.store',
+        'navigations-lentes.store',
         'api.v1.sets.store',
         'api.v1.sets.update',
         'api.v1.sets.destroy',
