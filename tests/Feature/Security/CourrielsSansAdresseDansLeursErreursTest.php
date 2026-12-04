@@ -327,10 +327,10 @@ it('relève sans l’adresse l’erreur de Symfony Mime qui refuse de l’écrir
     $exception = ExceptionEnregistree::query()->sole();
 
     expect($erreur)->toBeInstanceOf(RfcComplianceException::class)
-        ->and($erreur?->getMessage())->toBe('Email "'.TexteSansAdresse::MASQUE.'" does not comply with addr-spec of RFC 2822.')
+        ->and($erreur?->getMessage())->toBe('Email "'.TexteSansAdresse::MASQUE.'" does not comply with addr-spec of RFC 5322.')
         ->and($erreur?->getPrevious())->toBeNull()
         ->and($exception->type)->toBe(RfcComplianceException::class)
-        ->and($exception->message)->toBe('Email "'.TexteSansAdresse::MASQUE.'" does not comply with addr-spec of RFC 2822.')
+        ->and($exception->message)->toBe('Email "'.TexteSansAdresse::MASQUE.'" does not comply with addr-spec of RFC 5322.')
         ->and(courrielsSansAdresseTracesQuiCitent('saisie.commentee', [
             'le journal' => $traces['journal'],
             'le rapport' => $traces['rapport'],
