@@ -154,7 +154,9 @@ it('ne garde que trois groupes de navigations lentes, et dit qu’il en reste', 
     expect($donnees['navigations_lentes']['groupes'])->toHaveCount($montres)
         ->and($donnees['navigations_lentes']['tronque'])->toBe($tronque)
         ->and($donnees['navigations_lentes']['sur_7_jours'])->toBe(['total' => $groupes, 'plafonne' => false])
-        ->and(array_keys((array) data_get($donnees, 'navigations_lentes.groupes.0')))->not->toContain('appareils', 'reseaux')
+        ->and((array) data_get($donnees, 'navigations_lentes.groupes.0'))->not->toHaveKey('appareils')
+        ->and((array) data_get($donnees, 'navigations_lentes.groupes.0'))->not->toHaveKey('reseaux')
+        ->and((array) data_get($donnees, 'navigations_lentes.groupes.0'))->toHaveKeys(['duree', 'phases', 'drapeaux'])
         ->and(EtatDuDiagnostic::GROUPES_DES_NAVIGATIONS_LENTES)->toBe(3);
 })->with([[2, 2, false], [3, 3, false], [4, 3, true]]);
 
