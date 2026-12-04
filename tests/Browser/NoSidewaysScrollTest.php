@@ -44,9 +44,9 @@ class NoSidewaysScrollTest extends DuskTestCase
      * measurement, which asks the question that matters: would this page
      * overflow if it were not being hidden?
      *
-     * The blurred background blobs are 600px squares placed off-canvas on
-     * purpose and rely on that clip. They carry no content and cannot be
-     * reached, so they are not what this is looking for.
+     * The background glows are large squares placed off-canvas on purpose,
+     * and rely on that clip. They carry no content and cannot be reached, so
+     * they are not what this is looking for.
      *
      * A row of chips inside a horizontal scroller is meant to extend past the
      * viewport — that is the control, not a defect. Only content with no way
@@ -58,7 +58,7 @@ class NoSidewaysScrollTest extends DuskTestCase
         .'const d = document.documentElement;'
         .'const decorative = el => {'
         .'  const c = (el.className || "").toString();'
-        .'  if (/liquid-bg|blur-\[/.test(c)) return true;'
+        .'  if (/liquid-bg/.test(c)) return true;'
         .'  const s = getComputedStyle(el);'
         .'  return s.pointerEvents === "none" && s.position === "absolute";'
         .'};'

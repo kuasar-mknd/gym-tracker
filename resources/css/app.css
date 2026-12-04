@@ -637,35 +637,53 @@
         'opsz' 24;
 }
 
-/* ===== LIQUID BACKGROUNDS ===== */
+/*
+ * ===== LIQUID BACKGROUNDS =====
+ * Les lueurs sont floues d'avance : leurs arrêts suivent le profil du flou, et
+ * leur boîte s'agrandit autour du même centre pour le contenir.
+ */
 @utility liquid-bg-1 {
     position: absolute;
-    width: 600px;
-    height: 600px;
+    width: 960px;
+    height: 960px;
     background: radial-gradient(
-        circle,
-        rgb(from var(--color-accent-primary) r g b / 0.15) 0%,
-        rgb(from var(--color-surface-card) r g b / 0) 70%
+        circle closest-side,
+        rgb(from var(--color-accent-primary) r g b / 0.112) 0%,
+        rgb(from var(--color-accent-primary) r g b / 0.106) 10%,
+        rgb(from var(--color-accent-primary) r g b / 0.091) 20%,
+        rgb(from var(--color-accent-primary) r g b / 0.071) 30%,
+        rgb(from var(--color-accent-primary) r g b / 0.049) 40%,
+        rgb(from var(--color-accent-primary) r g b / 0.028) 50%,
+        rgb(from var(--color-accent-primary) r g b / 0.013) 60%,
+        rgb(from var(--color-accent-primary) r g b / 0.004) 70%,
+        rgb(from var(--color-accent-primary) r g b / 0.001) 80%,
+        rgb(from var(--color-accent-primary) r g b / 0) 90%
     );
-    top: -200px;
-    left: -200px;
-    filter: blur(60px);
+    top: -380px;
+    left: -380px;
     z-index: 0;
     pointer-events: none;
 }
 
 @utility liquid-bg-2 {
     position: absolute;
-    width: 600px;
-    height: 600px;
+    width: 960px;
+    height: 960px;
     background: radial-gradient(
-        circle,
-        rgb(from var(--color-accent-tertiary) r g b / 0.12) 0%,
-        rgb(from var(--color-surface-card) r g b / 0) 70%
+        circle closest-side,
+        rgb(from var(--color-accent-tertiary) r g b / 0.09) 0%,
+        rgb(from var(--color-accent-tertiary) r g b / 0.085) 10%,
+        rgb(from var(--color-accent-tertiary) r g b / 0.073) 20%,
+        rgb(from var(--color-accent-tertiary) r g b / 0.057) 30%,
+        rgb(from var(--color-accent-tertiary) r g b / 0.039) 40%,
+        rgb(from var(--color-accent-tertiary) r g b / 0.023) 50%,
+        rgb(from var(--color-accent-tertiary) r g b / 0.01) 60%,
+        rgb(from var(--color-accent-tertiary) r g b / 0.003) 70%,
+        rgb(from var(--color-accent-tertiary) r g b / 0.001) 80%,
+        rgb(from var(--color-accent-tertiary) r g b / 0) 90%
     );
-    bottom: -150px;
-    right: -200px;
-    filter: blur(60px);
+    bottom: -330px;
+    right: -380px;
     z-index: 0;
     pointer-events: none;
 }
