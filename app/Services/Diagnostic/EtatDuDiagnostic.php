@@ -78,9 +78,24 @@ final class EtatDuDiagnostic
             PorteeDeDiagnostic::Exceptions => ['exceptions' => $this->groupes(new ProjectionDesExceptions()->liste($fenetre), 'groupes', self::GROUPES_DES_EXCEPTIONS, $portee, $fenetre)],
             PorteeDeDiagnostic::Files => ['files' => $this->groupes(new ProjectionDesFiles()->liste($fenetre), 'echecs', self::ECHECS_DES_FILES, $portee, $fenetre)],
             PorteeDeDiagnostic::ErreursNavigateur => ['erreurs_navigateur' => $this->groupes(new ProjectionDesErreursNavigateur()->liste($fenetre), 'groupes', self::GROUPES_DES_ERREURS_NAVIGATEUR, $portee, $fenetre)],
-            PorteeDeDiagnostic::NavigationsLentes => ['navigations_lentes' => $this->groupes(new ProjectionDesNavigationsLentes()->liste($fenetre), 'groupes', self::GROUPES_DES_NAVIGATIONS_LENTES, $portee, $fenetre)],
+            PorteeDeDiagnostic::NavigationsLentes => ['navigations_lentes' => $this->groupes($this->navigationsSansRepartitions($fenetre), 'groupes', self::GROUPES_DES_NAVIGATIONS_LENTES, $portee, $fenetre)],
             PorteeDeDiagnostic::TexteBrut => [],
         };
+    }
+
+    /**
+     * Les navigations lentes sans la répartition par réseau ni par appareil :
+     * jusqu'à trente-six appareils par groupe feraient passer `etat` au-delà
+     * de 8 Kio, et la route de la source les rend.
+     *
+     * @return array<string, mixed>
+     */
+    private function navigationsSansRepartitions(FenetreDeDiagnostic $fenetre): array
+    {
+        $liste = new ProjectionDesNavigationsLentes()->liste($fenetre);
+        $liste['groupes'] = array_map(static fn (array $groupe): array => array_diff_key($groupe, ['reseaux' => true, 'appareils' => true]), $liste['groupes']);
+
+        return $liste;
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Models\JetonDeDiagnostic;
 use App\Models\User;
 use App\Notifications\AlerteDeDiagnostic;
 use App\Services\Diagnostic\EnveloppeDeDiagnostic;
+use App\Support\PagesConnues;
 use Illuminate\Http\Response;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Carbon;
@@ -371,6 +372,10 @@ it('ne montre une source qu’au jeton qui en a la portée, et reste sous 8 Kio 
             'user_id' => $compte->id, 'type' => 'error', 'message' => 'texte venu de l’extérieur', 'url' => 'https://example.org/page', 'agent' => 'Mozilla',
             'empreinte' => md5((string) $rang), 'created_at' => now()->subMinutes($rang), 'updated_at' => now(),
         ]);
+        DB::table('navigations_lentes')->insert([
+            'user_id' => $compte->id, 'type' => 'visite', 'destination' => PagesConnues::noms()[$rang % count(PagesConnues::noms())], 'duree_ms' => 2_000, 'fichiers' => 0,
+            'premier_passage' => false, 'seance_en_cours' => false, 'worker_controle' => false, 'installee' => false, 'created_at' => now()->subMinutes($rang),
+        ]);
     }
 
     $reponse = accesDeDiagnosticAppeler('/diagnostic/v1/etat', accesDeDiagnosticBearer($cree['en_clair']));
@@ -378,6 +383,8 @@ it('ne montre une source qu’au jeton qui en a la portée, et reste sous 8 Kio 
     $reponse->assertOk()
         ->assertJsonCount(5, 'donnees.exceptions.groupes')
         ->assertJsonCount(3, 'donnees.erreurs_navigateur.groupes')
+        ->assertJsonCount(3, 'donnees.navigations_lentes.groupes')
+        ->assertJsonPath('donnees.navigations_lentes.tronque', true)
         ->assertJsonPath('donnees.exceptions.tronque', true)
         ->assertJsonPath('donnees.erreurs_navigateur.tronque', true)
         ->assertJsonPath('tronque', true)

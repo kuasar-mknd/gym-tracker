@@ -25,7 +25,7 @@ Pour les portées cochées, exactement le JSON que l'agent lirait.
 | `exceptions` | les exceptions groupées par type, fichier et ligne |
 | `files` | l'état d'Horizon ; les jobs échoués des trente derniers jours, groupés par classe de job et par classe de l'exception que le job a levée (pas de celle qu'elle enveloppe) |
 | `erreurs-navigateur` | les erreurs groupées par empreinte, comptes supprimés et non vérifiés exclus (la collecte n'en garde qu'une occurrence par compte et par heure) |
-| `navigations-lentes` | les navigations lentes des vingt-quatre dernières heures, groupées par destination et par type, comptes non vérifiés exclus |
+| `navigations-lentes` | les navigations lentes, groupées par destination et par type, comptes non vérifiés exclus (la fenêtre suit le choix : vingt-quatre heures par défaut, trente jours au plus, comme les autres sources) |
 
 - **Le résumé** n'est que de la structure : classes, fichiers du dépôt ou du build en place, lignes, nombres, dates, versions, statuts, noms de route.
 - **Sous le résumé**, le détail du premier élément de chaque liste.
@@ -70,7 +70,7 @@ Dans le conteneur `app` :
 | --- | --- |
 | `php artisan diagnostic:resume` | le résumé de toutes les sources, mis en forme, suivi du nombre de caractères invisibles retirés |
 | `php artisan diagnostic:resume --json` | le résumé seul, sur une ligne |
-| `php artisan diagnostic:resume --depuis=2026-10-11T08:00:00+02:00` | idem, avec le début de la fenêtre des exceptions et des erreurs navigateur : vingt-quatre heures par défaut, trente jours au plus |
+| `php artisan diagnostic:resume --depuis=2026-10-11T08:00:00+02:00` | idem, avec le début de la fenêtre des exceptions, des erreurs navigateur et des navigations lentes : vingt-quatre heures par défaut, trente jours au plus |
 
 ## Accès de diagnostic
 

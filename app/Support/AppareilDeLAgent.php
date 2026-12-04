@@ -34,6 +34,9 @@ final class AppareilDeLAgent
         '#Linux|X11#' => 'Linux',
     ];
 
+    /** @var list<string>|null */
+    private static ?array $connus = null;
+
     public static function decrire(?string $agent): ?string
     {
         if ($agent === null || $agent === '') {
@@ -56,11 +59,14 @@ final class AppareilDeLAgent
     }
 
     /**
+     * Les trente-six descriptions possibles, calculées une fois : elles ne
+     * dépendent que des deux tables.
+     *
      * @return list<string>
      */
     private static function connus(): array
     {
-        return array_values(collect([...self::NAVIGATEURS, 'Autre'])
+        return self::$connus ??= array_values(collect([...self::NAVIGATEURS, 'Autre'])
             ->crossJoin([...self::SYSTEMES, 'Autre'])
             ->map(static fn (array $paire): string => implode(' · ', $paire))
             ->all());

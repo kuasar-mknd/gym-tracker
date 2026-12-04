@@ -6,7 +6,6 @@ namespace App\Services\Diagnostic\Projections;
 
 use App\Models\NavigationLente;
 use App\Services\Diagnostic\FenetreDeDiagnostic;
-use App\Services\Diagnostic\ValeurLue;
 use App\Services\Diagnostic\Vocabulaire;
 use App\Support\AppareilDeLAgent;
 use App\Support\PagesConnues;
@@ -25,7 +24,8 @@ use stdClass;
  * installée, séance en cours), et la répartition par réseau et par appareil.
  * Une destination est un composant que l'application connaît, un type, un
  * réseau et un appareil des listes fermées : ce qui n'y est pas devient
- * `null`. Les navigations d'un compte supprimé ou non vérifié ne sont pas
+ * `null`, et le groupe se fait sur ces valeurs fermées : deux pages retirées
+ * de l'application ne font qu'un groupe `null`. Les navigations d'un compte supprimé ou non vérifié ne sont pas
  * lues. Il n'y a pas de détail : rien ici n'est du texte libre, donc rien
  * sous `non_fiable`.
  */
@@ -77,10 +77,10 @@ final class ProjectionDesNavigationsLentes
     {
         return new RegroupeLesOccurrences()(
             $lignes,
-            static fn (stdClass $ligne): string => implode('|', [ValeurLue::texte($ligne->destination), ValeurLue::texte($ligne->type)]),
+            static fn (stdClass $ligne): string => implode('|', [self::destination($ligne) ?? '', self::type($ligne) ?? '']),
             fn (stdClass $derniere, Collection $toutes): array => [
-                'destination' => Vocabulaire::parmi($derniere->destination, PagesConnues::noms()),
-                'type' => Vocabulaire::parmi($derniere->type, NavigationLente::TYPES),
+                'destination' => self::destination($derniere),
+                'type' => self::type($derniere),
                 'duree' => DistributionDesMesures::de($toutes, 'duree_ms'),
                 'phases' => $this->phases($toutes),
                 'drapeaux' => $this->drapeaux($toutes),
@@ -88,6 +88,16 @@ final class ProjectionDesNavigationsLentes
                 'appareils' => $this->repartition($toutes, 'appareil', AppareilDeLAgent::reconnaitre(...)),
             ],
         );
+    }
+
+    private static function destination(stdClass $ligne): ?string
+    {
+        return Vocabulaire::parmi($ligne->destination, PagesConnues::noms());
+    }
+
+    private static function type(stdClass $ligne): ?string
+    {
+        return Vocabulaire::parmi($ligne->type, NavigationLente::TYPES);
     }
 
     /**

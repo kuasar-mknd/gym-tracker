@@ -144,7 +144,7 @@ function vocabulaireFermeParcourir(array $valeurs, string $chemin, string $paren
             continue;
         }
 
-        $forme = vocabulaireFermeFormes()[$nom] ?? null;
+        $forme = $nom === 'type' && str_contains($ici, '.navigations_lentes.') ? '/^(visite|document)$/' : (vocabulaireFermeFormes()[$nom] ?? null);
         $conforme = match (true) {
             $forme === null => false,
             $valeur === null => $forme !== 'bool',

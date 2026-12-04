@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\JetonDeDiagnostic;
+use App\Models\NavigationLente;
 use App\Models\TachePlanifiee;
 use App\Models\User;
 use App\Services\Diagnostic\EnveloppeDeDiagnostic;
@@ -50,6 +51,33 @@ function etatDuDiagnosticDesExceptions(int $groupes): void
             'type' => 'RuntimeException', 'code' => '0', 'message' => 'texte venu de l’extérieur', 'file' => base_path('app/Models/User.php'),
             'line' => $rang, 'trace' => '[]', 'method' => 'GET', 'path' => '/dashboard', 'created_at' => now()->subMinutes($rang), 'updated_at' => now(),
         ]);
+    }
+}
+
+/**
+ * Des navigations lentes au pire : chaque destination et chaque type avec
+ * les trente-six appareils possibles, tous les réseaux, et les six phases mesurées.
+ */
+function etatDuDiagnosticDesNavigationsLentes(int $destinations): void
+{
+    $compte = User::factory()->create();
+    $appareils = collect(['Edge', 'Opera', 'Firefox', 'Chrome', 'Safari', 'Autre'])
+        ->crossJoin(['iOS', 'Android', 'Windows', 'macOS', 'Linux', 'Autre'])
+        ->map(static fn (array $paire): string => implode(' · ', $paire))
+        ->values();
+
+    foreach (array_slice(PagesConnues::noms(), 0, $destinations) as $rang => $page) {
+        foreach (NavigationLente::TYPES as $type) {
+            foreach ($appareils as $numero => $appareil) {
+                DB::table('navigations_lentes')->insert([
+                    'user_id' => $compte->id, 'type' => $type, 'destination' => $page, 'duree_ms' => 1_500 + $rang * 37 + $numero * 11,
+                    'attente_du_worker_ms' => 120, 'connexion_ms' => 80, 'reponse_du_serveur_ms' => 900, 'temps_du_serveur_ms' => 640,
+                    'avant_affichage_ms' => 300, 'peinture_ms' => 50, 'fichiers' => 3, 'premier_passage' => $numero % 2 === 0, 'seance_en_cours' => false,
+                    'worker_controle' => true, 'installee' => $numero % 3 === 0, 'reseau' => NavigationLente::TYPES_DE_CONNEXION[$numero % 4],
+                    'appareil' => $appareil, 'created_at' => now()->subMinutes($rang + $numero + 1),
+                ]);
+            }
+        }
     }
 }
 
@@ -126,6 +154,7 @@ it('ne garde que trois groupes de navigations lentes, et dit qu’il en reste', 
     expect($donnees['navigations_lentes']['groupes'])->toHaveCount($montres)
         ->and($donnees['navigations_lentes']['tronque'])->toBe($tronque)
         ->and($donnees['navigations_lentes']['sur_7_jours'])->toBe(['total' => $groupes, 'plafonne' => false])
+        ->and(array_keys((array) data_get($donnees, 'navigations_lentes.groupes.0')))->not->toContain('appareils', 'reseaux')
         ->and(EtatDuDiagnostic::GROUPES_DES_NAVIGATIONS_LENTES)->toBe(3);
 })->with([[2, 2, false], [3, 3, false], [4, 3, true]]);
 
@@ -197,10 +226,12 @@ it('ne garde que dix tâches en difficulté, et dit qu’il en reste', function 
 it('reste sous 8 Kio, toutes portées accordées et chaque source pleine', function (): void {
     etatDuDiagnosticDesExceptions(60);
     etatDuDiagnosticDesErreursNavigateur(60);
+    etatDuDiagnosticDesNavigationsLentes(10);
 
-    $json = new EtatDuDiagnostic()(etatDuDiagnosticJeton(['sante', 'exceptions', 'files', 'erreurs-navigateur', 'texte-brut']), now())->json();
+    $json = new EtatDuDiagnostic()(etatDuDiagnosticJeton(['sante', 'exceptions', 'files', 'erreurs-navigateur', 'navigations-lentes', 'texte-brut']), now())->json();
 
     expect(strlen($json))->toBeLessThan(8 * 1024)
+        ->and($json)->toContain('"navigations_lentes"')
         ->and($json)->not->toContain('texte venu de l’extérieur')
         ->and($json)->not->toContain('"non_fiable":');
 });

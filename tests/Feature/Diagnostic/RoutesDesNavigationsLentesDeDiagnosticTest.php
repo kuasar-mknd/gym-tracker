@@ -207,6 +207,20 @@ it('ramène à null toute valeur hors vocabulaire, sans jamais la rendre', funct
         ->and((string) $reponse->getContent())->not->toContain(ROUTE_NAVIGATIONS_CANARI);
 });
 
+it('groupe sur les valeurs fermées : deux pages retirées de l’application ne font qu’un groupe null', function (): void {
+    $compte = User::factory()->create();
+    routeNavigationsPlanter(['destination' => 'Ancienne/Page'], $compte);
+    routeNavigationsPlanter(['destination' => 'Autre/Page', 'duree_ms' => 3_000], $compte);
+    routeNavigationsPlanter(['destination' => 'Stats/Index'], $compte);
+    $cree = routeNavigationsUnJeton();
+
+    $groupes = routeNavigationsTableau(routeNavigationsAppeler($cree['entete'])->assertOk()->json('donnees.navigations_lentes.groupes'));
+
+    expect($groupes)->toHaveCount(2)
+        ->and(array_column($groupes, 'destination'))->toEqualCanonicalizing([null, 'Stats/Index'])
+        ->and(array_column($groupes, 'nombre'))->toEqualCanonicalizing([2, 1]);
+});
+
 it('refuse en 403 portee-non-accordee à un jeton sans la portée NavigationsLentes, et la sert à qui l’a', function (): void {
     $sans = routeNavigationsUnJeton(['sante', 'exceptions', 'files', 'erreurs-navigateur', 'texte-brut']);
     $avec = routeNavigationsUnJeton();
