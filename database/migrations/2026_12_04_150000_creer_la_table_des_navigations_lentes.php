@@ -22,6 +22,7 @@ return new class() extends Migration
             $table->unsignedInteger('reponse_du_serveur_ms')->nullable();
             $table->unsignedInteger('temps_du_serveur_ms')->nullable();
             $table->unsignedInteger('avant_affichage_ms')->nullable();
+            $table->unsignedInteger('peinture_ms')->nullable();
             $table->unsignedSmallInteger('fichiers')->default(0);
             $table->unsignedInteger('fichiers_ms')->nullable();
             $table->boolean('premier_passage');

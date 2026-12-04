@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $reponse_du_serveur_ms
  * @property int|null $temps_du_serveur_ms
  * @property int|null $avant_affichage_ms
+ * @property int|null $peinture_ms
  * @property int $fichiers
  * @property int|null $fichiers_ms
  * @property bool $premier_passage
@@ -78,7 +79,7 @@ final class NavigationLente extends Model
     #[\Override]
     protected $fillable = [
         'user_id', 'type', 'destination', 'origine', 'duree_ms', 'attente_du_worker_ms', 'connexion_ms',
-        'reponse_du_serveur_ms', 'temps_du_serveur_ms', 'avant_affichage_ms', 'fichiers', 'fichiers_ms',
+        'reponse_du_serveur_ms', 'temps_du_serveur_ms', 'avant_affichage_ms', 'peinture_ms', 'fichiers', 'fichiers_ms',
         'premier_passage', 'seance_en_cours', 'worker_controle', 'installee', 'reseau', 'appareil',
     ];
 

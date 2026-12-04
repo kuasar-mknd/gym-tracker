@@ -31,12 +31,10 @@ final class PagesConnues
         $noms = [];
 
         if (is_dir($dossier)) {
-            foreach (Finder::create()->files()->in($dossier)->name('*.vue') as $fichier) {
-                $noms[] = str_replace('\\', '/', substr($fichier->getRelativePathname(), 0, -4));
+            foreach (Finder::create()->files()->in($dossier)->name('*.vue')->sortByName() as $fichier) {
+                $noms[] = substr($fichier->getRelativePathname(), 0, -4);
             }
         }
-
-        sort($noms);
 
         return self::$noms = $noms;
     }

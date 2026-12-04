@@ -43,6 +43,7 @@ function navigationLenteRapport(array $remplacements = []): array
         'reponse_du_serveur_ms' => 61,
         'temps_du_serveur_ms' => 55,
         'avant_affichage_ms' => 2400,
+        'peinture_ms' => 180,
         'fichiers' => 3,
         'fichiers_ms' => 2200,
         'premier_passage' => true,
@@ -75,12 +76,18 @@ it('garde le rapport d’un compte connecté et répond 204', function (): void 
         ->and($ligne->destination)->toBe('Stats/Index')
         ->and($ligne->origine)->toBe('Workouts/Index')
         ->and($ligne->duree_ms)->toBe(2660)
+        ->and($ligne->attente_du_worker_ms)->toBe(40)
         ->and($ligne->connexion_ms)->toBeNull()
         ->and($ligne->reponse_du_serveur_ms)->toBe(61)
+        ->and($ligne->temps_du_serveur_ms)->toBe(55)
+        ->and($ligne->avant_affichage_ms)->toBe(2400)
+        ->and($ligne->peinture_ms)->toBe(180)
+        ->and($ligne->fichiers_ms)->toBe(2200)
         ->and($ligne->fichiers)->toBe(3)
         ->and($ligne->premier_passage)->toBeTrue()
         ->and($ligne->seance_en_cours)->toBeFalse()
         ->and($ligne->installee)->toBeTrue()
+        ->and($ligne->worker_controle)->toBeTrue()
         ->and($ligne->reseau)->toBe('4g')
         ->and($ligne->appareil)->toBe('Safari · iOS');
 });
@@ -100,7 +107,7 @@ it('ne garde ni l’adresse IP, ni l’en-tête User-Agent, ni l’identifiant d
         ->not()->toContain('26_1')
         ->and(collect(Schema::getColumnListing('navigations_lentes'))->diff([
             'id', 'user_id', 'type', 'destination', 'origine', 'duree_ms', 'attente_du_worker_ms', 'connexion_ms',
-            'reponse_du_serveur_ms', 'temps_du_serveur_ms', 'avant_affichage_ms', 'fichiers', 'fichiers_ms',
+            'reponse_du_serveur_ms', 'temps_du_serveur_ms', 'avant_affichage_ms', 'peinture_ms', 'fichiers', 'fichiers_ms',
             'premier_passage', 'seance_en_cours', 'worker_controle', 'installee', 'reseau', 'appareil', 'created_at',
         ])->all())->toBe([]);
 });
@@ -115,6 +122,44 @@ it('ne prend pas l’appareil du corps de la requête', function (): void {
     expect($ligne->appareil)->not->toBe('Pirate')
         ->and($ligne->user_id)->not->toBe(999)
         ->and($ligne->created_at->toDateString())->toBe('2026-12-04');
+});
+
+it('garde le rapport d’un Safari sans type de connexion ni aucune phase mesurée, et répond 204', function (): void {
+    $compte = User::factory()->create();
+    $charge = [
+        'type' => 'visite',
+        'destination' => 'Stats/Index',
+        'origine' => 'Workouts/Index',
+        'duree_ms' => 2660,
+        'attente_du_worker_ms' => null,
+        'connexion_ms' => null,
+        'reponse_du_serveur_ms' => null,
+        'temps_du_serveur_ms' => null,
+        'avant_affichage_ms' => null,
+        'peinture_ms' => 120,
+        'fichiers' => 0,
+        'fichiers_ms' => null,
+        'premier_passage' => true,
+        'seance_en_cours' => false,
+        'worker_controle' => true,
+        'installee' => true,
+    ];
+
+    $this->actingAs($compte)
+        ->postJson(route('navigations-lentes.store'), $charge, [
+            'User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1',
+        ])
+        ->assertNoContent();
+
+    $ligne = NavigationLente::query()->sole();
+
+    expect($ligne->reseau)->toBeNull()
+        ->and($ligne->attente_du_worker_ms)->toBeNull()
+        ->and($ligne->reponse_du_serveur_ms)->toBeNull()
+        ->and($ligne->avant_affichage_ms)->toBeNull()
+        ->and($ligne->fichiers_ms)->toBeNull()
+        ->and($ligne->peinture_ms)->toBe(120)
+        ->and($ligne->appareil)->toBe('Safari · iOS');
 });
 
 it('accepte une page d’origine absente et la durée du seuil', function (): void {
@@ -150,6 +195,12 @@ it('refuse ce que la page n’envoie pas, sans rien écrire, exception comprise'
     'durée absente' => [['duree_ms' => null]],
     'phase négative' => [['connexion_ms' => -1]],
     'phase hors plage' => [['reponse_du_serveur_ms' => 4_294_967_296]],
+    'page en tableau' => [['destination' => ['Stats/Index']]],
+    'origine en tableau' => [['origine' => ['Stats/Index']]],
+    'type en tableau' => [['type' => ['visite']]],
+    'réseau en tableau' => [['reseau' => ['4g']]],
+    'peinture négative' => [['peinture_ms' => -1]],
+    'peinture en texte' => [['peinture_ms' => '12']],
     'phase en texte' => [['avant_affichage_ms' => '12']],
     'fichiers hors plage' => [['fichiers' => 65_536]],
     'page inconnue' => [['destination' => 'Pirate/Index']],
@@ -160,11 +211,48 @@ it('refuse ce que la page n’envoie pas, sans rien écrire, exception comprise'
     'connexion hors vocabulaire' => [['reseau' => 'wifi']],
     'booléen en texte' => [['premier_passage' => '1']],
     'booléen en entier' => [['installee' => 1]],
+    'séance en cours en texte' => [['seance_en_cours' => '0']],
+    'worker en texte' => [['worker_controle' => '1']],
+    'application installée en texte' => [['installee' => 'true']],
+    'fichiers négatifs' => [['fichiers' => -1]],
     'booléen absent' => [['seance_en_cours' => null]],
 ]);
 
-it('ne laisse entrer aucune page hors de celles de l’application, et chacune tient dans sa colonne', function (): void {
+it('refuse un rapport auquel manque un champ obligatoire, sans rien écrire', function (string $champ): void {
+    $compte = User::factory()->create();
+    $charge = navigationLenteRapport();
+    unset($charge[$champ]);
+
+    $this->actingAs($compte)->postJson(route('navigations-lentes.store'), $charge)->assertUnprocessable();
+
+    expect(navigationsLentesGardees($compte))->toBe(0);
+})->with(['type', 'destination', 'duree_ms', 'fichiers', 'premier_passage', 'seance_en_cours', 'worker_controle', 'installee']);
+
+it('garde un rapport dont les champs facultatifs sont nuls', function (): void {
+    $compte = User::factory()->create();
+    $nuls = navigationLenteRapport(['origine' => null, 'reseau' => null]);
+
+    $this->actingAs($compte)->postJson(route('navigations-lentes.store'), $nuls)->assertNoContent();
+
+    expect(navigationsLentesGardees($compte))->toBe(1);
+});
+
+it('garde un rapport sans les champs facultatifs', function (): void {
+    $compte = User::factory()->create();
+    $charge = array_diff_key(navigationLenteRapport(), array_flip([
+        'origine', 'attente_du_worker_ms', 'connexion_ms', 'reponse_du_serveur_ms', 'temps_du_serveur_ms',
+        'avant_affichage_ms', 'peinture_ms', 'fichiers_ms', 'reseau',
+    ]));
+
+    $this->actingAs($compte)->postJson(route('navigations-lentes.store'), $charge)->assertNoContent();
+
+    expect(navigationsLentesGardees($compte))->toBe(1);
+});
+
+it('ne laisse entrer aucune page hors de celles de l’application, rangées, et chacune tient dans sa colonne', function (): void {
     $noms = PagesConnues::noms();
+
+    expect($noms)->toBe(collect($noms)->sort()->values()->all());
 
     expect($noms)->toContain('Dashboard', 'Stats/Index', 'Workouts/Show')
         ->and(collect($noms)->every(fn (string $nom): bool => mb_strlen($nom) <= 100 && preg_match('#^[A-Za-z][A-Za-z0-9/]*$#', $nom) === 1))->toBeTrue();

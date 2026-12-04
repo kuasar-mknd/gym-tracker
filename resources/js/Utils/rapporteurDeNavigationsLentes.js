@@ -238,6 +238,7 @@ export const installerLeRapporteurDeNavigationsLentes = ({
                         origine: origineDeLaPage,
                         duree_ms: Math.round(duree),
                         ...phasesDe(entree(), instantDuNavigate),
+                        peinture_ms: entier(fin - instantDuNavigate),
                         ...fichiersCharges(performance, origine, debut, instantDuNavigate),
                         premier_passage: premierPassage,
                         seance_en_cours: seanceEnCours,

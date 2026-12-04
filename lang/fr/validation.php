@@ -201,6 +201,7 @@ return [
         'activity_level' => 'niveau d\'activité',
         'attente_du_worker_ms' => 'attente du worker',
         'avant_affichage_ms' => 'attente avant l\'affichage',
+        'peinture_ms' => 'durée de la peinture',
         'connexion_ms' => 'durée de connexion',
         'destination' => 'page de destination',
         'duree_ms' => 'durée de la navigation',

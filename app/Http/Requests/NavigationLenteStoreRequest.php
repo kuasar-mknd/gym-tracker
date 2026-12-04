@@ -37,22 +37,23 @@ class NavigationLenteStoreRequest extends FormRequest
         $phase = ['nullable', 'integer:strict', 'min:0', 'max:'.NavigationLente::DUREE_MAX_EN_MS];
 
         return [
-            'type' => ['required', 'string', Rule::in(NavigationLente::TYPES)],
-            'destination' => ['required', 'string', Rule::in(PagesConnues::noms())],
-            'origine' => ['nullable', 'string', Rule::in(PagesConnues::noms())],
+            'type' => ['required', Rule::in(NavigationLente::TYPES)],
+            'destination' => ['required', Rule::in(PagesConnues::noms())],
+            'origine' => ['nullable', Rule::in(PagesConnues::noms())],
             'duree_ms' => ['required', 'integer:strict', 'min:'.NavigationLente::SEUIL_EN_MS, 'max:'.NavigationLente::DUREE_MAX_EN_MS],
             'attente_du_worker_ms' => $phase,
             'connexion_ms' => $phase,
             'reponse_du_serveur_ms' => $phase,
             'temps_du_serveur_ms' => $phase,
             'avant_affichage_ms' => $phase,
+            'peinture_ms' => $phase,
             'fichiers' => ['required', 'integer:strict', 'min:0', 'max:65535'],
             'fichiers_ms' => $phase,
             'premier_passage' => ['required', 'boolean:strict'],
             'seance_en_cours' => ['required', 'boolean:strict'],
             'worker_controle' => ['required', 'boolean:strict'],
             'installee' => ['required', 'boolean:strict'],
-            'reseau' => ['nullable', 'string', Rule::in(NavigationLente::TYPES_DE_CONNEXION)],
+            'reseau' => ['nullable', Rule::in(NavigationLente::TYPES_DE_CONNEXION)],
         ];
     }
 }

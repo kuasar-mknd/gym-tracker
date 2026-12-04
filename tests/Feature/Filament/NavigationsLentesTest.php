@@ -123,13 +123,13 @@ it('n’interprète en HTML aucune colonne de texte', function (): void {
 });
 
 it('oublie les navigations de plus de trente jours, par le planificateur', function (): void {
-    $vieille = navigationLenteGardee(['destination' => 'Goals/Index']);
-    $vieille->forceFill(['created_at' => now()->subDays(31)])->save();
+    navigationLenteGardee(['destination' => 'Goals/Index', 'created_at' => now()->subDays(30)->subHour()]);
+    navigationLenteGardee(['destination' => 'Habits/Index', 'created_at' => now()->subDays(29)->subHours(12)]);
     navigationLenteGardee(['destination' => 'Stats/Index']);
 
     $this->artisan('model:prune', ['--model' => [NavigationLente::class]])->assertSuccessful();
 
-    expect(NavigationLente::query()->pluck('destination')->all())->toBe(['Stats/Index']);
+    expect(NavigationLente::query()->pluck('destination')->all())->toEqualCanonicalizing(['Habits/Index', 'Stats/Index']);
 
     $commandes = collect(app(Schedule::class)->events())
         ->map(fn ($evenement): string => (string) $evenement->command)

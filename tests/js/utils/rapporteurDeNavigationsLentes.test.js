@@ -40,7 +40,7 @@ const routeurSimule = () => {
 
 /** Une fenêtre réduite à ce que le rapporteur lit, et une horloge à régler. */
 const fenetreSimulee = ({ entreesDeRessources = [], entreesDeNavigation = [], navigator = {}, document = {} } = {}) => {
-    const etat = { maintenant: 0, ressources: entreesDeRessources }
+    const etat = { maintenant: 0, ressources: entreesDeRessources, delaiDePeinture: 0 }
     const ecouteursDuDocument = new Map()
 
     const fenetre = {
@@ -58,7 +58,10 @@ const fenetreSimulee = ({ entreesDeRessources = [], entreesDeNavigation = [], na
         },
         navigator: { onLine: true, serviceWorker: { controller: {} }, ...navigator },
         matchMedia: () => ({ matches: false }),
-        requestAnimationFrame: (rappel) => rappel(),
+        requestAnimationFrame: (rappel) => {
+            etat.maintenant += etat.delaiDePeinture
+            rappel()
+        },
         setTimeout: (rappel, delai) => setTimeout(rappel, delai),
     }
 
@@ -160,6 +163,7 @@ describe('le seuil', () => {
             reponse_du_serveur_ms: 61,
             temps_du_serveur_ms: 55,
             avant_affichage_ms: 2490,
+            peinture_ms: 0,
             fichiers: 2,
             fichiers_ms: 2200,
             premier_passage: true,
@@ -178,6 +182,16 @@ describe('le seuil', () => {
         await laisserPartir()
 
         expect(envoyer).not.toHaveBeenCalled()
+    })
+
+    it('mesure la peinture : du navigate à la dernière image', async () => {
+        const { routeur, envoyer, avancer, etat } = monter()
+
+        etat.delaiDePeinture = 90
+        visiter(routeur, { avancer }, { id: 'a', duree: 1500 })
+        await laisserPartir()
+
+        expect(envoyer.mock.calls[0][0]).toMatchObject({ duree_ms: 1500 + 180, peinture_ms: 180 })
     })
 
     it('ne rapporte pas une durée juste sous le seuil', async () => {
@@ -420,6 +434,7 @@ describe('ce qui part', () => {
             [
                 'attente_du_worker_ms',
                 'avant_affichage_ms',
+                'peinture_ms',
                 'connexion_ms',
                 'reseau',
                 'destination',

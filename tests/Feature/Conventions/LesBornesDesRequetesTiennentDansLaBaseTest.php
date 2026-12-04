@@ -81,7 +81,7 @@ function bornesBaseInventaire(): array
         $champs[] = [ErreurNavigateurStoreRequest::class, $champ, 'erreurs_navigateur.'.$champ];
     }
 
-    foreach (['duree_ms', 'attente_du_worker_ms', 'connexion_ms', 'reponse_du_serveur_ms', 'temps_du_serveur_ms', 'avant_affichage_ms', 'fichiers', 'fichiers_ms'] as $champ) {
+    foreach (['duree_ms', 'attente_du_worker_ms', 'connexion_ms', 'reponse_du_serveur_ms', 'temps_du_serveur_ms', 'avant_affichage_ms', 'peinture_ms', 'fichiers', 'fichiers_ms'] as $champ) {
         $champs[] = [NavigationLenteStoreRequest::class, $champ, 'navigations_lentes.'.$champ];
     }
 

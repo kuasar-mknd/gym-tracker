@@ -40,6 +40,7 @@ class NavigationsLentesTable
                 TextColumn::make('reponse_du_serveur_ms')->label('Réponse du serveur')->numeric()->suffix(' ms')->placeholder('—')->sortable(),
                 TextColumn::make('temps_du_serveur_ms')->label('Dont application')->numeric()->suffix(' ms')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('avant_affichage_ms')->label('Avant affichage')->numeric()->suffix(' ms')->placeholder('—')->sortable(),
+                TextColumn::make('peinture_ms')->label('Peinture')->numeric()->suffix(' ms')->placeholder('—')->sortable(),
                 TextColumn::make('fichiers')->label('Fichiers')->numeric(),
                 TextColumn::make('fichiers_ms')->label('Durée des fichiers')->numeric()->suffix(' ms')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('premier_passage')->label('Premier passage')->boolean(),
