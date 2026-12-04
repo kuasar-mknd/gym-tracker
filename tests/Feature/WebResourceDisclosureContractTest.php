@@ -247,7 +247,7 @@ function stableHeaders(\Illuminate\Testing\TestResponse $response): array
             continue;
         }
 
-        $headers[$name] = (string) preg_replace(
+        $headers[(string) $name] = (string) preg_replace(
             "/'nonce-[^']+'/",
             "'nonce-*'",
             implode('; ', array_map(strval(...), $values)),
