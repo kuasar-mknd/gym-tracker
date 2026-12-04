@@ -77,7 +77,7 @@ final class ProjectionDesNavigationsLentes
     {
         return new RegroupeLesOccurrences()(
             $lignes,
-            static fn (stdClass $ligne): string => ValeurLue::texte($ligne->destination).'|'.ValeurLue::texte($ligne->type),
+            static fn (stdClass $ligne): string => implode('|', [ValeurLue::texte($ligne->destination), ValeurLue::texte($ligne->type)]),
             fn (stdClass $derniere, Collection $toutes): array => [
                 'destination' => Vocabulaire::parmi($derniere->destination, PagesConnues::noms()),
                 'type' => Vocabulaire::parmi($derniere->type, NavigationLente::TYPES),
@@ -110,7 +110,7 @@ final class ProjectionDesNavigationsLentes
     private function drapeaux(Collection $lignes): array
     {
         return collect(self::DRAPEAUX)
-            ->mapWithKeys(static fn (string $drapeau): array => [$drapeau => $lignes->filter(static fn (stdClass $ligne): bool => in_array($ligne->{$drapeau}, [true, 1, '1'], true))->count()])
+            ->mapWithKeys(static fn (string $drapeau): array => [$drapeau => $lignes->filter(static fn (stdClass $ligne): bool => (bool) $ligne->{$drapeau})->count()])
             ->all();
     }
 

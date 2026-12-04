@@ -40,6 +40,6 @@ final class DistributionDesMesures
      */
     private static function rang(Collection $valeurs, int $centile): ?int
     {
-        return $valeurs->get(max((int) ceil($valeurs->count() * $centile / 100) - 1, 0));
+        return $valeurs->get((int) ceil($valeurs->count() * $centile / 100) - 1);
     }
 }

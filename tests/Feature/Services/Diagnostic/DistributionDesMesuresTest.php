@@ -46,6 +46,7 @@ it('rend la médiane et le 95e centile au rang le plus proche', function (array 
     'deux valeurs' => [[1_000, 3_000], ['mesures' => 2, 'mediane_ms' => 1_000, 'p95_ms' => 3_000]],
     'trois valeurs, dans le désordre' => [[300, 100, 200], ['mesures' => 3, 'mediane_ms' => 200, 'p95_ms' => 300]],
     'vingt valeurs' => [range(100, 2_000, 100), ['mesures' => 20, 'mediane_ms' => 1_000, 'p95_ms' => 1_900]],
+    'onze valeurs' => [range(1, 11), ['mesures' => 11, 'mediane_ms' => 6, 'p95_ms' => 11]],
     'cent valeurs' => [range(1, 100), ['mesures' => 100, 'mediane_ms' => 50, 'p95_ms' => 95]],
     'cent un valeurs' => [range(1, 101), ['mesures' => 101, 'mediane_ms' => 51, 'p95_ms' => 96]],
 ]);

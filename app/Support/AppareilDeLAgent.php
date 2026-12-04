@@ -49,15 +49,21 @@ final class AppareilDeLAgent
      */
     public static function reconnaitre(mixed $valeur): ?string
     {
-        foreach ([...array_values(self::NAVIGATEURS), 'Autre'] as $navigateur) {
-            foreach ([...array_values(self::SYSTEMES), 'Autre'] as $systeme) {
-                if ($valeur === $navigateur.' · '.$systeme) {
-                    return $valeur;
-                }
-            }
-        }
+        return match (in_array($valeur, self::connus(), true)) {
+            true => $valeur,
+            false => null,
+        };
+    }
 
-        return null;
+    /**
+     * @return list<string>
+     */
+    private static function connus(): array
+    {
+        return array_values(collect([...self::NAVIGATEURS, 'Autre'])
+            ->crossJoin([...self::SYSTEMES, 'Autre'])
+            ->map(static fn (array $paire): string => implode(' · ', $paire))
+            ->all());
     }
 
     /** @param  array<string, string>  $familles */
