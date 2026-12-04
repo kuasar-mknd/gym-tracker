@@ -72,6 +72,12 @@ const METRIQUES_DU_SERVEUR = ['app', 'routage', 'controleur', 'rendu', 'sql', 'c
 /** Les requêtes que la page fait elle-même. */
 const SORTES_DE_REQUETES = ['xmlhttprequest', 'fetch']
 
+/** Où Vite pose les morceaux de JavaScript : seuls ceux-là entrent dans « Fichiers chargés ». */
+const DOSSIER_DES_FICHIERS = '/build/assets/'
+
+/** Ce que le navigateur dit de l'initiateur d'un morceau chargé : `import()`, `modulepreload`, ou sans nom. */
+const SORTES_DE_FICHIERS = ['script', 'other', 'link']
+
 /** Les requêtes annoncées dont l'entrée n'est pas encore arrivée, au plus. */
 const ANNONCES_AU_PLUS = 50
 
@@ -219,6 +225,63 @@ export const ligneDuReleve = (entree, etiquette) => {
         lecturesDuCache: serveur.cacheNombre ?? null,
         worker: ecart(entree.workerStart, entree.requestStart),
         redirection: ecart(entree.redirectStart, entree.redirectEnd),
+        attenteDuWorker: attenteDuWorker(entree),
+        connexion: connexion(entree),
+    }
+}
+
+/**
+ * Du départ de l'entrée au démarrage du worker ; `null` sans worker.
+ *
+ * @param {PerformanceResourceTiming} entree
+ * @returns {number|null}
+ */
+const attenteDuWorker = (entree) => (entree.workerStart > 0 ? ecart(entree.startTime, entree.workerStart) : null)
+
+/**
+ * De `connectStart` à `connectEnd` (DNS exclu, TLS compris) ; `null` quand la
+ * connexion était déjà ouverte : les deux instants sont alors absents ou égaux.
+ *
+ * @param {PerformanceResourceTiming} entree
+ * @returns {number|null}
+ */
+const connexion = (entree) =>
+    entree.connectStart > 0 && entree.connectEnd > entree.connectStart ? entree.connectEnd - entree.connectStart : null
+
+/**
+ * La ligne d'un morceau de JavaScript chargé depuis le toucher de la visite,
+ * ou `null` si l'entrée n'en est pas un : autre origine, hors de
+ * `/build/assets/`, autre initiateur, ou antérieure au toucher.
+ *
+ * @param {PerformanceResourceTiming} entree
+ * @param {{debut: number, chemin: string}|null} toucher
+ * @param {string} origine
+ * @returns {{visite: string, fichier: string, depart: number, attenteDuWorker: number|null, connexion: number|null, fin: number|null}|null}
+ */
+export const ligneDuFichier = (entree, toucher, origine) => {
+    if (toucher === null || !SORTES_DE_FICHIERS.includes(entree.initiatorType) || entree.startTime < toucher.debut) {
+        return null
+    }
+
+    let url
+
+    try {
+        url = new URL(entree.name, origine)
+    } catch {
+        return null
+    }
+
+    if (url.origin !== origine || !url.pathname.startsWith(DOSSIER_DES_FICHIERS)) {
+        return null
+    }
+
+    return {
+        visite: toucher.chemin,
+        fichier: url.pathname.slice(url.pathname.lastIndexOf('/') + 1),
+        depart: entree.startTime - toucher.debut,
+        attenteDuWorker: attenteDuWorker(entree),
+        connexion: connexion(entree),
+        fin: entree.responseEnd > 0 ? entree.responseEnd - toucher.debut : null,
     }
 }
 
@@ -279,16 +342,16 @@ const regroupees = (lignes, cle) => {
  * Le relevé en tableaux Markdown, prêts à coller dans un commentaire :
  * chemins relatifs, millisecondes, médiane puis p95 de chaque mesure.
  *
- * @param {{requetes: object[], navigations: Array<{chemin: string, duree: number}>}} releve
+ * @param {{requetes: object[], navigations: Array<{chemin: string, duree: number}>, fichiers?: object[]}} releve
  * @returns {string}
  */
-export const tableauDuReleve = ({ requetes, navigations }) => {
+export const tableauDuReleve = ({ requetes, navigations, fichiers = [] }) => {
     const lignes = [
         'Relevé des temps : chemins relatifs, millisecondes, médiane / p95.',
         'Une requête « → redirigée » porte les temps de sa requête d’arrivée ; « redirection » est le temps de la requête de départ, réponse qui redirige comprise.',
         '',
-        '| Requête | n | TTFB | hors de l’app | app | routage | contrôleur | rendu | sql | requêtes SQL | cache | lectures du cache | worker | redirection |',
-        '| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |',
+        '| Requête | n | TTFB | hors de l’app | app | routage | contrôleur | rendu | sql | requêtes SQL | cache | lectures du cache | worker | redirection | attente worker | connexion |',
+        '| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |',
     ]
 
     for (const [etiquette, groupe] of regroupees(requetes, (ligne) => ligne.etiquette)) {
@@ -299,7 +362,7 @@ export const tableauDuReleve = ({ requetes, navigations }) => {
                 `${medianeEtP95(colonne('app'))} | ${medianeEtP95(colonne('routage'))} | ${medianeEtP95(colonne('controleur'))} | ` +
                 `${medianeEtP95(colonne('rendu'))} | ${medianeEtP95(colonne('sql'))} | ${duree(centile(colonne('requetesSql'), 50))} | ` +
                 `${medianeEtP95(colonne('cache'))} | ${duree(centile(colonne('lecturesDuCache'), 50))} | ${medianeEtP95(colonne('worker'))} | ` +
-                `${medianeEtP95(colonne('redirection'))} |`,
+                `${medianeEtP95(colonne('redirection'))} | ${medianeEtP95(colonne('attenteDuWorker'))} | ${medianeEtP95(colonne('connexion'))} |`,
         )
     }
 
@@ -309,6 +372,21 @@ export const tableauDuReleve = ({ requetes, navigations }) => {
         const durees = groupe.map((navigation) => navigation.duree)
 
         lignes.push(`| ${chemin} | ${groupe.length} | ${duree(centile(durees, 50))} | ${duree(centile(durees, 95))} |`)
+    }
+
+    if (fichiers.length > 0) {
+        lignes.push(
+            '',
+            '| Fichiers chargés | visite | départ | attente worker | connexion | fin |',
+            '| --- | --- | --: | --: | --: | --: |',
+        )
+
+        for (const fichier of fichiers) {
+            lignes.push(
+                `| ${fichier.fichier} | ${fichier.visite} | ${duree(fichier.depart)} | ${duree(fichier.attenteDuWorker)} | ` +
+                    `${duree(fichier.connexion)} | ${duree(fichier.fin)} |`,
+            )
+        }
     }
 
     return lignes.join('\n')
@@ -453,22 +531,24 @@ const monterLePanneau = (fenetre, { tableau, fermer, deplie }) => {
  * routeur, la fonction de console et, si le drapeau est posé, le panneau.
  *
  * @param {{routeur: object, fenetre: Window, origine: string, fragment: string}} contexte
- * @returns {{desinstaller: () => void, releve: () => {requetes: object[], navigations: object[]}}}
+ * @returns {{desinstaller: () => void, releve: () => {requetes: object[], navigations: object[], fichiers: object[]}}}
  */
 const armer = ({ routeur, fenetre, origine, fragment }) => {
     const performance = fenetre.performance
     const requetes = []
     const navigations = []
+    const fichiers = []
     const annonces = []
     const retraits = []
     let panneau = null
     let enCours = null
+    let dernierToucher = null
     let mesuresAttendues = 0
     let tableauEnRetard = true
     let recalculPrevu = false
     let dernierRecalcul = Number.NEGATIVE_INFINITY
 
-    const releve = () => ({ requetes: [...requetes], navigations: [...navigations] })
+    const releve = () => ({ requetes: [...requetes], navigations: [...navigations], fichiers: [...fichiers] })
     const tableau = () => tableauDuReleve(releve())
 
     /*
@@ -570,6 +650,15 @@ const armer = ({ routeur, fenetre, origine, fragment }) => {
                 const chemin = cheminNormalise(entree.name, origine)
 
                 relever(entree, etiquetteDe(entree, chemin))
+
+                continue
+            }
+
+            const fichier = ligneDuFichier(entree, dernierToucher, origine)
+
+            if (fichier !== null) {
+                ajouterBorne(fichiers, fichier, MESURES_AU_PLUS)
+                signaler()
             }
         }
     })
@@ -602,6 +691,7 @@ const armer = ({ routeur, fenetre, origine, fragment }) => {
             }
 
             enCours = { id: visite.id, debut }
+            dernierToucher = { debut, chemin: cheminNormalise(String(visite.url), origine) ?? '?' }
         }),
     )
 
@@ -760,7 +850,7 @@ export const installerLeReleveDesTemps = ({ routeur, fenetre = globalThis.window
     }
 
     return {
-        releve: () => arme?.releve() ?? { requetes: [], navigations: [] },
+        releve: () => arme?.releve() ?? { requetes: [], navigations: [], fichiers: [] },
         desinstaller: () => {
             guet.disconnect()
             arme?.desinstaller()
