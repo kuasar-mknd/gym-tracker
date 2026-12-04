@@ -209,8 +209,8 @@ it('laisse une adresse dont la forme ASCII ne tient pas dans la colonne, la list
     domainesEnAsciiTrace($journal, 'warning', 'Adresses de compte laissées en Unicode : leur forme ASCII ne tient pas dans la colonne (#2168)', ['comptes' => [$long->id]]);
     domainesEnAsciiTrace($journal, 'info', 'Adresses de compte écrites en ASCII (#2168)', ['comptes' => [$tiers->id]]);
 })->with([
-    'une longue partie locale' => [str_repeat('a', 235).'@bücher.example.org'],
-    'un long domaine' => [str_repeat('j', 47).'@'.implode('.', array_fill(0, 4, str_repeat('a', 49).'ü')).'.org'],
+    'une longue partie locale' => [str_repeat('a', 233).'@bücher.example.org'],
+    'un long domaine' => [str_repeat('j', 42).'@'.implode('.', array_fill(0, 4, str_repeat('a', 49).'ü')).'.org'],
 ]);
 
 it('ne touche ni une partie locale hors ASCII sous un domaine ASCII, ni une adresse déjà en ASCII, et ne trace rien', function (): void {

@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\HeaderBag;
 final class SacDEntetesEspionne extends HeaderBag
 {
     /**
-     * @param  array<string, list<string|null>|string|null>  $entetes
+     * @param  array<list<string|null>|string|null>  $entetes
      * @param  ArrayObject<int, string>  $lus
      */
     public function __construct(array $entetes, private readonly ArrayObject $lus)
@@ -58,7 +58,7 @@ final class SacDEntetesEspionne extends HeaderBag
     }
 
     /**
-     * @return ($key is null ? array<string, list<string|null>> : list<string|null>)
+     * @return ($key is null ? array<list<string|null>> : list<string|null>)
      */
     #[\Override]
     public function all(?string $key = null): array
