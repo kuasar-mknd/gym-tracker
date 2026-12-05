@@ -11,6 +11,7 @@ use Spatie\Csp\Policy;
 
 describe('configure', function (): void {
     it('configures the policy correctly', function (): void {
+        /** @var Policy&MockInterface $policyMock */
         $policyMock = Mockery::mock(Policy::class, function (MockInterface $mock): void {
             // Because Mockery behaves strictly when expectations are defined,
             // we will simply assert that add() and addNonce() are called with the required parameters
@@ -34,8 +35,6 @@ describe('configure', function (): void {
             ))->andReturnSelf();
             $mock->shouldReceive('addNonce')->andReturnSelf();
         });
-
-        assert($policyMock instanceof Policy);
 
         $pulsePolicy = new PulsePolicy();
         $pulsePolicy->configure($policyMock);

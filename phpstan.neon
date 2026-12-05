@@ -15,11 +15,6 @@ parameters:
         - routes/
         - tests/
 
-    excludePaths:
-        # Migration deja jouee en production : gelee (.ai/rules/database.md),
-        # ses (string) sur mixed ne se corrigent donc pas.
-        - database/migrations/2026_08_11_092854_move_activity_log_changes_out_of_properties.php
-
     # level: max suit automatiquement la derniere version de PHPStan, ce qui est
     # voulu : une montee de version doit remonter ses nouvelles regles, pas les
     # taire. Une erreur nouvelle se corrige, elle ne se range nulle part (#2547).
@@ -45,6 +40,11 @@ parameters:
                     - tests/
 
     ignoreErrors:
+        # Migration deja jouee en production : gelee (.ai/rules/database.md),
+        # ses trois (string) sur mixed ne se corrigent donc pas.
+        - identifier: cast.string
+          path: database/migrations/2026_08_11_092854_move_activity_log_changes_out_of_properties.php
+          count: 3
         # PHPUnit, Livewire et le Builder Eloquent exposent des methodes statiques
         # appelees dynamiquement ($this->assertX(), $query->where()). C'est
         # l'idiome des frameworks, pas de la dette : 825 des 945 erreurs remontees

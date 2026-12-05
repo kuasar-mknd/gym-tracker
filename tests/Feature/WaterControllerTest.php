@@ -7,12 +7,9 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\WaterLog;
 
-beforeEach(function (): void {
-    $this->user = User::factory()->create();
-});
-
 it('can display the water tracker page', function (): void {
-    $response = $this->actingAs($this->user)->get(route('tools.water.index'));
+    $user = User::factory()->create();
+    $response = $this->actingAs($user)->get(route('tools.water.index'));
 
     $response->assertStatus(200);
 });
@@ -36,9 +33,10 @@ it('can store a new water log entry', function (): void {
 });
 
 it('fails validation if consumed_at is not provided', function (): void {
+    $user = User::factory()->create();
     $amount = 300;
 
-    $response = $this->actingAs($this->user)->post(route('tools.water.store'), [
+    $response = $this->actingAs($user)->post(route('tools.water.store'), [
         'amount' => $amount,
     ]);
 
@@ -46,7 +44,8 @@ it('fails validation if consumed_at is not provided', function (): void {
 });
 
 it('validates amount and consumed_at when storing a water log', function (): void {
-    $response = $this->actingAs($this->user)->post(route('tools.water.store'), []);
+    $user = User::factory()->create();
+    $response = $this->actingAs($user)->post(route('tools.water.store'), []);
 
     $response->assertStatus(302);
     $response->assertSessionHasErrors(['amount', 'consumed_at']);
@@ -67,12 +66,13 @@ it('can delete a water log entry', function (): void {
 });
 
 it('cannot delete another users water log entry', function (): void {
+    $user = User::factory()->create();
     $otherUser = User::factory()->create();
     $waterLog = WaterLog::factory()->create([
         'user_id' => $otherUser->id,
     ]);
 
-    $response = $this->actingAs($this->user)->delete(route('tools.water.destroy', $waterLog));
+    $response = $this->actingAs($user)->delete(route('tools.water.destroy', $waterLog));
 
     $response->assertNotFound();
     $this->assertDatabaseHas('water_logs', [
