@@ -267,20 +267,18 @@ jobs:
                     # App\Services en deux parts depuis le 07/10 (#2004) : la
                     # mesure et le calcul du delai sont en tete du job. Les
                     # seuils se posent juste sous la mesure, comme pour les
-                    # autres parts : 82 sous 82,20 pour PersonalRecordService,
-                    # dont les 34 survivants sont aussi ceux du rapport du 06/10
-                    # (un survivant de plus le fait passer dessous) ; 89 sous
-                    # 89,86 pour le reste, qui laisse passer six survivants de
-                    # plus.
+                    # autres parts.
                     #
                     # Le reste d'App\Services en quatre parts depuis le 24/10
                     # (la mesure en tete du job) : les seuils se posent de meme
-                    # juste sous la mesure de chacune. Les 34 survivants de
-                    # PersonalRecordService sont toujours les memes.
+                    # juste sous la mesure de chacune. Depuis le 05/12, chaque
+                    # seuil est la mesure du run 47509856577 sur main 856a0782,
+                    # arrondie a l'entier inferieur ; les survivants qui restent
+                    # se tuent, ou se documentent comme equivalents (#2547).
                     #
                     # Limites : le double de la plus longue des mesures de la
                     # part, arrondi aux cinq minutes (55,4 -> 115).
-                    # Mesure du 05/12/2026 sur main 856a0782 : 90,15 % : 32 mutants non tués sur 325.
+                    # Mesure du 05/12/2026 sur main 856a0782 : 90,15 % : 32 non tués (untested) sur 325.
                     - scope: 'App\Services\PersonalRecordService'
                       timeout: 115
                       min: 90
@@ -295,21 +293,20 @@ jobs:
                     # reference : 145. La plus longue des sept, donc la premiere
                     # a couper quand elle debordera, d'apres les mutants les plus
                     # lents de son rapport.
-                    # Mesure du 05/12/2026 sur main 856a0782 : 94,54 % : 32 sur 586.
+                    # Mesure du 05/12/2026 sur main 856a0782 : 94,54 % : 32 non tués sur 586.
                     - scope: 'App\Services'
                       ignore: 'app/Services/PersonalRecordService.php,app/Services/Stats,app/Services/Diagnostic'
                       timeout: 145
                       min: 94
-                    # 83 sous 83,76 : 44 survivants sur 271. Une mesure, 20,2
-                    # minutes derriere 198 s de reference : 45.
+                    # 20,2 minutes derriere 198 s de reference : 45.
                     # Mesure du 05/12/2026 sur main 856a0782 : 100,00 % : 180 mutants tués sur 180.
                     - scope: 'App\Services\Stats'
                       timeout: 45
                       min: 100
                     # Le diagnostic sauf ses projections : expurgation,
-                    # enveloppe, fenetre, ValeurLue. 88 sous 88,75 : 36
-                    # survivants sur 320. 35,2 minutes derriere 317 s : 75.
-                    # Mesure du 05/12/2026 sur main 856a0782 : 89,12 % : 48 sur 441.
+                    # enveloppe, fenetre, ValeurLue. 35,2 minutes derriere
+                    # 317 s : 75.
+                    # Mesure du 05/12/2026 sur main 856a0782 : 89,12 % : 48 non tués sur 441.
                     - scope: 'App\Services\Diagnostic'
                       ignore: 'app/Services/Diagnostic/Projections'
                       timeout: 75
@@ -317,14 +314,13 @@ jobs:
                     # Les projections : chacune lit une table d'erreurs, de
                     # files ou de taches, et ses tests en remplissent des
                     # milliers de lignes ; leurs mutants les plus lents passent
-                    # deux minutes. 91 sous 91,57 : 29 survivants sur 344. 56,1
-                    # minutes derriere 339 s, la reference la plus lente des
+                    # deux minutes. 56,1 minutes derriere 339 s, la reference la plus lente des
                     # trois mesures : 115.
-                    # Mesure du 05/12/2026 sur main 856a0782 : 97,68 % : 13 sur 560.
+                    # Mesure du 05/12/2026 sur main 856a0782 : 97,68 % : 13 non tués sur 560.
                     - scope: 'App\Services\Diagnostic\Projections'
                       timeout: 115
                       min: 97
-                    # 96 sous 96,15 %, a un point de la mesure comme les autres parts.
+                    # 96 sous 96,15 %.
                     # L'ancien 95 attendait deux nocturnes de plus (une seule mesure
                     # derriere un corpus de tests neuf) ; la mesure du 05/12 sur main
                     # (1 507 mutants, 58 survivants) a leve cette reserve.
@@ -333,11 +329,12 @@ jobs:
                     # annule a 30. Quarante-cinq laisse la marge que 30 n'avait plus.
                     # Le 24/10, 1 267 mutants et 95,90 % : 59,6, 37,8 et 41,2
                     # minutes sur trois runners, d'ou 120.
-                    # Mesure du 05/12/2026 sur main 856a0782 : 96,15 % : 58 sur 1 507.
+                    # Mesure du 05/12/2026 sur main 856a0782 : 96,15 % : 58 non tués sur 1 507.
                     - scope: 'App\Actions'
                       timeout: 120
                       min: 96
-                    # 99 sur une mesure a 100,00 %, 316 mutants tues sur 316.
+                    # 100 sur une mesure a 100,00 % (05/12, run 47509856577) : aucune
+                    # marge, un survivant bloque la passe, ce qui est voulu.
                     #
                     # Les seize survivants qui restaient etaient tous la meme
                     # chose : la garde `instanceof \App\Models\User` que porte
@@ -348,16 +345,9 @@ jobs:
                     # utilisateur est juge sur ce qu'il POSSEDE, un
                     # administrateur de panneau sur ce qu'on lui a ACCORDE.
                     #
-                    # 99 et non 100 pour la meme raison qu'Actions est a 95 : le
-                    # nombre d'observations. La mesure a 100 est locale et
-                    # unique. A resserrer a 100 apres deux nocturnes vertes — a
-                    # 316 mutants, un seul survivant rend 99,68 %, donc 99
-                    # laisse passer trois survivants la ou 94 en laissait
-                    # passer dix-neuf.
-                    #
                     # Le 24/10 : 99,15 %, 3 survivants sur 351, et 22,7, 25,8
                     # et 39,3 minutes sur trois runners, d'ou 80.
-                    # Mesure du 05/12/2026 sur main 856a0782 : 100,00 % : 386 sur 386.
+                    # Mesure du 05/12/2026 sur main 856a0782 : 100,00 % : 386 tués sur 386.
                     - scope: 'App\Policies'
                       timeout: 80
                       min: 100
