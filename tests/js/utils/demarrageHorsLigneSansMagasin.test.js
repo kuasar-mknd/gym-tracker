@@ -4,6 +4,8 @@ import { envelopperLaCoquille } from '@/sw/coquilleServie'
 import { ATTRIBUT_DU_MOTIF, ATTRIBUT_D_ATTENTE, pageHorsLigne } from '@/sw/pageHorsLigne'
 import { demarrerHorsLigne, estLaCoquille, laisserLaCoquille, pagesSansReseau } from '@/Utils/demarrageHorsLigne'
 
+import { horodatageRecent } from './fileHorsLigne'
+
 /*
  * Le démarrage dans la coquille hors ligne, devant un magasin des copies
  * simulé : ce que `demarrageHorsLigneDepuisLeMagasin.test.js`, qui joue le
@@ -166,7 +168,7 @@ describe('demarrerHorsLigne, devant un magasin simulé', () => {
             url: '/api/v1/workouts',
             data: { started_at: '2026-10-19T08:15:00.000Z' },
             headers: { 'Idempotency-Key': cle },
-            timestamp: '2026-10-19T08:15:00.000Z',
+            timestamp: horodatageRecent(),
         }
         const sansAuth = lecture({
             compte: '',
