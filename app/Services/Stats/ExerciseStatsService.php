@@ -26,68 +26,6 @@ final class ExerciseStatsService
     }
 
     /**
-     * Le volume de la fenetre, reparti par categorie d'exercice.
-     *
-     * `exercises` ne figure PAS dans l'agregation. Joint et groupe par
-     * `exercises.category`, MySQL attaquait par le catalogue — son index
-     * `(user_id, category, name)` rendait le groupe deja trie, ce qu'il prefere
-     * a tout le reste — puis tirait toutes les lignes de chaque exercice, tous
-     * utilisateurs confondus. La borne de trente jours ne s'appliquait qu'a la
-     * fin, ligne par ligne : elle etait decorative, 179 lectures d'index a 40
-     * seances contre 581 a 200 pour une fenetre qui en contient trente dans les
-     * deux cas.
-     *
-     * Agregees par `exercise_id`, les lignes sont lues par `(user_id,
-     * workout_started_at)` et rien ne detourne le plan. Les categories sont
-     * relues a part, par clef primaire, sur les seuls exercices rencontres.
-     *
-     * Seules les series validees comptent, comme dans le volume de la seance
-     * (`Workout::recalculerLeVolume()`) : chaque serie nait decochee, et une
-     * seance lancee depuis un modele puis abandonnee gonflait la repartition
-     * de tout ce qu'elle prevoyait (#1956). Les echauffements valides restent,
-     * puisque le volume de la seance les compte aussi.
-     *
-     * @return array<int, MuscleDistributionStat>
-     */
-    private function repartitionParCategorie(User $user, int $jours): array
-    {
-        $parExercice = Set::query()
-            ->toBase()
-            ->join('workout_lines', 'sets.workout_line_id', '=', 'workout_lines.id')
-            ->where('workout_lines.user_id', $user->id)
-            ->where('workout_lines.workout_started_at', '>=', now()->subDays($jours))
-            ->where('sets.is_completed', true)
-            ->selectRaw('workout_lines.exercise_id, SUM(sets.weight * sets.reps) as volume')
-            ->groupBy('workout_lines.exercise_id')
-            ->get();
-
-        /** @var \Illuminate\Support\Collection<int, string|null> $categories */
-        $categories = \Illuminate\Support\Facades\DB::table('exercises')
-            ->whereIn('id', $parExercice->pluck('exercise_id')->all())
-            ->pluck('category', 'id');
-
-        /** @var array<string, float> $volumes Les catégories sont celles de `ExerciseCategory`, jamais numériques. */
-        $volumes = [];
-
-        foreach ($parExercice as $workoutLine) {
-            /** @var int $exerciceId */
-            $exerciceId = $workoutLine->exercise_id;
-            $categorie = $categories[$exerciceId] ?? null;
-            $cle = is_string($categorie) ? $categorie : 'Unknown';
-
-            // `SUM()` rend NULL quand tout le groupe l'est : `sets.weight` et
-            // `sets.reps` sont nullables.
-            $volumes[$cle] = ($volumes[$cle] ?? 0.0) + (is_numeric($workoutLine->volume) ? $workoutLine->volume : 0.0);
-        }
-
-        return array_map(
-            fn (string $categorie, float $volume): MuscleDistributionStat => new MuscleDistributionStat($categorie, $volume),
-            array_keys($volumes),
-            $volumes,
-        );
-    }
-
-    /**
      * Le meilleur 1RM estime de chaque seance de la fenetre, pour la courbe de
      * progression.
      *
@@ -161,6 +99,68 @@ final class ExerciseStatsService
                     );
                 })
                 ->all()
+        );
+    }
+
+    /**
+     * Le volume de la fenetre, reparti par categorie d'exercice.
+     *
+     * `exercises` ne figure PAS dans l'agregation. Joint et groupe par
+     * `exercises.category`, MySQL attaquait par le catalogue — son index
+     * `(user_id, category, name)` rendait le groupe deja trie, ce qu'il prefere
+     * a tout le reste — puis tirait toutes les lignes de chaque exercice, tous
+     * utilisateurs confondus. La borne de trente jours ne s'appliquait qu'a la
+     * fin, ligne par ligne : elle etait decorative, 179 lectures d'index a 40
+     * seances contre 581 a 200 pour une fenetre qui en contient trente dans les
+     * deux cas.
+     *
+     * Agregees par `exercise_id`, les lignes sont lues par `(user_id,
+     * workout_started_at)` et rien ne detourne le plan. Les categories sont
+     * relues a part, par clef primaire, sur les seuls exercices rencontres.
+     *
+     * Seules les series validees comptent, comme dans le volume de la seance
+     * (`Workout::recalculerLeVolume()`) : chaque serie nait decochee, et une
+     * seance lancee depuis un modele puis abandonnee gonflait la repartition
+     * de tout ce qu'elle prevoyait (#1956). Les echauffements valides restent,
+     * puisque le volume de la seance les compte aussi.
+     *
+     * @return array<int, MuscleDistributionStat>
+     */
+    private function repartitionParCategorie(User $user, int $jours): array
+    {
+        $parExercice = Set::query()
+            ->toBase()
+            ->join('workout_lines', 'sets.workout_line_id', '=', 'workout_lines.id')
+            ->where('workout_lines.user_id', $user->id)
+            ->where('workout_lines.workout_started_at', '>=', now()->subDays($jours))
+            ->where('sets.is_completed', true)
+            ->selectRaw('workout_lines.exercise_id, SUM(sets.weight * sets.reps) as volume')
+            ->groupBy('workout_lines.exercise_id')
+            ->get();
+
+        /** @var \Illuminate\Support\Collection<int, string|null> $categories */
+        $categories = \Illuminate\Support\Facades\DB::table('exercises')
+            ->whereIn('id', $parExercice->pluck('exercise_id')->all())
+            ->pluck('category', 'id');
+
+        /** @var array<string, float> $volumes Les catégories sont celles de `ExerciseCategory`, jamais numériques. */
+        $volumes = [];
+
+        foreach ($parExercice as $workoutLine) {
+            /** @var int $exerciceId */
+            $exerciceId = $workoutLine->exercise_id;
+            $categorie = $categories[$exerciceId] ?? null;
+            $cle = is_string($categorie) ? $categorie : 'Unknown';
+
+            // `SUM()` rend NULL quand tout le groupe l'est : `sets.weight` et
+            // `sets.reps` sont nullables.
+            $volumes[$cle] = ($volumes[$cle] ?? 0.0) + (is_numeric($workoutLine->volume) ? $workoutLine->volume : 0.0);
+        }
+
+        return array_map(
+            fn (string $categorie, float $volume): MuscleDistributionStat => new MuscleDistributionStat($categorie, $volume),
+            array_keys($volumes),
+            $volumes,
         );
     }
 }

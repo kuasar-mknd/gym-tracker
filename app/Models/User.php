@@ -207,11 +207,14 @@ final class User extends Authenticatable implements MustVerifyEmail
      */
     public function doitRecevoirLInvitationAuxNotifications(): bool
     {
-        return ! $this->pushSubscriptions()->exists()
-            && ! $this->notificationPreferences()
-                ->where('type', 'personal_record')
-                ->where('is_enabled', false)
-                ->exists();
+        if ($this->pushSubscriptions()->exists()) {
+            return false;
+        }
+
+        return ! $this->notificationPreferences()
+            ->where('type', 'personal_record')
+            ->where('is_enabled', false)
+            ->exists();
     }
 
     public function notificationsPoussesActivees(string $type): bool
@@ -227,12 +230,6 @@ final class User extends Authenticatable implements MustVerifyEmail
             ->where('type', $type)
             ->where('is_push_enabled', true)
             ->exists();
-    }
-
-    #[\Override]
-    protected static function booted(): void
-    {
-        self::surveillerLAdresse();
     }
 
     /**
@@ -370,69 +367,6 @@ final class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Un champ `type="email"` de Chromium enverrait-il cette adresse sous un
-     * autre domaine que le sien ? Il convertit en Punycode un domaine qui
-     * n'est pas en ASCII, et ne garde la conversion que si elle donne une
-     * adresse que la spécification HTML admet, donc sous une partie locale
-     * en ASCII. Le prédicat le suppose de toute partie locale en ASCII, entre
-     * guillemets comprise : dans le doute, il tait le lien
-     * (`peutRecevoirLeLienDeReinitialisation()`).
-     */
-    private static function leNavigateurConvertiraitSonDomaine(string $adresse): bool
-    {
-        return ! Str::isAscii(Str::afterLast($adresse, '@')) && Str::isAscii(Str::beforeLast($adresse, '@'));
-    }
-
-    /**
-     * Ce que la demande reçoit quand la personne tape l'adresse que le profil
-     * montre : le domaine en Unicode quand le champ `type="email"` de Chromium
-     * le laisserait ainsi (`leNavigateurLaisseraitSonDomaineEnUnicode()`),
-     * l'adresse telle quelle sinon. Chromium montre en Unicode un domaine en
-     * Punycode, le décodant comme UTS #46 ; une adresse que ce décodage
-     * refuse se montre, et part, telle quelle, comme une adresse qui finit
-     * par un @ (un domaine vide, que `idn_to_utf8()` refuse par une erreur).
-     */
-    private static function ceQueLaDemandeRecevrait(string $adresse): string
-    {
-        if (! self::leNavigateurLaisseraitSonDomaineEnUnicode($adresse)) {
-            return $adresse;
-        }
-
-        $arobase = (int) strrpos($adresse, '@');
-        $domaineEnPunycode = substr($adresse, $arobase + 1);
-
-        if ($domaineEnPunycode === '') {
-            return $adresse;
-        }
-
-        $details = [];
-        $domaine = idn_to_utf8($domaineEnPunycode, IDNA_NONTRANSITIONAL_TO_UNICODE, INTL_IDNA_VARIANT_UTS46, $details);
-
-        if (! is_string($domaine) || ! is_array($details) || ($details['errors'] ?? null) !== 0) {
-            return $adresse;
-        }
-
-        return substr($adresse, 0, $arobase + 1).$domaine;
-    }
-
-    /**
-     * Le champ `type="email"` du profil montrerait-il le domaine de cette
-     * adresse en Unicode, sans que celui de « mot de passe oublié » le rende
-     * en Punycode ? Chromium montre en Unicode un domaine en Punycode
-     * (« xn--bcher-kva » devient « bücher »), et ne le reconvertit à l'envoi
-     * que si l'adresse obtenue est une adresse que la spécification HTML
-     * admet : ni une partie locale entre guillemets, ni un commentaire
-     * (mesuré sous Chromium 141). La demande reçoit alors l'Unicode. Le
-     * prédicat le suppose de tout « xn-- » qui suit le premier @, casse
-     * ignorée, quand l'adresse n'est pas une adresse HTML valide.
-     */
-    private static function leNavigateurLaisseraitSonDomaineEnUnicode(string $adresse): bool
-    {
-        return Str::contains(Str::after($adresse, '@'), 'xn--', ignoreCase: true)
-            && preg_match(self::ADRESSE_QUE_LA_SPECIFICATION_HTML_ADMET, $adresse) !== 1;
-    }
-
-    /**
      * L'adresse à laquelle part un courriel du compte, ou null quand la
      * messagerie ne l'écrit pas telle quelle (décision du propriétaire,
      * #2075).
@@ -493,6 +427,21 @@ final class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Tout ce que l'utilisateur a souleve : la somme de ses seances, lue au
+     * moment ou on la demande, sans compteur a tenir a chaque serie.
+     */
+    public function volumeSouleve(): float
+    {
+        return (float) $this->workouts()->sum('workout_volume');
+    }
+
+    #[\Override]
+    protected static function booted(): void
+    {
+        self::surveillerLAdresse();
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -514,11 +463,65 @@ final class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Tout ce que l'utilisateur a souleve : la somme de ses seances, lue au
-     * moment ou on la demande, sans compteur a tenir a chaque serie.
+     * Un champ `type="email"` de Chromium enverrait-il cette adresse sous un
+     * autre domaine que le sien ? Il convertit en Punycode un domaine qui
+     * n'est pas en ASCII, et ne garde la conversion que si elle donne une
+     * adresse que la spécification HTML admet, donc sous une partie locale
+     * en ASCII. Le prédicat le suppose de toute partie locale en ASCII, entre
+     * guillemets comprise : dans le doute, il tait le lien
+     * (`peutRecevoirLeLienDeReinitialisation()`).
      */
-    public function volumeSouleve(): float
+    private static function leNavigateurConvertiraitSonDomaine(string $adresse): bool
     {
-        return (float) $this->workouts()->sum('workout_volume');
+        return ! Str::isAscii(Str::afterLast($adresse, '@')) && Str::isAscii(Str::beforeLast($adresse, '@'));
+    }
+
+    /**
+     * Ce que la demande reçoit quand la personne tape l'adresse que le profil
+     * montre : le domaine en Unicode quand le champ `type="email"` de Chromium
+     * le laisserait ainsi (`leNavigateurLaisseraitSonDomaineEnUnicode()`),
+     * l'adresse telle quelle sinon. Chromium montre en Unicode un domaine en
+     * Punycode, le décodant comme UTS #46 ; une adresse que ce décodage
+     * refuse se montre, et part, telle quelle, comme une adresse qui finit
+     * par un @ (un domaine vide, que `idn_to_utf8()` refuse par une erreur).
+     */
+    private static function ceQueLaDemandeRecevrait(string $adresse): string
+    {
+        if (! self::leNavigateurLaisseraitSonDomaineEnUnicode($adresse)) {
+            return $adresse;
+        }
+
+        $arobase = (int) strrpos($adresse, '@');
+        $domaineEnPunycode = substr($adresse, $arobase + 1);
+
+        if ($domaineEnPunycode === '') {
+            return $adresse;
+        }
+
+        $details = [];
+        $domaine = idn_to_utf8($domaineEnPunycode, IDNA_NONTRANSITIONAL_TO_UNICODE, INTL_IDNA_VARIANT_UTS46, $details);
+
+        if (! is_string($domaine) || ! is_array($details) || ($details['errors'] ?? null) !== 0) {
+            return $adresse;
+        }
+
+        return substr($adresse, 0, $arobase + 1).$domaine;
+    }
+
+    /**
+     * Le champ `type="email"` du profil montrerait-il le domaine de cette
+     * adresse en Unicode, sans que celui de « mot de passe oublié » le rende
+     * en Punycode ? Chromium montre en Unicode un domaine en Punycode
+     * (« xn--bcher-kva » devient « bücher »), et ne le reconvertit à l'envoi
+     * que si l'adresse obtenue est une adresse que la spécification HTML
+     * admet : ni une partie locale entre guillemets, ni un commentaire
+     * (mesuré sous Chromium 141). La demande reçoit alors l'Unicode. Le
+     * prédicat le suppose de tout « xn-- » qui suit le premier @, casse
+     * ignorée, quand l'adresse n'est pas une adresse HTML valide.
+     */
+    private static function leNavigateurLaisseraitSonDomaineEnUnicode(string $adresse): bool
+    {
+        return Str::contains(Str::after($adresse, '@'), 'xn--', ignoreCase: true)
+            && preg_match(self::ADRESSE_QUE_LA_SPECIFICATION_HTML_ADMET, $adresse) !== 1;
     }
 }

@@ -29,8 +29,6 @@ class PublicPushEndpoint implements ValidationRule
     /**
      * Les services push des navigateurs : un hôte est admis s'il est l'un d'eux
      * ou l'un de leurs sous-domaines.
-     *
-     * @var list<string>
      */
     public const array HOTES_ADMIS = [
         'fcm.googleapis.com',

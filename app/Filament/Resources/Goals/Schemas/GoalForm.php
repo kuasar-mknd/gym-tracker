@@ -27,8 +27,6 @@ class GoalForm
      * Les types d'objectif, nommés comme le formulaire de l'application les
      * nomme (`resources/js/Components/Goals/GoalForm.vue`). Le panneau les
      * montrait en anglais (« Weight », « Frequency », « Measurement ») (#1979).
-     *
-     * @var array<string, string>
      */
     public const array TYPES = [
         'weight' => 'Force (Poids max)',
@@ -40,8 +38,6 @@ class GoalForm
     /**
      * Les périodes d'un objectif de fréquence, nommées comme le formulaire de
      * l'application (`GoalForm.vue`).
-     *
-     * @var array<string, string>
      */
     public const array PERIODES = [
         'total' => 'Au total',

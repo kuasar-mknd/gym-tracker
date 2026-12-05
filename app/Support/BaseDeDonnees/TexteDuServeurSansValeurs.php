@@ -46,13 +46,8 @@ final class TexteDuServeurSansValeurs
      * peut venir d'une valeur, et reste dans le milieu.
      */
     private const string DECOUPE = '/^(?<entete>SQLSTATE\\[[0-9A-Z]{5}\\](?:: [^:\\n]*: \\d+ | \\[\\d+\\] ))?(?|'
-        ."(?<tete>Duplicate entry)(?<milieu>.*)(?<queue> for key '[^']*')"
-        ."|(?<tete>Incorrect [^:'\\n]* value:|Data too long|Data truncated|Out of range value)(?<milieu>.*)(?<queue> for column '[^']*' at row \\d+)"
-        ."|(?<tete>Invalid JSON text:)(?<milieu>.*)(?<queue> for column '[^']*'\\.)"
-        ."|(?<tete>Unknown column '[^']*')(?<milieu>)(?<queue> in '(?:field list|where clause|order clause|group statement|having clause|on clause)')"
-        ."|(?<tete>(?:Column|Field|Table|Unknown column|Unknown table|Check constraint) '[^']*')(?<milieu>.*)(?<queue>)"
-        .'|(?<tete>)(?<milieu>.*)(?<queue>)'
-        .')$/sD';
+        ."(?<tete>Duplicate entry)(?<milieu>.*)(?<queue> for key '[^']*')|(?<tete>Incorrect [^:'\\n]* value:|Data too long|Data truncated|Out of range value)(?<milieu>.*)(?<queue> for column '[^']*' at row \\d+)|(?<tete>Invalid JSON text:)(?<milieu>.*)(?<queue> for column '[^']*'\\.)|(?<tete>Unknown column '[^']*')(?<milieu>)(?<queue> in '(?:field list|where clause|order clause|group statement|having clause|on clause)')|(?<tete>(?:Column|Field|Table|Unknown column|Unknown table|Check constraint) '[^']*')(?<milieu>.*)(?<queue>)"
+        .'|(?<tete>)(?<milieu>.*)(?<queue>))$/sD';
 
     /**
      * Ce que le milieu cite, de sa première apostrophe à sa dernière.

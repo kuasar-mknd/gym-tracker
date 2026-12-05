@@ -30,8 +30,6 @@ class BodyPartMeasurement extends BaseMeasurement
      * « Mollet gauche ». Mais les objectifs et le formulaire de saisie doivent
      * s'accorder sur les MEMES noms, sans quoi un objectif sur le tour de
      * taille ne trouverait jamais les mesures saisies.
-     *
-     * @var list<string>
      */
     public const array COMMON_PARTS = [
         'Neck',
@@ -57,8 +55,6 @@ class BodyPartMeasurement extends BaseMeasurement
      * le nom qu'on lit à l'écran, où « Waist » ou « Thigh L » ne disaient rien
      * à un francophone (#1974). Une partie saisie librement s'affiche telle
      * quelle.
-     *
-     * @var array<string, string>
      */
     public const array LIBELLES = [
         'Neck' => 'Cou',
@@ -79,14 +75,22 @@ class BodyPartMeasurement extends BaseMeasurement
     /**
      * Les parties qui se mesurent des deux côtés. La liste est fermée : une
      * saisie libre (« Cuisse gauche ») n'y entre jamais.
-     *
-     * @var array<string, array{libelle: string, gauche: string, droite: string}>
      */
     public const array PAIRES = [
         'Biceps' => ['libelle' => 'Biceps', 'gauche' => 'Biceps L', 'droite' => 'Biceps R'],
         'Forearm' => ['libelle' => 'Avant-bras', 'gauche' => 'Forearm L', 'droite' => 'Forearm R'],
         'Thigh' => ['libelle' => 'Cuisse', 'gauche' => 'Thigh L', 'droite' => 'Thigh R'],
         'Calf' => ['libelle' => 'Mollet', 'gauche' => 'Calf L', 'droite' => 'Calf R'],
+    ];
+
+    #[\Override]
+    protected $fillable = [
+        'user_id',
+        'part',
+        'value',
+        'unit',
+        'measured_at',
+        'notes',
     ];
 
     /**
@@ -154,16 +158,6 @@ class BodyPartMeasurement extends BaseMeasurement
 
         return $clefsParLibelle[mb_strtolower(trim($saisie))] ?? $saisie;
     }
-
-    #[\Override]
-    protected $fillable = [
-        'user_id',
-        'part',
-        'value',
-        'unit',
-        'measured_at',
-        'notes',
-    ];
 
     #[\Override]
     protected function casts(): array

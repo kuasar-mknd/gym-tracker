@@ -47,18 +47,17 @@ final class AchievementUnlocked extends Notification implements ShouldQueue
     {
         $channels = ['database'];
 
-        /** @var \App\Models\User $_notifiable */
-        if ($_notifiable->notificationsPoussesActivees('achievement')) {
+        /** @var \App\Models\User $compte */
+        $compte = $_notifiable;
+
+        if ($compte->notificationsPoussesActivees('achievement')) {
             $channels[] = WebPushChannel::class;
         }
 
         return $channels;
     }
 
-    /**
-     * @param  mixed  $_notification
-     */
-    public function toWebPush(object $_notifiable, $_notification): WebPushMessage
+    public function toWebPush(object $_notifiable, ?Notification $_notification): WebPushMessage
     {
         return new WebPushMessage()
             ->title(self::TITRE)

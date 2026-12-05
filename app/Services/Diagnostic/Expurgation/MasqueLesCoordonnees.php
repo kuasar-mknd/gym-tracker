@@ -58,8 +58,6 @@ final class MasqueLesCoordonnees
 
     /**
      * Chaque motif et sa marque, dans l'ordre où ils s'appliquent.
-     *
-     * @var array<string, string>
      */
     private const array MOTIFS = [
         '/(?<=:\/\/)[^\s\/?#@"\'<>:]{0,64}:[^\s"\'<>]{1,256}@/u' => '[identifiants]@',

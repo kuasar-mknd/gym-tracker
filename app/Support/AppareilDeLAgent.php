@@ -14,8 +14,6 @@ final class AppareilDeLAgent
     /**
      * Les navigateurs, du plus précis au moins : Chrome, Firefox et Edge sur
      * iOS se disent d'abord par leur propre marque, et tous se disent Safari.
-     *
-     * @var array<string, string>
      */
     private const array NAVIGATEURS = [
         '#EdgiOS|EdgA|Edg/#' => 'Edge',
@@ -25,7 +23,6 @@ final class AppareilDeLAgent
         '#Safari/#' => 'Safari',
     ];
 
-    /** @var array<string, string> */
     private const array SYSTEMES = [
         '#iPhone|iPad|iPod#' => 'iOS',
         '#Android#' => 'Android',

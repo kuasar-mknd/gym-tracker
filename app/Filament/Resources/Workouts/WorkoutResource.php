@@ -27,8 +27,6 @@ class WorkoutResource extends Resource
      * utilisateur. La page de creation l'affecte donc explicitement (#1352).
      * Celle de modification ne l'ecrit plus : le proprietaire d'une seance est
      * fixe a sa creation (#1933), et le modele refuse qu'il change.
-     *
-     * @var list<string>
      */
     public const CHAMPS_ASSIGNES_EXPLICITEMENT = ['user_id'];
 

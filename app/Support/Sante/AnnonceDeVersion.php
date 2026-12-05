@@ -25,8 +25,6 @@ final class AnnonceDeVersion
 {
     /**
      * Les conteneurs qui exécutent l'image, dans l'ordre où la page les montre.
-     *
-     * @var list<string>
      */
     public const array CONTENEURS = ['app', 'worker', 'scheduler'];
 
@@ -72,7 +70,6 @@ final class AnnonceDeVersion
             }
         }
 
-        /** @var array{version: string, revision: string, depuis: string, le: string} $annonce */
         return [
             'version' => $annonce['version'],
             'revision' => $annonce['revision'],

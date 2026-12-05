@@ -1086,11 +1086,10 @@ class VerifyDataCoherence extends Command
      * affiche etait celui des lignes rendues. Cinq cents utilisateurs derivant
      * s'annoncaient donc « 5 ».
      *
-     * @param  \Illuminate\Database\Query\Builder  $requete
      * @param  callable(array<array-key, mixed>): string  $decrire
      * @return array{int, list<string>}
      */
-    private function ecarts($requete, callable $decrire): array
+    private function ecarts(\Illuminate\Database\Query\Builder $requete, callable $decrire): array
     {
         $nombre = (clone $requete)->count();
         $descriptions = [];

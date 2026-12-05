@@ -169,27 +169,6 @@ final class GoalService
     }
 
     /**
-     * La première mesure d'un objectif de mensuration en devient le départ
-     * (#2337) : à 0, « descendre à 75 » se lisait comme une montée, atteinte
-     * à 82 kg. Seul le passage de « aucune mesure » (valeur actuelle stockée à
-     * 0) le déclenche : un objectif déjà suivi, même à départ 0, ne bouge pas.
-     */
-    private function partirDeLaPremiereMesure(Goal $goal): void
-    {
-        if ($goal->type !== GoalType::Measurement || $goal->start_value > 0) {
-            return;
-        }
-
-        $avant = $goal->getOriginal('current_value');
-
-        if (is_numeric($avant) && (float) $avant > 0) {
-            return;
-        }
-
-        $goal->start_value = $goal->current_value;
-    }
-
-    /**
      * Un objectif de mensuration sans départ part de la dernière mesure : à 0,
      * « descendre à 75 » se lirait comme une montée, atteinte dès la création
      * par une pesée de 82 kg. Sans aucune mesure, le départ reste ce qu'il est.
@@ -387,51 +366,6 @@ final class GoalService
     }
 
     /**
-     * Le lundi 00:00 de la semaine de l'instant, et celui d'après : la fenêtre
-     * est semi-ouverte, `[lundi, lundi suivant[`.
-     *
-     * Elle se lit en heure murale du fuseau de l'application, celle où
-     * `workouts.started_at` s'écrit, et le lundi suivant se compte en jours du
-     * calendrier : la semaine du passage à l'heure d'hiver dure 169 heures, et
-     * sept fois vingt-quatre heures finiraient le dimanche à 23:00. Une borne
-     * haute à `endOfWeek()` perdrait la dernière microseconde de la semaine.
-     *
-     * @return array{0: Carbon, 1: Carbon}
-     */
-    private function semaineDe(Carbon $maintenant): array
-    {
-        $lundi = $maintenant->copy()->startOfWeek(Carbon::MONDAY);
-
-        return [$lundi, $lundi->copy()->addDays(7)];
-    }
-
-    /**
-     * Les séances faites (`User::seancesFaites()`) dont le début tombe dans la
-     * semaine de l'instant. Le jour d'une séance est la date de son début : une
-     * séance commencée le dimanche à 23:30 et finie le lundi est de la semaine
-     * qui s'achève. La lecture suit l'index `(user_id, started_at)`.
-     */
-    private function seancesDeLaSemaine(User $user, Carbon $maintenant): int
-    {
-        [$lundi, $lundiSuivant] = $this->semaineDe($maintenant);
-
-        return $user->seancesFaites()
-            ->where('workouts.started_at', '>=', $lundi)
-            ->where('workouts.started_at', '<', $lundiSuivant)
-            ->count();
-    }
-
-    /**
-     * La valeur de départ que la barre lit : zéro pour un objectif « par
-     * semaine », dont la valeur retombe à zéro chaque lundi, quoi que le champ
-     * porte (le panneau ne passe pas par la requête de l'application).
-     */
-    private function departLu(Goal $goal): float
-    {
-        return $goal->estHebdomadaire() ? 0.0 : $goal->start_value;
-    }
-
-    /**
      * L'avancement d'un objectif de volume : le meilleur volume (poids × reps)
      * atteint sur l'exercice au cours d'une seule séance.
      *
@@ -537,6 +471,122 @@ final class GoalService
             : $this->dernierePeseeQuiPorte($goal->user, $goal->measurement_type)->value($goal->measurement_type);
 
         $goal->current_value = is_numeric($valeur) ? (float) $valeur : $goal->start_value;
+    }
+
+    /**
+     * Marque l'objectif atteint, ou le dé-marque quand il ne l'est plus.
+     *
+     * Les deux sens comptent : supprimer la séance ou la mesure qui avait
+     * déclenché un objectif doit le rouvrir.
+     *
+     * Un objectif « par semaine » est atteint pour la semaine de l'instant, pas
+     * pour de bon : sa date d'atteinte d'une semaine passée ne vaut plus rien,
+     * même quand le critère est de nouveau rempli (une séance du lundi suffit à
+     * un objectif d'une séance par semaine, avant que rien ne l'ait rouvert).
+     * Elle est effacée, puis reposée à l'instant de l'opération.
+     *
+     * @param  Goal  $goal  L'objectif à revoir.
+     * @param  Carbon  $maintenant  L'instant de l'opération, qui date l'atteinte.
+     */
+    protected function checkCompletion(Goal $goal, Carbon $maintenant): void
+    {
+        $isCompleted = $this->isGoalCriteriaMet($goal);
+
+        if ($goal->estHebdomadaire() && $goal->completed_at !== null && $goal->completed_at->lt($this->semaineDe($maintenant)[0])) {
+            $goal->completed_at = null;
+        }
+
+        if ($isCompleted && $goal->completed_at === null) {
+            $goal->completed_at = $maintenant;
+
+            return;
+        }
+
+        if (! $isCompleted && $goal->completed_at !== null) {
+            $goal->completed_at = null;
+        }
+    }
+
+    protected function isGoalCriteriaMet(Goal $goal): bool
+    {
+        if ($this->neSuitRien($goal)) {
+            return false;
+        }
+
+        // Une cible sous le départ est une cible qu'on atteint en descendant :
+        // c'est une perte de poids ou de tour de taille.
+        if ($goal->type === GoalType::Measurement && $goal->target_value < $goal->start_value) {
+            return $goal->current_value <= $goal->target_value && $goal->current_value > 0;
+        }
+
+        // Partout ailleurs, on monte vers la cible.
+        return $goal->current_value >= $goal->target_value;
+    }
+
+    /**
+     * La première mesure d'un objectif de mensuration en devient le départ
+     * (#2337) : à 0, « descendre à 75 » se lisait comme une montée, atteinte
+     * à 82 kg. Seul le passage de « aucune mesure » (valeur actuelle stockée à
+     * 0) le déclenche : un objectif déjà suivi, même à départ 0, ne bouge pas.
+     */
+    private function partirDeLaPremiereMesure(Goal $goal): void
+    {
+        if ($goal->type !== GoalType::Measurement || $goal->start_value > 0) {
+            return;
+        }
+
+        $avant = $goal->getOriginal('current_value');
+
+        if (is_numeric($avant) && (float) $avant > 0) {
+            return;
+        }
+
+        $goal->start_value = $goal->current_value;
+    }
+
+    /**
+     * Le lundi 00:00 de la semaine de l'instant, et celui d'après : la fenêtre
+     * est semi-ouverte, `[lundi, lundi suivant[`.
+     *
+     * Elle se lit en heure murale du fuseau de l'application, celle où
+     * `workouts.started_at` s'écrit, et le lundi suivant se compte en jours du
+     * calendrier : la semaine du passage à l'heure d'hiver dure 169 heures, et
+     * sept fois vingt-quatre heures finiraient le dimanche à 23:00. Une borne
+     * haute à `endOfWeek()` perdrait la dernière microseconde de la semaine.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private function semaineDe(Carbon $maintenant): array
+    {
+        $lundi = $maintenant->copy()->startOfWeek(Carbon::MONDAY);
+
+        return [$lundi, $lundi->copy()->addDays(7)];
+    }
+
+    /**
+     * Les séances faites (`User::seancesFaites()`) dont le début tombe dans la
+     * semaine de l'instant. Le jour d'une séance est la date de son début : une
+     * séance commencée le dimanche à 23:30 et finie le lundi est de la semaine
+     * qui s'achève. La lecture suit l'index `(user_id, started_at)`.
+     */
+    private function seancesDeLaSemaine(User $user, Carbon $maintenant): int
+    {
+        [$lundi, $lundiSuivant] = $this->semaineDe($maintenant);
+
+        return $user->seancesFaites()
+            ->where('workouts.started_at', '>=', $lundi)
+            ->where('workouts.started_at', '<', $lundiSuivant)
+            ->count();
+    }
+
+    /**
+     * La valeur de départ que la barre lit : zéro pour un objectif « par
+     * semaine », dont la valeur retombe à zéro chaque lundi, quoi que le champ
+     * porte (le panneau ne passe pas par la requête de l'application).
+     */
+    private function departLu(Goal $goal): float
+    {
+        return $goal->estHebdomadaire() ? 0.0 : $goal->start_value;
     }
 
     /**
@@ -649,56 +699,6 @@ final class GoalService
             ->orderByDesc('measured_at')
             ->orderByDesc('id')
             ->limit(1);
-    }
-
-    /**
-     * Marque l'objectif atteint, ou le dé-marque quand il ne l'est plus.
-     *
-     * Les deux sens comptent : supprimer la séance ou la mesure qui avait
-     * déclenché un objectif doit le rouvrir.
-     *
-     * Un objectif « par semaine » est atteint pour la semaine de l'instant, pas
-     * pour de bon : sa date d'atteinte d'une semaine passée ne vaut plus rien,
-     * même quand le critère est de nouveau rempli (une séance du lundi suffit à
-     * un objectif d'une séance par semaine, avant que rien ne l'ait rouvert).
-     * Elle est effacée, puis reposée à l'instant de l'opération.
-     *
-     * @param  Goal  $goal  L'objectif à revoir.
-     * @param  Carbon  $maintenant  L'instant de l'opération, qui date l'atteinte.
-     */
-    protected function checkCompletion(Goal $goal, Carbon $maintenant): void
-    {
-        $isCompleted = $this->isGoalCriteriaMet($goal);
-
-        if ($goal->estHebdomadaire() && $goal->completed_at !== null && $goal->completed_at->lt($this->semaineDe($maintenant)[0])) {
-            $goal->completed_at = null;
-        }
-
-        if ($isCompleted && $goal->completed_at === null) {
-            $goal->completed_at = $maintenant;
-
-            return;
-        }
-
-        if (! $isCompleted && $goal->completed_at !== null) {
-            $goal->completed_at = null;
-        }
-    }
-
-    protected function isGoalCriteriaMet(Goal $goal): bool
-    {
-        if ($this->neSuitRien($goal)) {
-            return false;
-        }
-
-        // Une cible sous le départ est une cible qu'on atteint en descendant :
-        // c'est une perte de poids ou de tour de taille.
-        if ($goal->type === GoalType::Measurement && $goal->target_value < $goal->start_value) {
-            return $goal->current_value <= $goal->target_value && $goal->current_value > 0;
-        }
-
-        // Partout ailleurs, on monte vers la cible.
-        return $goal->current_value >= $goal->target_value;
     }
 
     /**
@@ -904,8 +904,7 @@ final class GoalService
          *
          * `(user_id, exercise_id, type)` sert exactement cette lecture.
          */
-        /** @var array<int, float> $maxWeights */
-        $maxWeights = \Illuminate\Support\Facades\DB::table('personal_records')
+        return \Illuminate\Support\Facades\DB::table('personal_records')
             ->where('user_id', $user->id)
             ->whereIn('exercise_id', $idsExercices)
             ->where('type', 'max_weight')
@@ -914,10 +913,8 @@ final class GoalService
             // retombe alors sur sa valeur de depart, comme sans record. Voir la
             // note de `preCalculateMaxVolumes` : c'est le meme piege.
             ->filter(fn (mixed $val): bool => is_numeric($val))
-            ->map(fn (mixed $val): float => (float) $val)
-            ->toArray();
-
-        return $maxWeights;
+            ->mapWithKeys(fn (mixed $val, mixed $idExercice): array => [(int) $idExercice => (float) $val])
+            ->all();
     }
 
     /**
@@ -947,8 +944,7 @@ final class GoalService
             ->selectRaw('workout_lines.exercise_id, workout_lines.workout_id, SUM(sets.weight * sets.reps) as total_volume')
             ->groupBy('workout_lines.exercise_id', 'workout_lines.workout_id');
 
-        /** @var array<int, float> $maxVolumes */
-        $maxVolumes = \Illuminate\Support\Facades\DB::query()
+        return \Illuminate\Support\Facades\DB::query()
             ->fromSub($subQuery, 'volumes')
             ->selectRaw('exercise_id, MAX(total_volume) as max_volume')
             ->groupBy('exercise_id')
@@ -974,9 +970,7 @@ final class GoalService
              * `GoalSyncPathsTest` tient cet accord.
              */
             ->filter(fn (mixed $val): bool => is_numeric($val))
-            ->map(fn (mixed $val): float => (float) $val)
-            ->toArray();
-
-        return $maxVolumes;
+            ->mapWithKeys(fn (mixed $val, mixed $idExercice): array => [(int) $idExercice => (float) $val])
+            ->all();
     }
 }
