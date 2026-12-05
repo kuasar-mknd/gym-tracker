@@ -39,6 +39,7 @@ describe('les nombres affichés', () => {
             expect(poids(vide)).toBe('—')
             expect(volume(vide)).toBe('—')
             expect(variation(vide)).toBe('—')
+            expect(pourcentage(vide)).toBe('—')
             expect(nombre(vide)).toBe('—')
         }
     })
