@@ -405,7 +405,7 @@ class LesFenetresRestentDansLaZoneSureTest extends DuskTestCase
             ->for($compte)
             ->state(new Sequence(static fn (Sequence $rang): array => ['date' => CarbonImmutable::parse('2026-03-01')->addDays($rang->index)->toDateString()]))
             ->create();
-        Habit::factory()->count(12)->for($compte)->create();
+        Habit::factory()->count(12)->create(['user_id' => $compte->id]);
 
         $this->browse(function (Browser $browser) use ($compte): void {
             $browser->loginAs($compte)->resizeToIphone15();
