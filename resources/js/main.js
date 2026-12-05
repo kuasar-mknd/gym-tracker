@@ -31,6 +31,7 @@ import { registerSW } from 'virtual:pwa-register'
  * les messages du worker dès la fin de l'analyse du document, à qui écoute
  * déjà.
  */
+/* v8 ignore else -- le script ne s'exécute que dans un navigateur : plus bas, `window.Inertia` est écrit sans garde */
 if (typeof window !== 'undefined') {
     /*
      * La police de repli des icônes, chargée avant que la première icône ne
@@ -61,6 +62,7 @@ const demarrerLApplication = () => {
      * sans un geste, puis la navigation suivante en entier, si le serveur
      * répond (#1967). Voir le module.
      */
+    /* v8 ignore else -- même raison : `window.Inertia` plus bas est écrit sans garde */
     if (typeof window !== 'undefined') {
         inscrireLeWorker({ registerSW, routeur: router, http })
 

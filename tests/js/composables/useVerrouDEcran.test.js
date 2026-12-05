@@ -227,4 +227,17 @@ describe('garder et relâcher le verrou d’écran', () => {
 
         expect(demandes).toHaveLength(1)
     })
+
+    it('redemande un verrou que le navigateur a relâché sans l’annoncer', async () => {
+        const { verrou } = monter()
+        verrou.garder()
+        await flushPromises()
+        verrous[0].released = true
+
+        verrou.garder()
+        await flushPromises()
+
+        expect(demandes).toHaveLength(2)
+        expect(verrous).toHaveLength(2)
+    })
 })

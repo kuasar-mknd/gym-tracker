@@ -220,4 +220,14 @@ describe('v-press', () => {
         expect(element.style.transition).toBe('opacity 200ms linear')
         expect(element.style.willChange).toBe('')
     })
+
+    it('lets a second unmount pass without touching the element again', () => {
+        const wrapper = mountPressable({ style: 'transition: opacity 200ms linear' })
+        const element = wrapper.element
+
+        wrapper.unmount()
+        vPress.unmounted(element)
+
+        expect(element.style.transition).toBe('opacity 200ms linear')
+    })
 })

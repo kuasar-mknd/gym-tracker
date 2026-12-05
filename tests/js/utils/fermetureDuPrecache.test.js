@@ -385,6 +385,26 @@ describe('le greffon de construction', () => {
         expect(pwa.extendManifestEntries).not.toHaveBeenCalled()
     })
 
+    it('arrête la construction avec le texte de ce que le décodage du manifeste a levé, même hors Error', () => {
+        vi.stubGlobal(
+            'TextDecoder',
+            class {
+                decode() {
+                    throw 'manifeste illisible'
+                }
+            },
+        )
+
+        try {
+            const { erreurs, pwa } = construire({ paquet: paquetDe(manifesteDesVraisPoints(), 'manifest.json', true) })
+
+            expect(erreurs).toEqual(['manifeste illisible'])
+            expect(pwa.extendManifestEntries).not.toHaveBeenCalled()
+        } finally {
+            vi.unstubAllGlobals()
+        }
+    })
+
     it('ne tourne qu’à la construction', () => {
         expect(greffonDeLaFermetureDuPrecache().apply).toBe('build')
     })
