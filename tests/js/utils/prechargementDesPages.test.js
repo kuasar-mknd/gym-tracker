@@ -45,14 +45,32 @@ describe('precharger', () => {
         expect(charger).toHaveBeenCalledTimes(1)
     })
 
+    it('ne charge rien quand on l’arrête pendant que la page attend d’être au repos', async () => {
+        const enAttente = []
+        vi.stubGlobal('requestIdleCallback', (tache) => enAttente.push(tache))
+        const charger = vi.fn(() => Promise.resolve())
+        const arreter = precharger({ charger, fenetre: window })
+
+        await avancer(DELAI_AVANT_LE_PRECHARGEMENT_MS)
+        expect(enAttente).toHaveLength(1)
+
+        arreter()
+        enAttente[0]()
+        await avancer(10_000)
+
+        expect(charger).not.toHaveBeenCalled()
+        vi.unstubAllGlobals()
+    })
+
     it.each([
         ['hors ligne', { onLine: false }],
         ['en économie de données', { onLine: true, connection: { saveData: true } }],
     ])('ne charge rien %s', async (_cas, navigateur) => {
         const charger = vi.fn(() => Promise.resolve())
-        precharger({ charger, fenetre: { navigator: navigateur, setTimeout, clearTimeout } })
+        const arreter = precharger({ charger, fenetre: { navigator: navigateur, setTimeout, clearTimeout } })
 
         await avancer(10_000)
+        expect(arreter()).toBeUndefined()
 
         expect(charger).not.toHaveBeenCalled()
     })

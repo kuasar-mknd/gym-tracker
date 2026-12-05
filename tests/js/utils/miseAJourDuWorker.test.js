@@ -10,6 +10,7 @@ import {
     inscrireLeWorker,
     nouvelleVersionPrete,
     rechargerMaintenant,
+    visiteQuiQuitteLaPage,
 } from '@/Utils/miseAJourDuWorker'
 
 /*
@@ -254,6 +255,13 @@ describe('la navigation suivante', () => {
         expect(routeur.ecouteurs.before({ detail: { visit: laVisite } })).toBeUndefined()
         expect(http.preparer(requeteDe(laVisite)).headers['X-Inertia-Version']).toBe('version-de-la-page')
         expect(navigationComplete).not.toHaveBeenCalled()
+    })
+
+    it('tient pour une visite qui quitte la page celle qui ne garde ni état ni props, `reset` absent compris', () => {
+        const visite = { method: 'GET', preserveState: false, only: [], except: [] }
+
+        expect(visiteQuiQuitteLaPage(visite)).toBe(true)
+        expect(visiteQuiQuitteLaPage({ ...visite, reset: ['liste'] })).toBe(false)
     })
 
     it('laisse telles quelles les requêtes qui ne viennent pas d’une visite marquée', () => {

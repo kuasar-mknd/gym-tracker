@@ -522,6 +522,33 @@ describe('siLaVisiteAboutit, avec le vrai client d’Inertia', () => {
         siLaVisiteAboutit(aboutir).onFinish()
         expect(aboutir).toHaveBeenCalledOnce()
     })
+
+    it('n’aboutit qu’une fois quand `onSuccess` est rappelé', () => {
+        const aboutir = vi.fn()
+        const options = siLaVisiteAboutit(aboutir)
+
+        options.onSuccess()
+        options.onSuccess()
+        expect(aboutir).toHaveBeenCalledOnce()
+    })
+
+    it('suit l’issue sans document, où il n’y a aucun évènement à écouter', () => {
+        const document = globalThis.document
+        const revenir = vi.fn()
+
+        vi.stubGlobal('document', undefined)
+
+        try {
+            const options = revenirSiLaVisiteEchoue(revenir)
+
+            expect(options.onBefore({})).toBeUndefined()
+            options.onFinish({ cancelled: true })
+        } finally {
+            vi.stubGlobal('document', document)
+        }
+
+        expect(revenir).toHaveBeenCalledOnce()
+    })
 })
 
 /*

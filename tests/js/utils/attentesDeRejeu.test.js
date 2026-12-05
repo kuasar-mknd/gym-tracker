@@ -68,4 +68,13 @@ describe('les attentes de rejeu', () => {
         await expect(rejeu).resolves.toEqual({ data: null, envoye: null, ajustement: null })
         expect(retire).toHaveBeenCalledWith('sync:replayed', expect.any(Function))
     })
+
+    it('ignore le retrait qui ne nomme aucune écriture', async () => {
+        const attente = creerLesAttentesDeRejeu().attendre('q1')
+
+        annoncer('sync:retired', {})
+        annoncer('sync:retired', { queueIds: ['q1'] })
+
+        await expect(attente).resolves.toEqual({ retiree: true })
+    })
 })

@@ -48,6 +48,26 @@ describe('secondesRestantes', () => {
     })
 })
 
+describe('le dépôt d’un compte inconnu', () => {
+    it('est celui qu’on retrouve sans compte, et seulement lui', () => {
+        deposerLeRepos(depot({ compte: null }))
+
+        expect(reposDuCompte(undefined)).not.toBeNull()
+        expect(reposDuCompte(null)).not.toBeNull()
+        expect(reposDuCompte(7)).toBeNull()
+    })
+
+    it('compte zéro seconde pour une pause sans reste noté', () => {
+        expect(secondesRestantes(depot({ echeance: null, restantEnPause: null }), MAINTENANT)).toBe(0)
+    })
+
+    it('ne note aucune annonce quand rien n’est déposé', () => {
+        noterLAnnonceDuRepos()
+
+        expect(reposDuCompte(7)).toBeNull()
+    })
+})
+
 describe('reprendreLeRepos', () => {
     it('rend le repos de ce compte et de cette séance, une fois, et l’efface', () => {
         deposerLeRepos(depot({ echeance: Date.now() + 30_000 }))

@@ -121,6 +121,7 @@ export const installerLaSondeDuServeur = ({
     const sonder = async () => {
         arreter()
 
+        /* v8 ignore next 3 -- impossible : `joignable` vrai efface le minuteur (watch synchrone), et `planifier` n'en arme aucun pendant une sonde */
         if (joignable.value || enVol) {
             return
         }

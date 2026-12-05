@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { creerUneListePartagee, normaliserLesIdentifiants } from '@/Utils/listePartagee'
+import { creerUneListePartagee, ecartEntre, normaliserLesIdentifiants, superposer } from '@/Utils/listePartagee'
 
 /*
  * La liste que les onglets se partagent dans le `localStorage` (#2049) : la
@@ -185,5 +185,22 @@ describe('un stockage qui refuse d’écrire', () => {
         stockage.setItem('file', JSON.stringify([]))
 
         expect(ids(liste.lire())).toEqual(['a', 'c'])
+    })
+})
+
+describe('la superposition', () => {
+    it('garde telle quelle une valeur du stockage qui n’est pas une entrée', () => {
+        const nonEcrites = new Map([['b', { entree: { id: 'b' }, apres: null }]])
+
+        expect(superposer([null, { id: 'a' }], nonEcrites)).toEqual([{ id: 'b' }, null, { id: 'a' }])
+    })
+})
+
+describe('l’écart entre deux listes', () => {
+    it('ne compte pas ce qui n’est pas une entrée, d’un côté ou de l’autre', () => {
+        const ecart = ecartEntre([null, { id: 'a' }], [null, 'texte', { id: 'a' }, { id: 'b' }])
+
+        expect([...ecart.keys()]).toEqual(['b'])
+        expect(ecart.get('b')).toEqual({ entree: { id: 'b' }, apres: 'a' })
     })
 })

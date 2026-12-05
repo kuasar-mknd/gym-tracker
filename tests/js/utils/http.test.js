@@ -103,6 +103,46 @@ describe('http', () => {
         await expect(http.get('/quelque-chose')).resolves.toEqual({ data: 'bonjour', status: 200 })
     })
 
+    it('rend null quand le corps annoncé en JSON ou en texte ne se lit pas', async () => {
+        globalThis.fetch.mockResolvedValueOnce({
+            ...reponse(null),
+            json: () => Promise.reject(new Error('JSON tronqué')),
+        })
+        globalThis.fetch.mockResolvedValueOnce({
+            ...reponse(null, { type: 'text/plain' }),
+            text: () => Promise.reject(new Error('corps coupé')),
+        })
+
+        await expect(http.get('/json')).resolves.toEqual({ data: null, status: 200 })
+        await expect(http.get('/texte')).resolves.toEqual({ data: null, status: 200 })
+    })
+
+    it('lit comme du texte une réponse qui ne dit pas son type', async () => {
+        globalThis.fetch.mockResolvedValue({
+            ok: true,
+            status: 200,
+            headers: new Headers(),
+            text: () => Promise.resolve('sans type'),
+        })
+
+        await expect(http.get('/sans-type')).resolves.toEqual({ data: 'sans type', status: 200 })
+    })
+
+    it('envoie en PATCH, PUT et DELETE, avec le corps des deux premiers', async () => {
+        globalThis.fetch.mockResolvedValue(reponse(null, { status: 204 }))
+
+        await http.patch('/api/v1/sets/4', { reps: 6 })
+        expect(dernierAppel()[1].method).toBe('PATCH')
+        expect(JSON.parse(dernierAppel()[1].body)).toEqual({ reps: 6 })
+
+        await http.put('/api/v1/sets/4', { reps: 8 })
+        expect(dernierAppel()[1].method).toBe('PUT')
+        expect(JSON.parse(dernierAppel()[1].body)).toEqual({ reps: 8 })
+
+        await http.delete('/api/v1/sets/4')
+        expect(dernierAppel()[1].method).toBe('DELETE')
+    })
+
     it('marche sans jeton CSRF dans la page', async () => {
         document.head.innerHTML = ''
         globalThis.fetch.mockResolvedValue(reponse({}))
@@ -189,6 +229,12 @@ describe('http hors de l’origine de la page', () => {
         'https://autre.example/api/v1/sets',
     ])('n’envoie rien, jeton CSRF compris, à %s', async (url) => {
         await expect(http({ method: 'post', url, data: {} })).rejects.toBeInstanceOf(ErreurHorsOrigine)
+
+        expect(globalThis.fetch).not.toHaveBeenCalled()
+    })
+
+    it('refuse une adresse que l’URL ne sait pas lire', async () => {
+        await expect(http({ method: 'post', url: 'http://[::1', data: {} })).rejects.toBeInstanceOf(ErreurHorsOrigine)
 
         expect(globalThis.fetch).not.toHaveBeenCalled()
     })
