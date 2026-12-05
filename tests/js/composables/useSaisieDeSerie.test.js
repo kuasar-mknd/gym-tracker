@@ -183,4 +183,114 @@ describe('la valeur de repli d’une saisie que le serveur n’a pas confirmée'
         expect(set.weight).toBe(85)
         expect(valeursDeRepli()).toEqual([])
     })
+
+    describe('sans les rappels facultatifs', () => {
+        const monterSansRappels = () => {
+            const patchSet = vi.fn((set, payload) =>
+                Promise.resolve({ data: { data: { ...set, ...payload, updated_at: 'now' } } }),
+            )
+            const { next: nextWrite, isLatest: isLatestWrite } = createWriteSequencer()
+            const saisie = useSaisieDeSerie({
+                patchSet,
+                nextWrite,
+                isLatestWrite,
+                fieldWrites: createWriteQueue(),
+                lastConfirmed: (set, field, repli) => repli,
+                rememberConfirmed: vi.fn(),
+                writeDraftField: vi.fn(),
+                clearDraftField: vi.fn(),
+                reportEditFailure: vi.fn(),
+            })
+
+            return { saisie, patchSet }
+        }
+
+        it('enregistre une valeur numérique après la rafale, sans rien noter ni oublier', async () => {
+            const { saisie, patchSet } = monterSansRappels()
+            const serie = { id: 4, weight: 40 }
+
+            saisie.updateSet(serie, 'weight', '50')
+            await vi.advanceTimersByTimeAsync(1000)
+            await flushPromises()
+
+            expect(patchSet).toHaveBeenCalledWith(serie, { weight: 50 })
+            expect(serie).toMatchObject({ weight: 50, updated_at: 'now' })
+        })
+
+        it('garde en mémoire la saisie d’une série pas encore créée : la file n’a rien à fondre', () => {
+            const { saisie, patchSet } = monterSansRappels()
+            const serie = { id: 'temp-3', weight: 40 }
+
+            saisie.updateSet(serie, 'weight', '55')
+
+            expect(serie.weight).toBe(55)
+            expect(patchSet).not.toHaveBeenCalled()
+        })
+
+        it('transmet tel quel ce qui n’est pas un champ numérique', async () => {
+            const { saisie, patchSet } = monterSansRappels()
+            const serie = { id: 4, is_completed: false }
+
+            saisie.updateSet(serie, 'is_completed', true)
+            await vi.advanceTimersByTimeAsync(1000)
+            await flushPromises()
+
+            expect(patchSet).toHaveBeenCalledWith(serie, { is_completed: true })
+        })
+    })
+
+    describe('sans les rappels facultatifs', () => {
+        const monterSansRappels = () => {
+            const patchSet = vi.fn((set, payload) =>
+                Promise.resolve({ data: { data: { ...set, ...payload, updated_at: 'now' } } }),
+            )
+            const { next: nextWrite, isLatest: isLatestWrite } = createWriteSequencer()
+            const saisie = useSaisieDeSerie({
+                patchSet,
+                nextWrite,
+                isLatestWrite,
+                fieldWrites: createWriteQueue(),
+                lastConfirmed: (set, field, repli) => repli,
+                rememberConfirmed: vi.fn(),
+                writeDraftField: vi.fn(),
+                clearDraftField: vi.fn(),
+                reportEditFailure: vi.fn(),
+            })
+
+            return { saisie, patchSet }
+        }
+
+        it('enregistre une valeur numérique après la rafale, sans rien noter ni oublier', async () => {
+            const { saisie, patchSet } = monterSansRappels()
+            const serie = { id: 4, weight: 40 }
+
+            saisie.updateSet(serie, 'weight', '50')
+            await vi.advanceTimersByTimeAsync(1000)
+            await flushPromises()
+
+            expect(patchSet).toHaveBeenCalledWith(serie, { weight: 50 })
+            expect(serie).toMatchObject({ weight: 50, updated_at: 'now' })
+        })
+
+        it('garde en mémoire la saisie d’une série pas encore créée : la file n’a rien à fondre', () => {
+            const { saisie, patchSet } = monterSansRappels()
+            const serie = { id: 'temp-3', weight: 40 }
+
+            saisie.updateSet(serie, 'weight', '55')
+
+            expect(serie.weight).toBe(55)
+            expect(patchSet).not.toHaveBeenCalled()
+        })
+
+        it('transmet tel quel ce qui n’est pas un champ numérique', async () => {
+            const { saisie, patchSet } = monterSansRappels()
+            const serie = { id: 4, is_completed: false }
+
+            saisie.updateSet(serie, 'is_completed', true)
+            await vi.advanceTimersByTimeAsync(1000)
+            await flushPromises()
+
+            expect(patchSet).toHaveBeenCalledWith(serie, { is_completed: true })
+        })
+    })
 })

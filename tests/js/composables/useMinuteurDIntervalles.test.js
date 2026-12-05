@@ -266,6 +266,49 @@ describe('le minuteur d’intervalles', () => {
  * (`vi.setSystemTime`), la page cachée puis rendue visible ; le verrou d'écran
  * et la visibilité de la page sont ceux du faux de `tests/js/utils/verrouDEcranSimule.js`.
  */
+describe('les gestes redondants du minuteur d’intervalles', () => {
+    it('ne repart pas quand on le démarre une seconde fois : la place et l’horloge restent', () => {
+        const { minuteur } = monter()
+        minuteur.charger({ ...sprint, warmup: 0, work: 10 })
+
+        minuteur.startTimer()
+        vi.advanceTimersByTime(3000)
+        minuteur.startTimer()
+        vi.advanceTimersByTime(1000)
+
+        expect(minuteur.timeLeft.value).toBe(6)
+        expect(minuteur.status.value).toBe('running')
+    })
+
+    it('ne fait rien quand on le met en pause alors qu’il ne tourne pas', () => {
+        const { minuteur } = monter()
+        minuteur.charger({ ...sprint, warmup: 0, work: 10 })
+
+        minuteur.pauseTimer()
+        expect(minuteur.status.value).toBe('idle')
+
+        minuteur.startTimer()
+        vi.advanceTimersByTime(4000)
+        minuteur.pauseTimer()
+        minuteur.pauseTimer()
+        vi.advanceTimersByTime(5000)
+
+        expect(minuteur.status.value).toBe('paused')
+        expect(minuteur.timeLeft.value).toBe(6)
+    })
+
+    it.each([0, -3, Number.NaN, 'abc'])('compte un seul tour pour %s tours demandés', (tours) => {
+        const { minuteur } = monter()
+        minuteur.charger({ ...sprint, warmup: 0, work: 3, rest: 2, rounds: tours })
+
+        minuteur.startTimer()
+        vi.advanceTimersByTime(3000)
+
+        expect(minuteur.status.value).toBe('finished')
+        expect(minuteur.currentRound.value).toBe(1)
+    })
+})
+
 describe('le minuteur d’intervalles lit l’horloge et garde l’écran allumé (#2113)', () => {
     const tabata = { name: 'Tabata', work: 20, rest: 10, rounds: 8, warmup: 10 }
 

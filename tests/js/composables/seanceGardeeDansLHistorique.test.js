@@ -285,4 +285,61 @@ describe('l’entrée d’historique de la séance', () => {
 
         expect(inertia.remember).not.toHaveBeenCalled()
     })
+
+    it('ne garde rien d’une page dont l’adresse ne se lit pas', async () => {
+        const { localWorkout } = ouvrir(
+            reactive({ component: 'Workouts/Show', url: 'http://[', props: { auth: { user: { id: 1 } } } }),
+        )
+
+        localWorkout.value.workout_lines[0].sets[0].reps = 6
+        await nextTick()
+
+        expect(inertia.remember).not.toHaveBeenCalled()
+    })
+
+    it('garde la séance quand un stockage refuse de dire qui tient l’appareil : rien n’en prouve un autre', async () => {
+        vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+            throw new DOMException('refusé', 'SecurityError')
+        })
+        const { localWorkout } = ouvrir(pageDeLaSeance())
+
+        localWorkout.value.workout_lines[0].sets[0].reps = 6
+        await nextTick()
+
+        expect(inertia.remember).toHaveBeenCalledTimes(1)
+        vi.restoreAllMocks()
+    })
+
+    it('ne réécrit pas une séance revenue à ce que l’entrée gardait déjà, après être passée par une autre page', async () => {
+        const page = pageDeLaSeance()
+        const { localWorkout } = ouvrir(page)
+        const [serie] = localWorkout.value.workout_lines[0].sets
+
+        page.component = 'Workouts/Index'
+        serie.reps = 6
+        await nextTick()
+        page.component = 'Workouts/Show'
+        serie.reps = 5
+        await nextTick()
+
+        expect(inertia.remember).not.toHaveBeenCalled()
+    })
+
+    it('ouvre une séance quand la liste des exercices est explicitement vide de valeur', () => {
+        let ouverture
+
+        montees.push(
+            mount(
+                defineComponent({
+                    setup() {
+                        ouverture = useSeanceEtSaFile({ seance: seanceDuServeur(), exercices: null, page: null })
+
+                        return () => h('div')
+                    },
+                }),
+            ),
+        )
+
+        expect(ouverture.localWorkout.value).toEqual(seanceDuServeur())
+    })
 })

@@ -200,6 +200,7 @@ export function useMinuteurDIntervalles() {
      * @returns {number}
      */
     const tempsDeMarche = (maintenant) =>
+        /* v8 ignore next -- seuls `recaler` et `pauseTimer` l'appellent, tous deux en marche : `repriseA` est alors posé */
         repriseA === null ? marcheAvantLaReprise : marcheAvantLaReprise + Math.max(0, maintenant - repriseA)
 
     /**

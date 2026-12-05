@@ -245,3 +245,24 @@ describe('la création refusée', () => {
         expect(inertia.page.props.flash.error).toBe("La séance démarrée sans réseau n'a pas été enregistrée.")
     })
 })
+
+describe('les annonces de la file', () => {
+    it('relit sans rien recharger une annonce qui ne dit pas quelle écriture a été rejouée', async () => {
+        await monter()
+
+        window.dispatchEvent(new Event('sync:replayed'))
+        await flushPromises()
+
+        expect(inertia.router.reload).not.toHaveBeenCalled()
+    })
+
+    it('n’écoute rien hors d’un composant : une création rejouée ne recharge pas le compte', async () => {
+        const suivi = module.useSeanceEnCoursDeLAppareil({ page: inertia.page })
+
+        window.dispatchEvent(new CustomEvent('sync:replayed', { detail: { url: '/api/v1/workouts', method: 'post' } }))
+        await flushPromises()
+
+        expect(suivi).toBeTruthy()
+        expect(inertia.router.reload).not.toHaveBeenCalled()
+    })
+})
