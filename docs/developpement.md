@@ -38,7 +38,7 @@ Cette page dit comment développer et vérifier le code : la pile technique, les
 | `./vendor/bin/sail bin pint` | Formate le code |
 | `./vendor/bin/sail php vendor/bin/phpstan analyse --memory-limit=2G` | Analyse statique, `level: max` |
 | `./vendor/bin/sail php vendor/bin/rector process --dry-run` | Modernisation en attente |
-| `./vendor/bin/sail php vendor/bin/phpinsights analyse --no-interaction --min-quality=90 --min-complexity=90 --min-architecture=90 --min-style=90` | Qualité aux seuils de la CI |
+| `./vendor/bin/sail php vendor/bin/phpinsights analyse --no-interaction --min-quality=94 --min-complexity=90 --min-architecture=91 --min-style=97` | Qualité aux seuils de la CI |
 
 **Les tests contre un vrai Redis** vident le Redis de Sail, sessions et cache compris. `REDIS_REEL_JETABLE=1` le déclare jetable : faute de quoi la garde refuse un serveur hors de la boucle locale.
 
@@ -188,7 +188,7 @@ Deux règles à connaître avant de toucher au style :
 Les contributions sont les bienvenues. Avant d'ouvrir une PR :
 
 1. S'assurer que les tests passent : `./vendor/bin/sail artisan test`.
-2. Vérifier la qualité aux seuils de la CI : `./vendor/bin/sail php vendor/bin/phpinsights analyse --no-interaction --min-quality=90 --min-complexity=90 --min-architecture=90 --min-style=90`.
+2. Vérifier la qualité aux seuils de la CI : `./vendor/bin/sail php vendor/bin/phpinsights analyse --no-interaction --min-quality=94 --min-complexity=90 --min-architecture=91 --min-style=97`.
 3. Formater le code : `./vendor/bin/sail bin pint`.
 
 Le [guide du contributeur](../CONTRIBUTING.md) donne le détail.
