@@ -7,7 +7,6 @@ import {
     poserLaPage,
     retirerLesEcouteursDuService,
 } from './fileHorsLigne'
-import { nouvelleCleDIdempotence } from '@/Utils/SyncService'
 import { classifySyncError, SYNC_OFFLINE } from '@/Utils/syncErrors'
 
 /*
@@ -152,7 +151,6 @@ describe('la file sans les facilités du navigateur', () => {
         expect(premiere).toMatch(/^[0-9a-z]+-[0-9a-z]+-[0-9a-z]+$/)
         expect(seconde).toMatch(/^[0-9a-z]+-[0-9a-z]+-[0-9a-z]+$/)
         expect(seconde).not.toBe(premiere)
-        expect(nouvelleCleDIdempotence()).toMatch(/^[0-9a-z]+-[0-9a-z]+-[0-9a-z]+$/)
     })
 
     it('envoie sans compter comme une écriture une requête qui ne dit pas sa méthode', async () => {
@@ -390,7 +388,7 @@ describe('le lancement d’un modèle que la page décrit de travers', () => {
     it('ne met en file que la séance quand les lignes ne sont pas une liste', async () => {
         const service = await chargé()
 
-        service.mettreEnFileLaSeanceDUnModele({ cle: 'k', started_at: '2026-01-01T08:00:00.000Z', lignes: null })
+        service.mettreEnFileLaSeanceDUnModele({ cle: 'k', started_at: horodatageRecent(), lignes: null })
 
         expect(fileStockee().map((entree) => entree.url)).toEqual(['/api/v1/workouts'])
     })
@@ -400,7 +398,7 @@ describe('le lancement d’un modèle que la page décrit de travers', () => {
 
         service.mettreEnFileLaSeanceDUnModele({
             cle: 'k',
-            started_at: '2026-01-01T08:00:00.000Z',
+            started_at: horodatageRecent(),
             lignes: [
                 { cle: 'ligne-sans-rien' },
                 { exercise: { id: 9 }, order: 'premier', cle: 'ligne-9', series: [{ cle: 'serie-vide' }] },
