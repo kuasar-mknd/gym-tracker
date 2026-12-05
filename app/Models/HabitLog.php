@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Traits\ResolvesOwnerAtRouteBinding;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -66,25 +65,6 @@ class HabitLog extends Model
     public function habit(): BelongsTo
     {
         return $this->belongsTo(Habit::class);
-    }
-
-    /**
-     * @param  \Illuminate\Database\Eloquent\Builder<$this>  $query
-     * @param  array<int, mixed>|mixed  $dates
-     * @return \Illuminate\Database\Eloquent\Builder<$this>
-     */
-    public function scopeWhereDateBetween(Builder $query, ...$dates): Builder
-    {
-        // Spatie QueryBuilder passe les arguments dans un tableau quand ils
-        // viennent d'un seul paramètre de filtre, et un par un lorsqu'il est
-        // configuré ainsi : les deux formes sont acceptées.
-        $dates = is_array($dates[0]) ? $dates[0] : $dates;
-
-        if (count($dates) >= 2) {
-            return $query->whereBetween('date', [$dates[0], $dates[1]]);
-        }
-
-        return $query;
     }
 
     /**

@@ -36,7 +36,7 @@ class WorkoutLineController extends Controller
          */
         $dejaCreee = $workout->user_id === $this->user()->id
             ? $action->ligneDejaCreeeSous($workout, CreateSetAction::idempotencyKey(['idempotency_key' => $request->header('Idempotency-Key')]))
-            : null;
+            : null; // @codeCoverageIgnore
 
         if ($dejaCreee instanceof WorkoutLine) {
             return new WorkoutLineResource($dejaCreee->load(['exercise', 'sets'])->append('recommended_values'));

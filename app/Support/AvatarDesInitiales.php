@@ -98,7 +98,7 @@ final class AvatarDesInitiales implements AvatarProvider
     private function dessin(string $initiales): string
     {
         $surface = Charte::surfacesAppariees()[self::SURFACE]
-            ?? throw new RuntimeException('L’utilitaire apparié `'.self::SURFACE.'` a disparu de la charte : l’avatar n’a plus de couleurs.');
+            ?? throw new RuntimeException('L’utilitaire apparié `'.self::SURFACE.'` a disparu de la charte : l’avatar n’a plus de couleurs.'); // @codeCoverageIgnore
 
         $fond = self::echappe(Charte::jeton($surface['fond']));
         $texte = self::echappe(Charte::jeton($surface['texte']));

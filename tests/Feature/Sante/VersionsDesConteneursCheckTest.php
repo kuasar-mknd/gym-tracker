@@ -471,3 +471,33 @@ it('passe au rouge sans attendre dix minutes pendant un retour en arrière, tant
     expect($apres->status->value)->toBe('ok', $apres->notificationMessage)
         ->and($apres->shortSummary)->toBe('v1.5.19 (aaaaaaa) partout');
 });
+
+it('nomme la version seule quand le conteneur ne connait pas sa revision', function (): void {
+    foreach (AnnonceDeVersion::CONTENEURS as $conteneur) {
+        versionsAnnonceePar($conteneur, 'v1.5.20', 'inconnue', '2026-10-01 09:00:00');
+    }
+
+    versionsAnnonceePar('app', 'v1.5.19', 'inconnue', '2026-10-02 14:00:00');
+
+    Carbon::setTestNow('2026-10-02 14:01:00');
+    $resultat = versionsControleEnProduction()->run();
+
+    expect($resultat->notificationMessage)->toContain('app exécute v1.5.19 depuis')
+        ->and($resultat->notificationMessage)->not->toContain('inconnue');
+});
+
+it('ne lit pas une annonce dont un champ n est pas du texte', function (): void {
+    Cache::put('sante:version:app', ['version' => 'v1', 'revision' => 'abc', 'depuis' => 12, 'le' => 'x'], 600);
+
+    expect(AnnonceDeVersion::lue('app'))->toBeNull();
+});
+
+it('ne juge aucune image deployee quand aucun conteneur ne s est annonce', function (): void {
+    Carbon::setTestNow('2026-10-02 14:01:00');
+
+    $resultat = versionsControleEnProduction()->run();
+
+    expect($resultat->status->value)->toBe('warning')
+        ->and($resultat->meta['en_retard'])->toBe([])
+        ->and($resultat->meta['absents'])->toBe(AnnonceDeVersion::CONTENEURS);
+});

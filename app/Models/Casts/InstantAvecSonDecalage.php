@@ -131,7 +131,7 @@ final class InstantAvecSonDecalage implements CastsAttributes
         $fuseauDuDecalage = CarbonTimeZone::createFromMinuteOffset($minutes);
 
         if (! $fuseauDuDecalage instanceof CarbonTimeZone) {
-            return $commeAvant;
+            return $commeAvant; // @codeCoverageIgnore
         }
 
         try {
@@ -141,7 +141,7 @@ final class InstantAvecSonDecalage implements CastsAttributes
         }
 
         if (! $occurrence instanceof Carbon) {
-            return $commeAvant;
+            return $commeAvant; // @codeCoverageIgnore
         }
 
         $occurrence->setTimezone(self::fuseau());

@@ -69,6 +69,27 @@ describe('la régénération des codes de récupération (5.0)', function (): vo
         expect($administrateur->refresh()->getAppAuthenticationRecoveryCodes())->toBe($anciens);
     });
 
+    it('refuse un code de l’application faux, puis tout essai au-delà de cinq', function (): void {
+        $administrateur = administrateurDuSecondFacteur();
+        $anciens = $administrateur->getAppAuthenticationRecoveryCodes();
+        Filament::setCurrentPanel('admin');
+        $this->actingAs($administrateur, 'admin');
+        $action = TestAction::make('regenerateAppAuthenticationRecoveryCodes')->schemaComponent('app', schema: 'content');
+        $page = Livewire::test(EditProfile::class);
+
+        $page->callAction($action, ['password' => 'password', 'code' => '000000'])
+            ->assertHasActionErrors(['code']);
+
+        foreach (range(1, 5) as $_) {
+            $page->callAction($action, ['password' => 'password', 'code' => '000000']);
+        }
+
+        $page->callAction($action, ['password' => 'password', 'code' => AppAuthentication::make()->getCurrentCode($administrateur)])
+            ->assertHasActionErrors(['password']);
+
+        expect($administrateur->refresh()->getAppAuthenticationRecoveryCodes())->toBe($anciens);
+    });
+
     it('régénère avec le mot de passe et le code', function (): void {
         $administrateur = administrateurDuSecondFacteur();
         $anciens = $administrateur->getAppAuthenticationRecoveryCodes();
@@ -243,5 +264,12 @@ describe('le plafond journalier du défi (5.4)', function (): void {
             ->call('authenticate');
 
         expect(auth('admin')->check())->toBeFalse();
+    });
+
+    it('n ajoute rien au delai du plafond de la minute quand le plafond du jour n est pas atteint', function (): void {
+        $administrateur = administrateurDuSecondFacteur();
+        $defi = new DefiDeDoubleAuthentification();
+
+        expect($defi->getRateLimiterAvailableInSeconds($administrateur))->toBe(0);
     });
 });

@@ -20,8 +20,6 @@ use Illuminate\Database\Eloquent\Model;
  * @property \Illuminate\Support\Carbon|null $achieved_at
  * @property-read \App\Models\User $user
  * @property-read \App\Models\Exercise $exercise
- * @property-read \App\Models\Workout|null $workout
- * @property-read \App\Models\Set|null $set
  */
 class PersonalRecord extends Model
 {
@@ -54,22 +52,6 @@ class PersonalRecord extends Model
     public function exercise(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Exercise::class);
-    }
-
-    /**
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Workout, $this>
-     */
-    public function workout(): \Illuminate\Database\Eloquent\Relations\BelongsTo
-    {
-        return $this->belongsTo(Workout::class);
-    }
-
-    /**
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Set, $this>
-     */
-    public function set(): \Illuminate\Database\Eloquent\Relations\BelongsTo
-    {
-        return $this->belongsTo(Set::class);
     }
 
     #[\Override]

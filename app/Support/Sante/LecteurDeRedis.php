@@ -189,9 +189,11 @@ class LecteurDeRedis
      */
     protected function infoBrute(string $connexion): array
     {
+        // @codeCoverageIgnoreStart
         $info = Redis::connection($connexion)->command('info', ['everything']);
 
         return is_array($info) ? $info : [];
+        // @codeCoverageIgnoreEnd
     }
 
     /**

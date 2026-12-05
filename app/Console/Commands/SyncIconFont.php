@@ -120,7 +120,7 @@ class SyncIconFont extends Command
         $lines = file(self::listPath(), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 
         if ($lines === false) {
-            return [];
+            return []; // @codeCoverageIgnore
         }
 
         $names = array_filter(

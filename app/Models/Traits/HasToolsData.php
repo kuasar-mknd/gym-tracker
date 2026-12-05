@@ -8,7 +8,6 @@ use App\Models\Fast;
 use App\Models\IntervalTimer;
 use App\Models\MacroCalculation;
 use App\Models\Plate;
-use App\Models\SupplementLog;
 use App\Models\WaterLog;
 use App\Models\WilksScore;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -49,11 +48,5 @@ trait HasToolsData
     public function fasts(): HasMany
     {
         return $this->hasMany(Fast::class);
-    }
-
-    /** @return HasMany<SupplementLog, $this> */
-    public function supplementLogs(): HasMany
-    {
-        return $this->hasMany(SupplementLog::class);
     }
 }

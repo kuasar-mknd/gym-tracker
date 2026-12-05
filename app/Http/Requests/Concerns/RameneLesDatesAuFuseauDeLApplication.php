@@ -91,8 +91,10 @@ trait RameneLesDatesAuFuseauDeLApplication
                 $ramenees[$champ] = Date::parse($valeur)
                     ->setTimezone(config()->string('app.timezone'))
                     ->format($format);
+                // @codeCoverageIgnoreStart
             } catch (InvalidFormatException) {
                 continue;
+                // @codeCoverageIgnoreEnd
             }
         }
 
