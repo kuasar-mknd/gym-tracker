@@ -73,9 +73,9 @@ const passesSlot = { template: '<div><slot /></div>' }
  */
 const pages = suivreLesPagesMontees()
 
-const mountPage = async () => {
+const mountPage = async (seance = workout) => {
     const wrapper = mount(WorkoutShow, {
-        props: { workout: JSON.parse(JSON.stringify(workout)), exercises: [] },
+        props: { workout: JSON.parse(JSON.stringify(seance)), exercises: [] },
         shallow: true,
         global: {
             directives: { press: {} },
@@ -132,6 +132,28 @@ describe('Workouts/Show — offline draft replay', () => {
         expect(marker(wrapper).exists()).toBe(false)
 
         wrapper.unmount()
+    })
+
+    it('laisse un brouillon dont la série n’est plus dans la séance, sans l’envoyer ni l’effacer', async () => {
+        localStorage.setItem('draft_set_999', JSON.stringify({ weight: 95 }))
+
+        const wrapper = await mountPage()
+
+        expect(patch).not.toHaveBeenCalled()
+        expect(localStorage.getItem('draft_set_999')).not.toBeNull()
+        expect(marker(wrapper).exists()).toBe(false)
+
+        localStorage.removeItem('draft_set_999')
+    })
+
+    it('ne trouve aucune série à rejouer dans une séance qui n’a pas de lignes', async () => {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ weight: 95 }))
+
+        const wrapper = await mountPage({ ...workout, workout_lines: null })
+
+        expect(patch).not.toHaveBeenCalled()
+        expect(localStorage.getItem(DRAFT_KEY)).not.toBeNull()
+        expect(wrapper.exists()).toBe(true)
     })
 
     it('keeps the value and marks the set when the server refuses it', async () => {

@@ -2221,6 +2221,30 @@ describe('Workouts/Show — deux valeurs tapées pendant la création', () => {
  * repli des cartes, et le rafraichissement de props qui arrive au mauvais
  * moment.
  */
+describe('la bibliothèque d’exercices de la séance', () => {
+    const noms = (wrapper) => wrapper.vm.localExercises.map((exercice) => exercice.name)
+
+    it('écarte les entrées sans identifiant, que le serveur n’a pas pu écrire', async () => {
+        const wrapper = await mountPage(strengthWorkout, [STRENGTH, { name: 'Sans identifiant' }, null, CARDIO])
+
+        expect(noms(wrapper)).toEqual([STRENGTH.name, CARDIO.name])
+    })
+
+    it('part d’une bibliothèque vide quand le serveur n’en envoie pas, et suit celle qui arrive ensuite', async () => {
+        const wrapper = await mountPage(strengthWorkout, null)
+
+        expect(noms(wrapper)).toEqual([])
+
+        await wrapper.setProps({ exercises: [TIMED] })
+
+        expect(noms(wrapper)).toEqual([TIMED.name])
+
+        await wrapper.setProps({ exercises: null })
+
+        expect(noms(wrapper)).toEqual([])
+    })
+})
+
 describe('reordering the exercises of a workout', () => {
     const deuxExercices = () =>
         session({
@@ -2246,6 +2270,17 @@ describe('reordering the exercises of a workout', () => {
 
         patch.mockResolvedValueOnce({})
         wrapper.vm.deplacerExercice(0, 1)
+        await flushPromises()
+
+        expect(noms(wrapper)).toEqual(['Course', 'Développé couché'])
+        expect(patch).toHaveBeenCalledWith(expect.stringContaining('workouts.line-order'), { lines: [11, 10] })
+    })
+
+    it('descend l’exercice quand on appuie sur la flèche du bas de sa poignée', async () => {
+        const wrapper = await mountPage(deuxExercices())
+
+        patch.mockResolvedValueOnce({})
+        await wrapper.find('[dusk="reorder-line-0"]').trigger('keydown', { key: 'ArrowDown' })
         await flushPromises()
 
         expect(noms(wrapper)).toEqual(['Course', 'Développé couché'])

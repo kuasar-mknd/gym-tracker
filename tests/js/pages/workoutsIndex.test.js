@@ -407,8 +407,15 @@ describe('Workouts/Index — deleting a session', () => {
         wrapper.vm.confirmDeletion({ id: 999, name: 'Fantôme' })
         await wrapper.vm.$nextTick()
 
+        expect(dialogue(wrapper).props('ouvert')).toBe(true)
+
+        await dialogue(wrapper).vm.$emit('confirmer')
+        await wrapper.vm.$nextTick()
+
+        expect(dialogue(wrapper).props('ouvert')).toBe(false)
         expect(rowIds(wrapper)).toEqual([1, 2, 3])
         expect(destroy).not.toHaveBeenCalled()
+        expect(haptic).not.toHaveBeenCalled()
     })
 })
 
@@ -417,6 +424,15 @@ describe('Workouts/Index — deleting a session', () => {
  * rows. A list built once at setup would keep showing page 1 for ever.
  */
 describe('Workouts/Index — the server sends a different page', () => {
+    it('vide la liste quand le serveur ne renvoie plus d’historique', async () => {
+        const wrapper = mountPage()
+
+        await wrapper.setProps({ workouts: undefined })
+
+        expect(rowIds(wrapper)).toEqual([])
+        expect(wrapper.find('[dusk="empty-state"]').exists()).toBe(false)
+    })
+
     it('shows the page the server just sent', async () => {
         const wrapper = mountPage()
 
@@ -677,6 +693,28 @@ describe('Workouts/Index — le journal', () => {
         destroy.mock.calls[0][1].onSuccess()
 
         expect(visit).toHaveBeenCalledWith('/workouts?page=1', { replace: true, preserveScroll: true })
+    })
+
+    it('revient à la première page de la liste quand la page vide n’a pas de page précédente à nommer', async () => {
+        const wrapper = mountPage({
+            workouts: {
+                ...structuredClone(paginator),
+                data: [{ id: 9, name: 'Dernière', started_at: '2026-06-01T08:00:00.000000Z', workout_lines: [] }],
+                total: 21,
+                current_page: 2,
+                last_page: 2,
+                prev_page_url: null,
+                next_page_url: null,
+            },
+        })
+
+        await deleteRow(wrapper, 9)
+
+        expect(wrapper.get('[dusk="workouts-page-vide"]').attributes('href')).toBe('/workouts.index')
+
+        destroy.mock.calls[0][1].onSuccess()
+
+        expect(visit).toHaveBeenCalledWith('/workouts.index', { replace: true, preserveScroll: true })
     })
 
     it('ne quitte pas la page 2 tant que la suppression n’a pas abouti, et la liste revient si elle échoue', async () => {

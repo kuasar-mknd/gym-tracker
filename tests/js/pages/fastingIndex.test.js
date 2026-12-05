@@ -368,6 +368,16 @@ describe('Fasting — démarrer un jeûne', () => {
         expect(payload.target_duration_minutes).toBe(36 * 60)
     })
 
+    it('retombe sur le premier palier quand la valeur choisie n’est aucun des paliers', async () => {
+        const wrapper = await mountPage({})
+
+        await wrapper.find('select').setValue('36:0')
+        await wrapper.find('select').setValue('inconnu')
+        await wrapper.find('form').trigger('submit')
+
+        expect(hoisted.post.mock.calls[0][1]).toMatchObject({ type: '16:8', target_duration_minutes: 960 })
+    })
+
     it('envoie le premier palier par défaut, sans y toucher', async () => {
         const wrapper = await mountPage({})
 
@@ -599,6 +609,14 @@ describe('Fasting — pagination', () => {
         await wrapper.find('[dusk="fasting-next"]').trigger('click')
 
         expect(hoisted.visit).toHaveBeenCalledWith('/tools/fasting?page=3')
+    })
+
+    it('suit le lien de la page précédente', async () => {
+        const wrapper = await mountPage({ history: paginated() })
+
+        await wrapper.find('[dusk="fasting-prev"]').trigger('click')
+
+        expect(hoisted.visit).toHaveBeenCalledWith('/tools/fasting?page=1')
     })
 
     it('désactive le bouton qui ne mène nulle part', async () => {
