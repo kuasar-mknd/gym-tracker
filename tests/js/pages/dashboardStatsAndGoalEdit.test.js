@@ -572,6 +572,26 @@ describe('Stats/Index', () => {
         expect(pressedPeriod(wrapper)).toEqual(['1 an'])
     })
 
+    it('revient aux trente jours quand la visite échoue alors que le serveur n’a rien choisi', async () => {
+        const wrapper = mountStats()
+
+        await periodButton(wrapper, '1 an').trigger('click')
+        routerVisit.mock.calls[0][1].onFinish()
+        await nextTick()
+
+        expect(pressedPeriod(wrapper)).toEqual(['30 jours'])
+    })
+
+    it('suit la période que le serveur renvoie, et retombe sur trente jours quand il n’en renvoie plus', async () => {
+        const wrapper = mountStats({ selectedPeriod: '90j' })
+
+        await wrapper.setProps({ selectedPeriod: '1a' })
+        expect(pressedPeriod(wrapper)).toEqual(['1 an'])
+
+        await wrapper.setProps({ selectedPeriod: undefined })
+        expect(pressedPeriod(wrapper)).toEqual(['30 jours'])
+    })
+
     /*
      * Sur une copie hors ligne (#2434, lot 4a), aucune carte n'a de quoi se
      * remplir, et les contrôles de la page demandent le réseau : `/stats?period=…`
