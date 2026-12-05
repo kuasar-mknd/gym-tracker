@@ -554,6 +554,7 @@ export const installerLesVisitesHorsLigne = ({
      * @returns {Promise<'servie' | 'sans-copie' | 'morceau-manquant' | 'abandonnee'>}
      */
     const servirUneCopie = async ({ adresse, raison, toujoursVoulue, avantDePousser = () => {} }) => {
+        /* v8 ignore next 3 -- impossible : les deux appelants testent déjà `adressePeutAvoirUneCopie` */
         if (!adressePeutAvoirUneCopie(adresse)) {
             return 'sans-copie'
         }
