@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [vue()],
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./resources/js', import.meta.url))
+      '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
+      'virtual:pwa-register': fileURLToPath(new URL('./tests/js/support/pwaRegister.js', import.meta.url))
     }
   },
   test: {
