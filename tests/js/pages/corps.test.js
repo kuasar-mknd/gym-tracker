@@ -130,6 +130,24 @@ describe('Corps/Index', () => {
         expect(liens(wrapper)).toContain('/body-parts.index')
     })
 
+    it('écrit la partie quand la ligne n’a pas de libellé, et colore l’écart selon son sens', async () => {
+        const wrapper = await monter({
+            latestMeasurements: [
+                { ...mensuration('Waist', 81, 1.5), label: null },
+                mensuration('Hips', 95, -2),
+                mensuration('Neck', 38, 0),
+            ],
+        })
+        const [taille, hanches, cou] = wrapper.findAll('li')
+
+        expect(taille.get('.titre-plat').text()).toBe('Waist')
+        expect(taille.get('.text-trend-up').text()).toContain('1,5')
+        expect(taille.find('.text-trend-down').exists()).toBe(false)
+        expect(hanches.get('.text-trend-down').text()).toContain('2')
+        expect(hanches.find('.text-trend-up').exists()).toBe(false)
+        expect(cou.find('.text-trend-up, .text-trend-down').exists()).toBe(false)
+    })
+
     it('rend une ligne par famille à deux côtés, avec deux pastilles qui mènent à la partie exacte', async () => {
         const wrapper = await monter({
             latestMeasurements: [mensuration('Waist', 81), paire('Biceps', 'Biceps', 'Biceps L', 'Biceps R')],

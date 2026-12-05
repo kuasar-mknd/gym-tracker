@@ -235,6 +235,19 @@ describe('Login', () => {
         expect(wrapper.vm.form.password).toBe('hunter2')
     })
 
+    it('retient la session quand on coche « Se souvenir », et la lâche quand on la décoche', async () => {
+        const wrapper = mountPage(Login)
+        const case_ = wrapper.get('input[type="checkbox"]')
+
+        expect(wrapper.vm.form.remember).toBe(false)
+
+        await case_.setValue(true)
+        expect(wrapper.vm.form.remember).toBe(true)
+
+        await case_.setValue(false)
+        expect(wrapper.vm.form.remember).toBe(false)
+    })
+
     it('vibre différemment selon que la connexion passe ou échoue', async () => {
         const wrapper = mountPage(Login)
 

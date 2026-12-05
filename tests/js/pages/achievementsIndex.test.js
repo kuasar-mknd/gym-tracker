@@ -161,6 +161,17 @@ describe('Achievements/Index', () => {
         expect(wrapper.text()).toContain('Régulier')
     })
 
+    it('ne date pas un badge gagné dont le serveur ne donne pas le jour', () => {
+        const wrapper = mountPage({
+            achievements: [{ ...badges[0], unlocked_at: null }],
+            summary: { unlocked: 1, total: 1 },
+        })
+
+        expect(wrapper.text()).not.toContain('Débloqué le')
+        expect(wrapper.text()).not.toContain('1970')
+        expect(wrapper.text()).toContain('Régulier')
+    })
+
     /**
      * `unlocked_at` is null on a badge still to be won; running that through
      * `new Date(null).toLocaleDateString()` prints 01/01/1970 as an unlock date.

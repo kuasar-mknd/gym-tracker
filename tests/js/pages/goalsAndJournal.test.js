@@ -289,6 +289,20 @@ describe('Goals/Index', () => {
         wrapper.unmount()
     })
 
+    it("ouvre le formulaire depuis le bouton de l'invitation « Fixer un objectif »", async () => {
+        const wrapper = await mountGoals([])
+
+        expect(wrapper.find('[dusk="goal-create-form"]').exists()).toBe(false)
+
+        wrapper.findComponent(GlassEmptyState).vm.$emit('action')
+        await flushPromises()
+
+        expect(wrapper.find('[dusk="goal-create-form"]').exists()).toBe(true)
+        expect(wrapper.findComponent(GlassEmptyState).exists()).toBe(false)
+
+        wrapper.unmount()
+    })
+
     /** The empty state belongs to the active list only — completed goals do not fill it. */
     it("garde l'invitation quand tous les objectifs sont accomplis", async () => {
         const wrapper = await mountGoals([goal({ completed_at: '2026-03-01T10:00:00.000000Z' })])
@@ -679,6 +693,47 @@ describe('Journal/Index', () => {
         expect(posts()).toHaveLength(0)
 
         wrapper.unmount()
+    })
+
+    it('charge le graphique des tendances et lui donne les entrées, dès la deuxième', async () => {
+        const entrees = [journal({ id: 1, date: '2026-03-01' }), journal({ id: 2, date: '2026-03-02' })]
+        const wrapper = mount(JournalIndex, {
+            props: { journals: structuredClone(entrees) },
+            shallow: true,
+            global: {
+                directives: { press: {} },
+                stubs: {
+                    AuthenticatedLayout: layoutStub,
+                    GlassCard: passesSlot,
+                    GlassButton: buttonStub,
+                    AsyncComponentWrapper: false,
+                    JournalChart: false,
+                },
+            },
+        })
+
+        await flushPromises()
+
+        await vi.waitFor(() => expect(wrapper.findComponent({ name: 'JournalChart' }).exists()).toBe(true))
+        expect(wrapper.findComponent({ name: 'JournalChart' }).props('data')).toEqual(entrees)
+        expect(wrapper.findComponent({ name: 'JournalChart' }).props('data')).toEqual(entrees)
+
+        wrapper.unmount()
+    })
+
+    it('nomme l’entrée à supprimer par son seul identifiant quand la liste ne la porte plus', async () => {
+        const wrapper = await mountJournal([journal({ id: 9 })])
+
+        wrapper.findComponent(JournalList).vm.$emit('delete', 404)
+        await flushPromises()
+
+        expect(dialogue(wrapper).props('ouvert')).toBe(true)
+
+        await confirmer(wrapper)
+        await flushPromises()
+
+        expect(deletions()).toHaveLength(1)
+        expect(deletions()[0].url).toContain('404')
     })
 
     /** A journal entry is not recoverable, so a refused confirmation must send nothing. */
