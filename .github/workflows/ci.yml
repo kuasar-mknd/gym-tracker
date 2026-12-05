@@ -264,7 +264,7 @@ jobs:
               # --min is a ratchet, not a target: it is pinned to the coverage the
               # suite actually had when it was introduced, so a PR cannot silently
               # delete tests. Raise it whenever coverage climbs; never lower it.
-              run: php artisan test -p --coverage --min=94
+              run: php artisan test -p --coverage --min=100
 
             # Le groupe `redis`, que phpunit.xml écarte de l'étape précédente :
             # chaque test vide le serveur, si bien que les éclats parallèles ne
