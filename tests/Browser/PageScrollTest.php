@@ -89,6 +89,7 @@ class PageScrollTest extends DuskTestCase
             .'};'
         )[0];
 
+        $this->assertIsArray($state);
         $this->assertTrue(
             $state['pageIsTallerThanViewport'],
             "The {$page} page must be taller than the viewport for this to prove anything."

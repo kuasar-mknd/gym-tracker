@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 
+use function PHPUnit\Framework\assertIsString;
+
 /**
  * Habits, Supplements, Journal and body-part Measurements shipped routed, tested
  * and fully working — with nothing anywhere in the app linking to them. They were
@@ -24,9 +26,14 @@ it('leaves no authenticated page without a way in', function (): void {
         ->filter(fn ($route): bool => in_array('GET', $route->methods(), true))
         // Parameterised routes are reached from a parent page, not a menu.
         ->filter(fn ($route): bool => ! str_contains($route->uri(), '{'))
-        ->filter(fn ($route): bool => ! isThirdPartyPanel($route->getName()))
         ->filter(fn (\Illuminate\Routing\Route $route): bool => isBehindAuth($route))
-        ->map(fn ($route): string => $route->getName())
+        ->map(function (\Illuminate\Routing\Route $route): string {
+            $name = $route->getName();
+            assertIsString($name);
+
+            return $name;
+        })
+        ->filter(fn (string $name): bool => ! isThirdPartyPanel($name))
         ->reject(fn (string $name): bool => in_array($name, allowedEntryPoints(), true))
         ->reject(fn (string $name): bool => $referenced->contains($name))
         ->values()
@@ -43,7 +50,7 @@ it('leaves no authenticated page without a way in', function (): void {
  * that hold the name as data (`route: 'x.index'`) and resolve it at render time.
  * Only matching the first would miss every hub entry.
  *
- * @return \Illuminate\Support\Collection<int, string>
+ * @return \Illuminate\Support\Collection<int, non-empty-string>
  */
 function referencedRouteNames(): \Illuminate\Support\Collection
 {

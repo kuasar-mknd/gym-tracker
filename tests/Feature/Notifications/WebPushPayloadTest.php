@@ -15,6 +15,8 @@ use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
 use NotificationChannels\WebPush\WebPushChannel;
 
+use function PHPUnit\Framework\assertInstanceOf;
+
 /*
  * toWebPush() builds the payload the phone actually renders: title, body, icon
  * and the action button. Nothing renders it in production before delivery, so a
@@ -101,8 +103,8 @@ describe('PersonalRecordAchieved::toWebPush', function (): void {
         $actions = new PersonalRecordAchieved($record)->toWebPush($record->user, null)->toArray()['actions'];
 
         expect($actions)->toHaveCount(1)
-            ->and($actions[0]['action'])->toBe('/stats')
-            ->and($actions[0]['title'])->toBe('Voir mes stats');
+            ->and($actions)->toHaveKey('0.action', '/stats')
+            ->and($actions)->toHaveKey('0.title', 'Voir mes stats');
     });
 });
 
@@ -236,6 +238,7 @@ describe('end-to-end delivery through the real WebPushChannel', function (): voi
         // channel and toWebPush() all run for real.
         $queued = [];
         $transport = Mockery::mock(WebPush::class);
+        assertInstanceOf(WebPush::class, $transport);
         $transport->shouldReceive('queueNotification')
             ->andReturnUsing(function (Subscription $subscription, ?string $payload = null) use (&$queued): void {
                 $queued[] = ['endpoint' => $subscription->getEndpoint(), 'payload' => $payload];
@@ -283,6 +286,7 @@ describe('end-to-end delivery through the real WebPushChannel', function (): voi
         );
 
         $transport = Mockery::mock(WebPush::class);
+        assertInstanceOf(WebPush::class, $transport);
         $transport->shouldNotReceive('queueNotification');
         $transport->shouldNotReceive('flush');
 

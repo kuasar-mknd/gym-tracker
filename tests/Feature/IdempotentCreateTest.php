@@ -30,12 +30,15 @@ describe('idempotent creates', function (): void {
     });
 
     it('creates one line however many times the attempt is replayed', function (): void {
-        $payload = ['workout_id' => $this->workout->id, 'exercise_id' => $this->exercise->id];
+        $compte = User::query()->sole();
+        $seance = Workout::query()->sole();
+        $exercice = Exercise::query()->sole();
+        $payload = ['workout_id' => $seance->id, 'exercise_id' => $exercice->id];
         $headers = ['Idempotency-Key' => 'attempt-line-1'];
 
-        $first = $this->actingAs($this->user)->postJson(route('api.v1.workout-lines.store'), $payload, $headers);
-        $second = $this->actingAs($this->user)->postJson(route('api.v1.workout-lines.store'), $payload, $headers);
-        $third = $this->actingAs($this->user)->postJson(route('api.v1.workout-lines.store'), $payload, $headers);
+        $first = $this->actingAs($compte)->postJson(route('api.v1.workout-lines.store'), $payload, $headers);
+        $second = $this->actingAs($compte)->postJson(route('api.v1.workout-lines.store'), $payload, $headers);
+        $third = $this->actingAs($compte)->postJson(route('api.v1.workout-lines.store'), $payload, $headers);
 
         $first->assertSuccessful();
         $second->assertSuccessful();
@@ -43,19 +46,22 @@ describe('idempotent creates', function (): void {
 
         expect($second->json('data.id'))->toBe($first->json('data.id'))
             ->and($third->json('data.id'))->toBe($first->json('data.id'))
-            ->and(WorkoutLine::where('workout_id', $this->workout->id)->count())->toBe(1);
+            ->and(WorkoutLine::where('workout_id', $seance->id)->count())->toBe(1);
     });
 
     it('creates one set however many times the attempt is replayed', function (): void {
+        $compte = User::query()->sole();
+        $seance = Workout::query()->sole();
+        $exercice = Exercise::query()->sole();
         $line = WorkoutLine::factory()->create([
-            'workout_id' => $this->workout->id,
-            'exercise_id' => $this->exercise->id,
+            'workout_id' => $seance->id,
+            'exercise_id' => $exercice->id,
         ]);
         $payload = ['workout_line_id' => $line->id, 'weight' => 80, 'reps' => 8];
         $headers = ['Idempotency-Key' => 'attempt-set-1'];
 
-        $first = $this->actingAs($this->user)->postJson(route('api.v1.sets.store'), $payload, $headers);
-        $second = $this->actingAs($this->user)->postJson(route('api.v1.sets.store'), $payload, $headers);
+        $first = $this->actingAs($compte)->postJson(route('api.v1.sets.store'), $payload, $headers);
+        $second = $this->actingAs($compte)->postJson(route('api.v1.sets.store'), $payload, $headers);
 
         $first->assertSuccessful();
         $second->assertSuccessful();
@@ -65,6 +71,7 @@ describe('idempotent creates', function (): void {
     });
 
     it('rend la série déjà écrite quand la première tentative a échoué en 500 après l’écriture (#2292)', function (): void {
+        $compte = User::query()->sole();
         $line = WorkoutLine::factory()->create([
             'workout_id' => Workout::query()->sole()->id,
             'exercise_id' => Exercise::query()->sole()->id,
@@ -82,11 +89,11 @@ describe('idempotent creates', function (): void {
             }
         });
 
-        $first = $this->actingAs($this->user)->postJson(route('api.v1.sets.store'), $payload, $headers);
+        $first = $this->actingAs($compte)->postJson(route('api.v1.sets.store'), $payload, $headers);
         $first->assertServerError();
         expect($line->sets()->count())->toBe(1);
 
-        $second = $this->actingAs($this->user)->postJson(route('api.v1.sets.store'), $payload, $headers);
+        $second = $this->actingAs($compte)->postJson(route('api.v1.sets.store'), $payload, $headers);
 
         $second->assertSuccessful();
 
@@ -204,15 +211,18 @@ describe('idempotent creates', function (): void {
     });
 
     it('still creates a distinct row for a genuinely distinct attempt', function (): void {
+        $compte = User::query()->sole();
+        $seance = Workout::query()->sole();
+        $exercice = Exercise::query()->sole();
         $line = WorkoutLine::factory()->create([
-            'workout_id' => $this->workout->id,
-            'exercise_id' => $this->exercise->id,
+            'workout_id' => $seance->id,
+            'exercise_id' => $exercice->id,
         ]);
         $payload = ['workout_line_id' => $line->id, 'weight' => 80, 'reps' => 8];
 
-        $this->actingAs($this->user)->postJson(route('api.v1.sets.store'), $payload, ['Idempotency-Key' => 'a'])
+        $this->actingAs($compte)->postJson(route('api.v1.sets.store'), $payload, ['Idempotency-Key' => 'a'])
             ->assertSuccessful();
-        $this->actingAs($this->user)->postJson(route('api.v1.sets.store'), $payload, ['Idempotency-Key' => 'b'])
+        $this->actingAs($compte)->postJson(route('api.v1.sets.store'), $payload, ['Idempotency-Key' => 'b'])
             ->assertSuccessful();
 
         expect($line->sets()->count())->toBe(2);
@@ -223,14 +233,17 @@ describe('idempotent creates', function (): void {
      * the server has no way to tell them apart, and must not try.
      */
     it('leaves an unkeyed create alone', function (): void {
+        $compte = User::query()->sole();
+        $seance = Workout::query()->sole();
+        $exercice = Exercise::query()->sole();
         $line = WorkoutLine::factory()->create([
-            'workout_id' => $this->workout->id,
-            'exercise_id' => $this->exercise->id,
+            'workout_id' => $seance->id,
+            'exercise_id' => $exercice->id,
         ]);
         $payload = ['workout_line_id' => $line->id, 'weight' => 80, 'reps' => 8];
 
-        $this->actingAs($this->user)->postJson(route('api.v1.sets.store'), $payload)->assertSuccessful();
-        $this->actingAs($this->user)->postJson(route('api.v1.sets.store'), $payload)->assertSuccessful();
+        $this->actingAs($compte)->postJson(route('api.v1.sets.store'), $payload)->assertSuccessful();
+        $this->actingAs($compte)->postJson(route('api.v1.sets.store'), $payload)->assertSuccessful();
 
         expect($line->sets()->count())->toBe(2);
     });
@@ -241,11 +254,14 @@ describe('idempotent creates', function (): void {
      * lookup is scoped to the already-authorised parent.
      */
     it('never returns another user\'s row to whoever replays their key', function (): void {
+        $compte = User::query()->sole();
+        $seance = Workout::query()->sole();
+        $exercice = Exercise::query()->sole();
         $stranger = User::factory()->create();
         $strangerWorkout = Workout::factory()->create(['user_id' => $stranger->id, 'ended_at' => null]);
         $strangerLine = WorkoutLine::factory()->create([
             'workout_id' => $strangerWorkout->id,
-            'exercise_id' => $this->exercise->id,
+            'exercise_id' => $exercice->id,
         ]);
 
         $this->actingAs($stranger)->postJson(
@@ -255,28 +271,31 @@ describe('idempotent creates', function (): void {
         )->assertSuccessful();
 
         $mine = WorkoutLine::factory()->create([
-            'workout_id' => $this->workout->id,
-            'exercise_id' => $this->exercise->id,
+            'workout_id' => $seance->id,
+            'exercise_id' => $exercice->id,
         ]);
 
-        $response = $this->actingAs($this->user)->postJson(
+        $response = $this->actingAs($compte)->postJson(
             route('api.v1.sets.store'),
             ['workout_line_id' => $mine->id, 'weight' => 80, 'reps' => 8],
             ['Idempotency-Key' => 'stolen-key'],
         );
 
         // The stranger's set must neither come back nor be disturbed.
-        expect((float) $response->json('data.weight'))->toBe(80.0)
+        expect($response->json('data.weight'))->toEqual(80.0)
             ->and(Set::where('weight', 200)->whereBelongsTo($strangerLine, 'workoutLine')->count())->toBe(1);
     });
 
     it('does not expose the key in the API response', function (): void {
+        $compte = User::query()->sole();
+        $seance = Workout::query()->sole();
+        $exercice = Exercise::query()->sole();
         $line = WorkoutLine::factory()->create([
-            'workout_id' => $this->workout->id,
-            'exercise_id' => $this->exercise->id,
+            'workout_id' => $seance->id,
+            'exercise_id' => $exercice->id,
         ]);
 
-        $response = $this->actingAs($this->user)->postJson(
+        $response = $this->actingAs($compte)->postJson(
             route('api.v1.sets.store'),
             ['workout_line_id' => $line->id, 'weight' => 80, 'reps' => 8],
             ['Idempotency-Key' => 'attempt-hidden'],

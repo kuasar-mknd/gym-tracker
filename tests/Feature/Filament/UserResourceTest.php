@@ -96,7 +96,7 @@ it('refuse création, édition et suppression à un admin sans les permissions c
 
     // La cible doit porter un id différent de celui de l'admin : UserPolicy
     // compare les deux identifiants malgré les guards distincts (test dédié plus bas).
-    $target = User::factory()->create(['id' => $admin->getKey() + 1]);
+    $target = User::factory()->create(['id' => $admin->id + 1]);
 
     expect(UserResource::canViewAny())->toBeTrue()
         ->and(UserResource::canCreate())->toBeFalse()
@@ -107,7 +107,7 @@ it('refuse création, édition et suppression à un admin sans les permissions c
 it("sert le formulaire d'édition prérempli à un admin porteur de Update:User", function (): void {
     $granted = FilamentAdminPanel::admin(FilamentAdminPanel::crudPermissions('User'));
     $target = User::factory()->create([
-        'id' => $granted->getKey() + 1,
+        'id' => $granted->id + 1,
         'email' => 'cible@example.com',
     ]);
 
@@ -123,7 +123,7 @@ it("cache le formulaire d'édition à un admin sans la permission Update:User", 
     // Id de la cible distinct de celui de l'admin, sinon UserPolicy laisse
     // passer par simple collision d'identifiants entre les deux tables.
     $target = User::factory()->create([
-        'id' => $denied->getKey() + 1,
+        'id' => $denied->id + 1,
         'email' => 'cible@example.com',
     ]);
 

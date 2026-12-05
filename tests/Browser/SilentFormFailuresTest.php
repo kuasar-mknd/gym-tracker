@@ -77,6 +77,8 @@ class SilentFormFailuresTest extends DuskTestCase
                 .'.map(o => o.value);'
             )[0];
 
+            $this->assertIsArray($values);
+            $this->assertContainsOnlyString($values);
             $this->assertNotContains('[object Object]', $values);
             $this->assertSame($values, array_unique($values), 'Option values must be distinct.');
         });

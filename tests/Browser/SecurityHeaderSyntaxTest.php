@@ -38,7 +38,7 @@ class SecurityHeaderSyntaxTest extends DuskTestCase
              * caught this.
              */
             $rejected = collect($browser->driver->manage()->getLog('browser'))
-                ->map(fn (array $log): string => (string) ($log['message'] ?? ''))
+                ->map(fn (mixed $log): string => is_array($log) && is_string($log['message'] ?? null) ? $log['message'] : '')
                 ->filter(fn (string $message): bool => str_contains($message, 'Error with')
                     && str_contains($message, 'header'))
                 ->values()

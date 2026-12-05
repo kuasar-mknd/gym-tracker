@@ -26,7 +26,7 @@ function firstPartyControllerTarget(string $action): ?array
 it('dispatches every route to a controller method that exists', function (): void {
     $broken = [];
 
-    foreach (Route::getRoutes() as $route) {
+    foreach (Route::getRoutes()->getRoutes() as $route) {
         $target = firstPartyControllerTarget($route->getActionName());
 
         if ($target === null) {

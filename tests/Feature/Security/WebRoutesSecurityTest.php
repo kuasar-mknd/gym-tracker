@@ -37,9 +37,6 @@ class WebRoutesSecurityTest extends TestCase
 
     public function test_authenticated_user_can_access_protected_routes(): void
     {
-        // Mock manifest to avoid Inertia errors if build is missing
-        $this->instance('vite.manifest', []);
-
         $user = \App\Models\User::factory()->create();
 
         $routes = [

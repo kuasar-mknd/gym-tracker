@@ -9,16 +9,13 @@ use App\Models\WorkoutLine;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function (): void {
-    $this->user = User::factory()->create();
-});
-
 it('can delete its own workout', function (): void {
-    $workout = Workout::factory()->create(['user_id' => $this->user->id]);
+    $user = User::factory()->create();
+    $workout = Workout::factory()->create(['user_id' => $user->id]);
     $line = WorkoutLine::factory()->create(['workout_id' => $workout->id]);
     Set::factory()->create(['workout_line_id' => $line->id]);
 
-    actingAs($this->user)
+    actingAs($user)
         ->delete(route('workouts.destroy', $workout))
         ->assertRedirect(route('workouts.index'));
 
@@ -27,10 +24,11 @@ it('can delete its own workout', function (): void {
 });
 
 it('cannot delete someone else\'s workout', function (): void {
+    $user = User::factory()->create();
     $otherUser = User::factory()->create();
     $workout = Workout::factory()->create(['user_id' => $otherUser->id]);
 
-    actingAs($this->user)
+    actingAs($user)
         ->delete(route('workouts.destroy', $workout))
         ->assertNotFound();
 
@@ -38,11 +36,12 @@ it('cannot delete someone else\'s workout', function (): void {
 });
 
 it('can update its workout date and name', function (): void {
-    $workout = Workout::factory()->create(['user_id' => $this->user->id]);
+    $user = User::factory()->create();
+    $workout = Workout::factory()->create(['user_id' => $user->id]);
     $newDate = '2025-01-01 10:00:00';
     $newName = 'New Workout Name';
 
-    actingAs($this->user)
+    actingAs($user)
         ->patch(route('workouts.update', $workout), [
             'started_at' => $newDate,
             'name' => $newName,
@@ -57,11 +56,12 @@ it('can update its workout date and name', function (): void {
 });
 
 it('cannot update someone else\'s workout', function (): void {
+    $user = User::factory()->create();
     $otherUser = User::factory()->create();
     $workout = Workout::factory()->create(['user_id' => $otherUser->id]);
     $oldName = $workout->name;
 
-    actingAs($this->user)
+    actingAs($user)
         ->patch(route('workouts.update', $workout), [
             'name' => 'Trying to steal and rename',
         ])
@@ -74,9 +74,10 @@ it('cannot update someone else\'s workout', function (): void {
 });
 
 it('validates workout started_at date format', function (): void {
-    $workout = Workout::factory()->create(['user_id' => $this->user->id]);
+    $user = User::factory()->create();
+    $workout = Workout::factory()->create(['user_id' => $user->id]);
 
-    actingAs($this->user)
+    actingAs($user)
         ->patch(route('workouts.update', $workout), [
             'started_at' => 'not-a-date',
         ])
@@ -84,10 +85,11 @@ it('validates workout started_at date format', function (): void {
 });
 
 it('can update workout notes', function (): void {
-    $workout = Workout::factory()->create(['user_id' => $this->user->id]);
+    $user = User::factory()->create();
+    $workout = Workout::factory()->create(['user_id' => $user->id]);
     $newNotes = 'These are some updated notes.';
 
-    actingAs($this->user)
+    actingAs($user)
         ->patch(route('workouts.update', $workout), [
             'notes' => $newNotes,
         ])

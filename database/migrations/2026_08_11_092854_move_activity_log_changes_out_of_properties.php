@@ -69,7 +69,11 @@ return new class() extends Migration
             ->orderBy('id')
             ->chunkById(500, function (\Illuminate\Support\Collection $rows): void {
                 foreach ($rows as $row) {
-                    $properties = json_decode((string) $row->properties, true);
+                    if (! is_string($row->properties)) {
+                        continue;
+                    }
+
+                    $properties = json_decode($row->properties, true);
 
                     if (! is_array($properties)) {
                         continue;
@@ -99,8 +103,12 @@ return new class() extends Migration
             ->orderBy('id')
             ->chunkById(500, function (\Illuminate\Support\Collection $rows): void {
                 foreach ($rows as $row) {
-                    $changes = json_decode((string) $row->attribute_changes, true);
-                    $properties = json_decode((string) ($row->properties ?? '{}'), true);
+                    if (! is_string($row->attribute_changes)) {
+                        continue;
+                    }
+
+                    $changes = json_decode($row->attribute_changes, true);
+                    $properties = json_decode(is_string($row->properties) ? $row->properties : '{}', true);
 
                     if (! is_array($changes)) {
                         continue;

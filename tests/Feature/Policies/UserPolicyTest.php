@@ -25,6 +25,9 @@ const REACHABLE_USER_ABILITIES = [
 /** Methods that take the acted-upon user as a second argument. */
 const USER_ABILITIES_ON_A_RECORD = ['view', 'update', 'delete'];
 
+/**
+ * @param  list<string>  $abilities
+ */
 function adminWithUserAbilities(array $abilities): Admin
 {
     $admin = Admin::factory()->create();
@@ -39,7 +42,7 @@ function adminWithUserAbilities(array $abilities): Admin
 
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-    return $admin->fresh();
+    return Admin::query()->whereKey($admin->getKey())->firstOrFail();
 }
 
 /**

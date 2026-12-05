@@ -90,9 +90,10 @@ class DeadControlsTest extends DuskTestCase
                 .'.map(el => el.getAttribute("data-notification-id"));'
             )[0];
 
+            $this->assertIsArray($renderedIds);
             $this->assertNotEmpty($renderedIds, 'Page 2 must render the remaining notifications.');
             $this->assertEmpty(
-                array_intersect($renderedIds, $firstPageIds),
+                collect($renderedIds)->intersect($firstPageIds)->all(),
                 'Page 2 must show different notifications than page 1.'
             );
         });

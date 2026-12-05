@@ -87,7 +87,7 @@ it('charge le rôle existant dans le formulaire et enregistre son renommage', fu
 });
 
 it('interdit la gestion des rôles à un admin sans les permissions Role', function (): void {
-    $role = Role::create(['name' => 'role_protege', 'guard_name' => 'admin']);
+    $role = Role::query()->create(['name' => 'role_protege', 'guard_name' => 'admin']);
 
     $this->actingAs(FilamentAdminPanel::admin(['ViewAny:User']), 'admin');
 

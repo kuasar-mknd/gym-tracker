@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Assert;
+
 /**
  * Inertia resolves page components against `inertia.pages.paths`, and v3
  * lowered its default from js/Pages to js/pages. macOS answers to both, Linux
@@ -14,17 +16,22 @@ declare(strict_types=1);
  * parent instead, so the comparison is byte-for-byte on any platform.
  */
 it('points at page directories that exist with the case they are written in', function (): void {
-    $paths = config('inertia.pages.paths');
+    $paths = config()->array('inertia.pages.paths');
 
-    expect($paths)->toBeArray()->not->toBeEmpty();
+    expect($paths)->not->toBeEmpty();
 
     foreach ($paths as $path) {
-        $parent = dirname((string) $path);
-        $name = basename((string) $path);
+        Assert::assertIsString($path);
+
+        $parent = dirname($path);
+        $name = basename($path);
 
         expect(is_dir($parent))->toBeTrue("The parent of a configured page path is missing: {$parent}");
 
-        $entries = array_values(array_diff(scandir($parent) ?: [], ['.', '..']));
+        $listing = scandir($parent);
+        Assert::assertIsArray($listing, "The parent of a configured page path cannot be read: {$parent}");
+
+        $entries = array_values(array_diff($listing, ['.', '..']));
 
         // in_array rather than expect()->toContain(): toContain is variadic, so
         // a message passed alongside the needle becomes a second needle.

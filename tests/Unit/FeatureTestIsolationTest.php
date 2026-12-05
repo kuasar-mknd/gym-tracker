@@ -21,7 +21,7 @@ it('gives every database-touching PHPUnit class in tests/Feature its own databas
         // which reaches Pest files only. Classic PHPUnit classes are skipped silently,
         // and a sequential run hides it: they inherit the schema another test migrated.
         // Under `artisan test -p` each process gets its own database and they break.
-        if (! preg_match('/^class \w+ extends TestCase$/m', $source)) {
+        if (preg_match('/^class \w+ extends TestCase$/m', $source) !== 1) {
             continue;
         }
 

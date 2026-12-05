@@ -60,11 +60,10 @@ it('creates a template correctly from a workout', function (): void {
     $template = $action->execute($user, $workout);
 
     // Assert Template is created correctly
-    expect($template)
-        ->toBeInstanceOf(WorkoutTemplate::class)
-        ->user_id->toBe($user->id)
-        ->name->toBe('My Awesome Workout (Modèle)')
-        ->description->toBe('Créé à partir de la séance du 15/10/2023');
+    expect($template)->toBeInstanceOf(WorkoutTemplate::class);
+    expect($template->user_id)->toBe($user->id);
+    expect($template->name)->toBe('My Awesome Workout (Modèle)');
+    expect($template->description)->toBe('Créé à partir de la séance du 15/10/2023');
 
     // Load relationships for assertions
     $template->load('workoutTemplateLines.workoutTemplateSets');
@@ -74,43 +73,33 @@ it('creates a template correctly from a workout', function (): void {
 
     // Line 1 assertions
     $templateLine1 = $template->workoutTemplateLines->where('order', 1)->firstOrFail();
-    expect($templateLine1)
-        ->not->toBeNull()
-        ->exercise_id->toBe($line1->exercise_id);
+    expect($templateLine1->exercise_id)->toBe($line1->exercise_id);
 
     expect($templateLine1->workoutTemplateSets)->toHaveCount(2);
 
     // Line 1, Set 1 assertions (Warmup)
-    $templateSet1_1 = $templateLine1->workoutTemplateSets->sortBy('id')->first();
-    expect($templateSet1_1)
-        ->not->toBeNull()
-        ->reps->toBe(10)
-        ->weight->toEqual(50.5)
-        ->is_warmup->toBeTrue();
+    $templateSet1_1 = $templateLine1->workoutTemplateSets->sortBy('id')->firstOrFail();
+    expect($templateSet1_1->reps)->toBe(10);
+    expect($templateSet1_1->weight)->toEqual(50.5);
+    expect($templateSet1_1->is_warmup)->toBeTrue();
 
     // Line 1, Set 2 assertions
-    $templateSet1_2 = $templateLine1->workoutTemplateSets->sortBy('id')->skip(1)->first();
-    expect($templateSet1_2)
-        ->not->toBeNull()
-        ->reps->toBe(8)
-        ->weight->toEqual(60.0)
-        ->is_warmup->toBeFalse();
+    $templateSet1_2 = $templateLine1->workoutTemplateSets->sortBy('id')->skip(1)->firstOrFail();
+    expect($templateSet1_2->reps)->toBe(8);
+    expect($templateSet1_2->weight)->toEqual(60.0);
+    expect($templateSet1_2->is_warmup)->toBeFalse();
 
     // Line 2 assertions
     $templateLine2 = $template->workoutTemplateLines->where('order', 2)->firstOrFail();
-    expect($templateLine2)
-        ->not->toBeNull()
-        ->exercise_id->toBe($line2->exercise_id);
+    expect($templateLine2->exercise_id)->toBe($line2->exercise_id);
 
     expect($templateLine2->workoutTemplateSets)->toHaveCount(1);
 
     // Line 2, Set 1 assertions
-    $templateSet2_1 = $templateLine2->workoutTemplateSets->first();
-    expect($templateSet2_1)
-        ->not->toBeNull()
-        ->reps->toBe(12)
-        ->weight->toEqual(30.0)
-        ->is_warmup->toBeFalse();
+    $templateSet2_1 = $templateLine2->workoutTemplateSets->firstOrFail();
+    expect($templateSet2_1->reps)->toBe(12);
+    expect($templateSet2_1->weight)->toEqual(30.0);
+    expect($templateSet2_1->is_warmup)->toBeFalse();
 });
 
 it('handles missing created_at when formatting description', function (): void {
@@ -133,11 +122,10 @@ it('handles missing created_at when formatting description', function (): void {
     $expectedDate = now()->format('d/m/Y');
 
     // Assert Template is created correctly with fallback date
-    expect($template)
-        ->toBeInstanceOf(WorkoutTemplate::class)
-        ->user_id->toBe($user->id)
-        ->name->toBe('Legacy Workout (Modèle)')
-        ->description->toBe('Créé à partir de la séance du '.$expectedDate);
+    expect($template)->toBeInstanceOf(WorkoutTemplate::class);
+    expect($template->user_id)->toBe($user->id);
+    expect($template->name)->toBe('Legacy Workout (Modèle)');
+    expect($template->description)->toBe('Créé à partir de la séance du '.$expectedDate);
 });
 
 /*

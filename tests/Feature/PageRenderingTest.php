@@ -30,22 +30,20 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function (): void {
-    $this->user = User::factory()->create();
-});
-
 /**
  * ================================
  * DASHBOARD PAGE
  * ================================
  */
 test('dashboard page renders with correct props', function (): void {
-    // Create some test data
-    Workout::factory()->count(5)->create(['user_id' => $this->user->id]);
-    BodyMeasurement::factory()->create(['user_id' => $this->user->id]);
-    Goal::factory()->create(['user_id' => $this->user->id]);
+    $user = User::factory()->create();
 
-    actingAs($this->user)
+    // Create some test data
+    Workout::factory()->count(5)->create(['user_id' => $user->id]);
+    BodyMeasurement::factory()->create(['user_id' => $user->id]);
+    Goal::factory()->create(['user_id' => $user->id]);
+
+    actingAs($user)
         ->get('/dashboard')
         ->assertStatus(200)
         ->assertInertia(
@@ -63,10 +61,12 @@ test('dashboard page renders with correct props', function (): void {
  * ================================
  */
 test('workouts index page renders with paginated data structure', function (): void {
-    // Create 25 workouts to trigger pagination
-    Workout::factory()->count(25)->create(['user_id' => $this->user->id]);
+    $user = User::factory()->create();
 
-    actingAs($this->user)
+    // Create 25 workouts to trigger pagination
+    Workout::factory()->count(25)->create(['user_id' => $user->id]);
+
+    actingAs($user)
         ->get('/workouts')
         ->assertStatus(200)
         ->assertInertia(
@@ -79,7 +79,9 @@ test('workouts index page renders with paginated data structure', function (): v
 });
 
 test('workouts index page renders correctly when empty', function (): void {
-    actingAs($this->user)
+    $user = User::factory()->create();
+
+    actingAs($user)
         ->get('/workouts')
         ->assertStatus(200)
         ->assertInertia(
@@ -95,13 +97,15 @@ test('workouts index page renders correctly when empty', function (): void {
  * ================================
  */
 test('workout show page renders with correct props', function (): void {
-    $workout = Workout::factory()->create(['user_id' => $this->user->id]);
+    $user = User::factory()->create();
+
+    $workout = Workout::factory()->create(['user_id' => $user->id]);
     Exercise::factory()->count(3)->create();
 
     $line = WorkoutLine::factory()->create(['workout_id' => $workout->id]);
     Set::factory()->count(3)->create(['workout_line_id' => $line->id]);
 
-    actingAs($this->user)
+    actingAs($user)
         ->get("/workouts/{$workout->id}")
         ->assertStatus(200)
         ->assertInertia(
@@ -119,9 +123,11 @@ test('workout show page renders with correct props', function (): void {
  * ================================
  */
 test('stats page renders without cache errors', function (): void {
+    $user = User::factory()->create();
+
     // This test specifically catches BadMethodCallException for cache tagging
     $workout = Workout::factory()->create([
-        'user_id' => $this->user->id,
+        'user_id' => $user->id,
         'started_at' => now()->subDays(5),
     ]);
     $line = WorkoutLine::factory()->create(['workout_id' => $workout->id]);
@@ -131,7 +137,7 @@ test('stats page renders without cache errors', function (): void {
         'reps' => 10,
     ]);
 
-    actingAs($this->user)
+    actingAs($user)
         ->get('/stats')
         ->assertStatus(200)
         ->assertInertia(
@@ -152,9 +158,11 @@ test('stats page renders without cache errors', function (): void {
  * ================================
  */
 test('goals index page renders with correct props', function (): void {
-    Goal::factory()->count(3)->create(['user_id' => $this->user->id]);
+    $user = User::factory()->create();
 
-    actingAs($this->user)
+    Goal::factory()->count(3)->create(['user_id' => $user->id]);
+
+    actingAs($user)
         ->get('/goals')
         ->assertStatus(200)
         ->assertInertia(
@@ -170,9 +178,11 @@ test('goals index page renders with correct props', function (): void {
  * ================================
  */
 test('exercises index page renders with correct props', function (): void {
+    $user = User::factory()->create();
+
     Exercise::factory()->count(5)->create();
 
-    actingAs($this->user)
+    actingAs($user)
         ->get('/exercises')
         ->assertStatus(200)
         ->assertInertia(
@@ -188,7 +198,9 @@ test('exercises index page renders with correct props', function (): void {
  * ================================
  */
 test('templates index page renders with correct props', function (): void {
-    actingAs($this->user)
+    $user = User::factory()->create();
+
+    actingAs($user)
         ->get('/templates')
         ->assertStatus(200)
         ->assertInertia(
@@ -204,9 +216,11 @@ test('templates index page renders with correct props', function (): void {
  * ================================
  */
 test('body measurements index page renders with correct props', function (): void {
-    BodyMeasurement::factory()->count(5)->create(['user_id' => $this->user->id]);
+    $user = User::factory()->create();
 
-    actingAs($this->user)
+    BodyMeasurement::factory()->count(5)->create(['user_id' => $user->id]);
+
+    actingAs($user)
         ->get('/body-measurements')
         ->assertStatus(200)
         ->assertInertia(
@@ -226,9 +240,11 @@ test('body measurements index page renders with correct props', function (): voi
  * ================================
  */
 test('daily journals index page renders with correct props', function (): void {
-    DailyJournal::factory()->count(3)->create(['user_id' => $this->user->id]);
+    $user = User::factory()->create();
 
-    actingAs($this->user)
+    DailyJournal::factory()->count(3)->create(['user_id' => $user->id]);
+
+    actingAs($user)
         ->get('/daily-journals')
         ->assertStatus(200)
         ->assertInertia(
@@ -244,7 +260,9 @@ test('daily journals index page renders with correct props', function (): void {
  * ================================
  */
 test('notifications index page renders correctly', function (): void {
-    actingAs($this->user)
+    $user = User::factory()->create();
+
+    actingAs($user)
         ->get('/notifications')
         ->assertStatus(200)
         ->assertInertia(
@@ -260,9 +278,11 @@ test('notifications index page renders correctly', function (): void {
  * ================================
  */
 test('achievements index page renders with correct props', function (): void {
+    $user = User::factory()->create();
+
     Achievement::factory()->count(5)->create();
 
-    actingAs($this->user)
+    actingAs($user)
         ->get('/achievements')
         ->assertStatus(200)
         ->assertInertia(
@@ -278,7 +298,9 @@ test('achievements index page renders with correct props', function (): void {
  * ================================
  */
 test('profile edit page renders with correct props', function (): void {
-    actingAs($this->user)
+    $user = User::factory()->create();
+
+    actingAs($user)
         ->get('/profile')
         ->assertStatus(200)
         ->assertInertia(
@@ -294,7 +316,9 @@ test('profile edit page renders with correct props', function (): void {
  * ================================
  */
 test('tools index page renders correctly', function (): void {
-    actingAs($this->user)
+    $user = User::factory()->create();
+
+    actingAs($user)
         ->get('/tools')
         ->assertStatus(200)
         ->assertInertia(
@@ -304,7 +328,9 @@ test('tools index page renders correctly', function (): void {
 });
 
 test('one rep max calculator page renders correctly', function (): void {
-    actingAs($this->user)
+    $user = User::factory()->create();
+
+    actingAs($user)
         ->get('/tools/1rm')
         ->assertStatus(200)
         ->assertInertia(
@@ -319,9 +345,11 @@ test('one rep max calculator page renders correctly', function (): void {
  * ================================
  */
 test('plates index page renders with correct props', function (): void {
-    Plate::factory()->count(3)->create(['user_id' => $this->user->id]);
+    $user = User::factory()->create();
 
-    actingAs($this->user)
+    Plate::factory()->count(3)->create(['user_id' => $user->id]);
+
+    actingAs($user)
         ->get('/plates')
         ->assertStatus(200)
         ->assertInertia(

@@ -33,8 +33,10 @@ class GlobalCspTest extends TestCase
         $csp = $response->headers->get('Content-Security-Policy');
 
         // Extract nonce from CSP header
-        preg_match("/'nonce-([^']+)'/", (string) $csp, $matches);
-        $this->assertNotEmpty($matches[1], 'Nonce not found in CSP header');
+        if (preg_match("/'nonce-([^']+)'/", (string) $csp, $matches) !== 1) {
+            $this->fail('Nonce not found in CSP header');
+        }
+
         $nonce = $matches[1];
 
         // Le même nonce doit se retrouver dans la page : balise meta et scripts en ligne.

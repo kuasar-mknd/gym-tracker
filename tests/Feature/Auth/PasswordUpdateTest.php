@@ -30,7 +30,9 @@ class PasswordUpdateTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
 
-        $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
+        $hash = $user->refresh()->password;
+        $this->assertIsString($hash);
+        $this->assertTrue(Hash::check('new-password', $hash));
     }
 
     public function test_correct_password_must_be_provided_to_update_password(): void

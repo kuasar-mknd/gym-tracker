@@ -14,6 +14,9 @@ use Livewire\Livewire;
 use Tests\Support\FilamentAdminPanel;
 use Tests\Support\HorlogeQuiPasseMinuit;
 
+use function PHPUnit\Framework\assertInstanceOf;
+use function PHPUnit\Framework\assertIsString;
+
 beforeEach(function (): void {
     $this->actingAs(FilamentAdminPanel::admin(['ViewAny:User', 'ViewAny:Workout', 'ViewAny:Exercise']), 'admin');
 });
@@ -27,13 +30,17 @@ beforeEach(function (): void {
 function filamentStatsOverviewValues(): array
 {
     $widget = Livewire::test(StatsOverview::class)->instance();
+    assertInstanceOf(StatsOverview::class, $widget);
 
     /** @var array<int, \Filament\Widgets\StatsOverviewWidget\Stat> $stats */
-    $stats = (fn () => $this->getStats())->call($widget);
+    $stats = (fn (): array => $this->getStats())->call($widget);
 
     $values = [];
     foreach ($stats as $stat) {
-        $values[(string) $stat->getLabel()] = $stat->getValue();
+        $label = $stat->getLabel();
+        assertIsString($label);
+
+        $values[$label] = $stat->getValue();
     }
 
     return $values;
@@ -157,10 +164,11 @@ it('ventile les inscriptions par mois sur les douze mois de l’année en cours'
     User::factory()->count(4)->create(['created_at' => Carbon::parse('2025-03-05 09:00:00')]);
 
     $widget = Livewire::test(UserActivityChart::class)->instance();
-    $data = (fn () => $this->getData())->call($widget);
+    assertInstanceOf(UserActivityChart::class, $widget);
+    $data = (fn (): array => $this->getData())->call($widget);
 
-    expect($data['datasets'][0]['data'])->toBe([2, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1])
-        ->and($data['datasets'][0]['label'])->toBe('Nouveaux comptes')
+    expect(data_get($data, 'datasets.0.data'))->toBe([2, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+        ->and(data_get($data, 'datasets.0.label'))->toBe('Nouveaux comptes')
         ->and($data['labels'])->toBe(['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']);
 });
 
@@ -208,9 +216,10 @@ it('ventile les inscriptions d’une seule année quand l’année change pendan
 
 it('renvoie douze barres à zéro quand aucun utilisateur n’est inscrit', function (): void {
     $widget = Livewire::test(UserActivityChart::class)->instance();
-    $data = (fn () => $this->getData())->call($widget);
+    assertInstanceOf(UserActivityChart::class, $widget);
+    $data = (fn (): array => $this->getData())->call($widget);
 
-    expect($data['datasets'][0]['data'])->toBe(array_fill(0, 12, 0));
+    expect(data_get($data, 'datasets.0.data'))->toBe(array_fill(0, 12, 0));
 });
 
 it('affiche les inscrits du plus récent au plus ancien', function (): void {

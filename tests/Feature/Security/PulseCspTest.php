@@ -27,6 +27,7 @@ class PulseCspTest extends TestCase
     public function test_pulse_dashboard_has_secure_csp_headers_and_nonces_in_content(): void
     {
         $roleName = config('filament-shield.super_admin.name', 'super_admin');
+        $this->assertIsString($roleName);
         Role::create(['name' => $roleName, 'guard_name' => 'admin']);
         $admin = Admin::factory()->create();
         $admin->assignRole($roleName);
@@ -39,8 +40,10 @@ class PulseCspTest extends TestCase
         $csp = $response->headers->get('Content-Security-Policy');
 
         // Extract nonce from CSP header
-        preg_match("/'nonce-([^']+)'/", (string) $csp, $matches);
-        $this->assertNotEmpty($matches[1], 'Nonce not found in CSP header');
+        if (preg_match("/'nonce-([^']+)'/", (string) $csp, $matches) !== 1) {
+            $this->fail('Nonce not found in CSP header');
+        }
+
         $nonce = $matches[1];
 
         // Les balises <script> et <style> se signent du nonce : 'unsafe-inline'

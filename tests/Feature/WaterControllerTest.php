@@ -18,17 +18,18 @@ it('can display the water tracker page', function (): void {
 });
 
 it('can store a new water log entry', function (): void {
+    $user = User::factory()->create();
     $amount = 500;
     $consumedAt = now()->toDateTimeString();
 
-    $response = $this->actingAs($this->user)->post(route('tools.water.store'), [
+    $response = $this->actingAs($user)->post(route('tools.water.store'), [
         'amount' => $amount,
         'consumed_at' => $consumedAt,
     ]);
 
     $response->assertRedirect();
     $this->assertDatabaseHas('water_logs', [
-        'user_id' => $this->user->id,
+        'user_id' => $user->id,
         'amount' => $amount,
         'consumed_at' => $consumedAt,
     ]);
@@ -52,11 +53,12 @@ it('validates amount and consumed_at when storing a water log', function (): voi
 });
 
 it('can delete a water log entry', function (): void {
+    $user = User::factory()->create();
     $waterLog = WaterLog::factory()->create([
-        'user_id' => $this->user->id,
+        'user_id' => $user->id,
     ]);
 
-    $response = $this->actingAs($this->user)->delete(route('tools.water.destroy', $waterLog));
+    $response = $this->actingAs($user)->delete(route('tools.water.destroy', $waterLog));
 
     $response->assertRedirect();
     $this->assertDatabaseMissing('water_logs', [

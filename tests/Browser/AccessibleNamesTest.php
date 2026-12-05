@@ -92,12 +92,18 @@ class AccessibleNamesTest extends DuskTestCase
                 .'};'
             )[0];
 
-            $this->assertNotEmpty($pickers['colors']);
-            $this->assertNotEmpty($pickers['icons']);
+            $this->assertIsArray($pickers);
+            $colors = $pickers['colors'];
+            $icons = $pickers['icons'];
+            $this->assertIsArray($colors);
+            $this->assertIsArray($icons);
+            $this->assertNotEmpty($colors);
+            $this->assertNotEmpty($icons);
             $this->assertTrue($pickers['colorGroup'], 'The swatches must belong to a group that says what they set.');
 
-            foreach (['colors', 'icons'] as $picker) {
-                foreach ($pickers[$picker] as $index => $option) {
+            foreach (['colors' => $colors, 'icons' => $icons] as $picker => $options) {
+                foreach ($options as $index => $option) {
+                    $this->assertIsArray($option);
                     $this->assertNotSame('', $option['label'], "Option {$index} of the {$picker} picker has no name.");
                     $this->assertContains(
                         $option['pressed'],
@@ -107,7 +113,8 @@ class AccessibleNamesTest extends DuskTestCase
                 }
             }
 
-            $labels = array_column($pickers['colors'], 'label');
+            $labels = array_column($colors, 'label');
+            $this->assertContainsOnlyString($labels);
 
             $this->assertSame($labels, array_unique($labels), 'Two swatches sharing a name are indistinguishable.');
         });
@@ -221,7 +228,9 @@ class AccessibleNamesTest extends DuskTestCase
                 })();
             MEASURE)[0];
 
-            $ratios = json_decode((string) $ratios, true);
+            $this->assertIsString($ratios);
+            $ratios = json_decode($ratios, true);
+            $this->assertIsArray($ratios);
 
             $this->assertNotNull($ratios['settings'], 'the settings button was not on the page');
 

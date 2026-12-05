@@ -11,6 +11,7 @@ use Facebook\WebDriver\Remote\DesiredCapabilities;
 use Facebook\WebDriver\Remote\RemoteWebDriver;
 use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\DB;
 use Laravel\Dusk\Browser;
 use Laravel\Dusk\TestCase as BaseTestCase;
@@ -332,7 +333,7 @@ abstract class DuskTestCase extends BaseTestCase
              */
             $logs = $this->driver->manage()->getLog('browser');
             $failures = collect($logs)->filter(
-                fn ($log): bool => ($log['level'] ?? '') === 'SEVERE'
+                fn (mixed $log): bool => is_array($log) && ($log['level'] ?? '') === 'SEVERE'
             )->reject(
                 /**
                  * Chrome logs this at SEVERE, but it is the browser commenting
@@ -462,7 +463,7 @@ abstract class DuskTestCase extends BaseTestCase
      */
     protected function urlDuPilote(): string
     {
-        $url = $_ENV['DUSK_DRIVER_URL'] ?? env('DUSK_DRIVER_URL');
+        $url = $_ENV['DUSK_DRIVER_URL'] ?? Env::get('DUSK_DRIVER_URL');
 
         return is_string($url) && $url !== '' ? $url : 'http://127.0.0.1:9515';
     }

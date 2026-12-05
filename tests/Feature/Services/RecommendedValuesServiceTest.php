@@ -180,7 +180,7 @@ test('batch processing applies and caches correctly for multiple exercises', fun
     Cache::put($cacheKey2, $cachedValues2, 300);
 
     $lines = new \Illuminate\Database\Eloquent\Collection([$line1, $line2]);
-    $values = $this->service->batchRecommendedValues($lines, $user->id);
+    $values = app(RecommendedValuesService::class)->batchRecommendedValues($lines, $user->id);
 
     // Assert returns
     expect($values[$exercise1->id])->toBe([

@@ -7,8 +7,11 @@ declare(strict_types=1);
  * "optimise" back into a zoom lock. WCAG 2.1 SC 1.4.4 requires text to scale to
  * 200%, so pinch-zoom has to stay available to low-vision users.
  */
+use function Pest\Laravel\get;
+use function PHPUnit\Framework\assertIsString;
+
 it('does not prevent users from zooming', function (): void {
-    $response = $this->get(route('login'));
+    $response = get(route('login'));
 
     $response->assertSuccessful();
 
@@ -20,7 +23,7 @@ it('does not prevent users from zooming', function (): void {
 });
 
 it('still opts into the iOS safe-area insets', function (): void {
-    $response = $this->get(route('login'));
+    $response = get(route('login'));
 
     // viewport-fit=cover is what makes env(safe-area-inset-*) resolve to real
     // values; without it the layout padding silently collapses to 0 on notched
@@ -28,8 +31,10 @@ it('still opts into the iOS safe-area insets', function (): void {
     expect(viewportContentFrom($response->getContent()))->toContain('viewport-fit=cover');
 });
 
-function viewportContentFrom(string $html): string
+function viewportContentFrom(string|false $html): string
 {
+    assertIsString($html);
+
     expect($html)->toMatch('/<meta\s+name="viewport"/');
 
     preg_match('/<meta\s+name="viewport"\s+content="([^"]*)"/s', $html, $matches);

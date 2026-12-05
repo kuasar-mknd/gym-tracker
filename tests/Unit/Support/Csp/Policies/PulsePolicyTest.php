@@ -35,6 +35,8 @@ describe('configure', function (): void {
             $mock->shouldReceive('addNonce')->andReturnSelf();
         });
 
+        assert($policyMock instanceof Policy);
+
         $pulsePolicy = new PulsePolicy();
         $pulsePolicy->configure($policyMock);
 
