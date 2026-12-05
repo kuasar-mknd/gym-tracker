@@ -681,3 +681,198 @@ describe('une séance oubliée', () => {
         expect(file.patch.mock.calls[0][1]).toEqual(CHARGE)
     })
 })
+
+describe('les cas limites des réglages de la séance', () => {
+    const REPRISE = finAcceptee({ peut_reprendre: true, reprise_jusqu_a: '2026-10-19T18:57:00.000Z' })
+
+    const unePageAvecLeBilan = async () => {
+        file.patch.mockResolvedValue(REPRISE)
+        const reglages = monter()
+        await reglages.confirmFinishWorkout()
+
+        return reglages
+    }
+
+    const surLaPage = (seance) => {
+        const sortie = {}
+        sortie.wrapper = mount({
+            setup() {
+                sortie.reglages = monter({ seance })
+
+                return () => h('div')
+            },
+        })
+
+        return sortie
+    }
+
+    it('ne fait rien au nom d’une séance démarrée sans réseau que le serveur n’a pas adoptée', () => {
+        const reglages = monter({ seance: { id: 'temp-3' } })
+
+        reglages.saveAsTemplate()
+        reglages.updateSettings()
+
+        expect(inertia.post).not.toHaveBeenCalled()
+        expect(inertia.formulaire.patch).not.toHaveBeenCalled()
+    })
+
+    it('laisse partir la fin quand « Annuler » arrive alors qu’elle est déjà envoyée', async () => {
+        let repondre
+        file.patch.mockReturnValue(new Promise((resolve) => (repondre = resolve)))
+        const reglages = monter()
+        const fin = reglages.confirmFinishWorkout()
+        await flushPromises()
+
+        reglages.annulerLaCloture()
+
+        expect(reglages.showFinishModal.value).toBe(false)
+        expect(reglages.clotureEnCours.value).toBe(true)
+
+        repondre(finAcceptee())
+        await fin
+
+        expect(reglages.bilanDeFin.value).not.toBeNull()
+    })
+
+    it('abandonne la fin quand « Annuler » arrive pendant le vidage des écritures', async () => {
+        const reglages = monter()
+        let vider
+        reglages.viderLesEcritures.mockReturnValue(new Promise((resolve) => (vider = resolve)))
+        const fin = reglages.confirmFinishWorkout()
+        await flushPromises()
+
+        reglages.annulerLaCloture()
+        vider()
+        await fin
+
+        expect(file.patch).not.toHaveBeenCalled()
+        expect(reglages.clotureEnCours.value).toBe(false)
+    })
+
+    it('abandonne la fin quand « Annuler » arrive pendant l’attente de l’identifiant réel', async () => {
+        let donner
+        const pendingIds = { reference: () => new Promise((resolve) => (donner = resolve)) }
+        const reglages = monter({ pendingIds })
+        const fin = reglages.confirmFinishWorkout()
+        await flushPromises()
+
+        reglages.annulerLaCloture()
+        donner(5)
+        await fin
+
+        expect(file.patch).not.toHaveBeenCalled()
+    })
+
+    it('ne ferme rien quand la séance n’a pas d’identifiant réel', async () => {
+        const reglages = monter({ pendingIds: { reference: async () => null } })
+
+        await reglages.confirmFinishWorkout()
+
+        expect(file.patch).not.toHaveBeenCalled()
+        expect(file.mettreEnFile).not.toHaveBeenCalled()
+    })
+
+    it('ne lit pas les records d’une séance que la réponse ne nomme pas et dont l’identifiant est provisoire', async () => {
+        const pendingIds = { reference: async () => 7 }
+        file.patch.mockResolvedValue({ data: { data: {}, meta: {} } })
+        const reglages = monter({ seance: { id: 'temp-3' }, pendingIds })
+
+        await reglages.confirmFinishWorkout()
+        await flushPromises()
+
+        expect(http).not.toHaveBeenCalled()
+        expect(reglages.bilanDeFin.value).toMatchObject({ enAttente: false, records: [] })
+    })
+
+    it('dit le refus quand la session a expiré et que la file ne garde pas la fin', async () => {
+        file.patch.mockRejectedValue({ response: { status: 401 } })
+        file.mettreEnFile.mockReturnValue(null)
+        const reglages = monter()
+
+        await reglages.confirmFinishWorkout()
+
+        expect(reglages.showFinishModal.value).toBe(false)
+        expect(inertia.visit).toHaveBeenCalled()
+    })
+
+    it('ne ferme pas un bilan qui n’existe pas, ni pendant une réouverture', async () => {
+        const reglages = monter()
+
+        reglages.fermerLeBilan()
+
+        expect(inertia.visit).not.toHaveBeenCalled()
+
+        const avecBilan = await unePageAvecLeBilan()
+        avecBilan.reprendreLaSeance()
+        avecBilan.fermerLeBilan()
+
+        expect(inertia.visit).not.toHaveBeenCalled()
+    })
+
+    it.each([
+        ['sans erreurs', undefined],
+        ['avec des erreurs vides', {}],
+    ])('un refus d’Inertia %s ne dit pas que le délai est passé', async (_nom, erreurs) => {
+        const reglages = await unePageAvecLeBilan()
+
+        reglages.reprendreLaSeance()
+        inertia.post.mock.calls[0][2].onError(erreurs)
+
+        expect(reglages.bilanDeFin.value.reprisePerimee).not.toBe(true)
+    })
+
+    it('se confirme au rejeu même sans heure dans la réponse', async () => {
+        const { wrapper, reglages } = surLaPage({ ended_at: '2026-10-19T18:42:00.000Z', _finEnAttente: 'qF' })
+
+        window.dispatchEvent(
+            new CustomEvent('sync:replayed', {
+                detail: { queueId: 'qF', url: '/api/v1/workouts/finish', data: { id: 5 } },
+            }),
+        )
+        await flushPromises()
+
+        expect(reglages.localWorkout.value.ended_at).toBe('2026-10-19T18:42:00.000Z')
+        expect(reglages.localWorkout.value._finEnAttente).toBeUndefined()
+        wrapper.unmount()
+    })
+
+    it('ignore un retrait de file sans liste', async () => {
+        const { wrapper, reglages } = surLaPage({ _finEnAttente: 'qF' })
+
+        window.dispatchEvent(new CustomEvent('sync:retired', { detail: {} }))
+        window.dispatchEvent(new CustomEvent('sync:retired'))
+        await flushPromises()
+
+        expect(reglages.localWorkout.value._finEnAttente).toBe('qF')
+        wrapper.unmount()
+    })
+})
+
+describe('la fin interrompue ou refusée par la session', () => {
+    it('abandonne la fin quand « Annuler » arrive pendant l’attente de la file', async () => {
+        let finir
+        file.attendreLesEcritures.mockReturnValue(new Promise((resolve) => (finir = resolve)))
+        const reglages = monter()
+        const fin = reglages.confirmFinishWorkout()
+        await flushPromises()
+
+        reglages.annulerLaCloture()
+        finir()
+        await fin
+
+        expect(file.patch).not.toHaveBeenCalled()
+        expect(file.mettreEnFile).not.toHaveBeenCalled()
+    })
+
+    it('garde la fin en file quand la session a expiré, et redemande la page au serveur', async () => {
+        file.patch.mockRejectedValue({ response: { status: 401 } })
+        file.mettreEnFile.mockReturnValue('qF')
+        inertia.page.url = '/workouts/5'
+        const reglages = monter()
+
+        await reglages.confirmFinishWorkout()
+
+        expect(reglages.localWorkout.value._finEnAttente).toBe('qF')
+        expect(inertia.visit).toHaveBeenCalledWith('/workouts/5')
+    })
+})

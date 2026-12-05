@@ -4,7 +4,7 @@ import { h, reactive } from 'vue'
 
 import { chargerSyncService, poserLaPage, retirerLesEcouteursDuService } from '../utils/fileHorsLigne'
 import { suivreLesPagesMontees } from '../pages/pagesMontees'
-import { MODELE_SANS_RESEAU } from '@/Utils/visitesHorsLigne'
+import { DEMARRAGE_SANS_RESEAU, MODELE_SANS_RESEAU } from '@/Utils/visitesHorsLigne'
 import { triggerHaptic } from '@/composables/useHaptics'
 
 const inertia = vi.hoisted(() => ({
@@ -440,5 +440,144 @@ describe('démarrer une séance vide sur une réponse 5xx (#2292)', () => {
         clearTimeout(sync.relance)
 
         expect(sync.entreesDuCompte()[0].headers['Idempotency-Key']).toEqual(expect.any(String))
+    })
+})
+
+describe('les cas limites du démarrage', () => {
+    const SANS_NOM = { lignes: [{ exercise: { id: 8 }, order: 0, cle: 'modele-ligne:0:8', series: [] }] }
+
+    const surLaPageDesModeles = (lancements) => {
+        inertia.page.component = 'Workouts/Templates/Index'
+        inertia.page.url = '/templates'
+        inertia.page.props.lancements = lancements
+    }
+
+    /** Ce que la page annonce sans réseau pendant `action`. */
+    const annoncesPendantLe = async (action) => {
+        const annonces = []
+        const noter = (evenement) => annonces.push(evenement.detail.message)
+
+        window.addEventListener('gym:sans-reseau', noter)
+        await action()
+        window.removeEventListener('gym:sans-reseau', noter)
+
+        return annonces
+    }
+
+    const serveurRepond = async () => {
+        const { noterQueLeServeurRepond } = await import('@/composables/useEtatDuReseau')
+        noterQueLeServeurRepond()
+    }
+
+    it('lance un modèle à identifiant en chaîne, nommé comme sa fiche et ses exercices sans nom ni type', async () => {
+        surLaPageDesModeles({ 'm-3': SANS_NOM })
+
+        await demarrer({ id: 'm-3', name: 'Push B' })
+
+        expect(sync.entreesDuCompte()[0].data).toEqual({ started_at: expect.any(String), name: 'Push B' })
+        expect(inertia.router.push.mock.calls[0][0].props.exercises).toEqual([{ id: 8, name: null, type: 'strength' }])
+    })
+
+    it('dit qu’il faut le réseau quand la file ne garde pas la séance d’un modèle', async () => {
+        surLaPageDesModeles({ 3: SANS_NOM })
+        vi.spyOn(sync, 'mettreEnFileLaSeanceDUnModele').mockReturnValue(null)
+
+        const annonces = await annoncesPendantLe(() => demarrer({ id: 3, name: 'Push' }))
+
+        expect(annonces).toEqual([DEMARRAGE_SANS_RESEAU])
+        expect(inertia.router.push).not.toHaveBeenCalled()
+    })
+
+    it('dit qu’il faut le réseau quand la file ne garde pas une séance vide', async () => {
+        vi.spyOn(sync, 'mettreEnFile').mockReturnValue(null)
+
+        const annonces = await annoncesPendantLe(() => demarrer())
+
+        expect(annonces).toEqual([DEMARRAGE_SANS_RESEAU])
+        expect(inertia.router.push).not.toHaveBeenCalled()
+    })
+
+    it('dit qu’il faut le réseau quand l’entrée mise en file ne se relit pas', async () => {
+        vi.spyOn(sync, 'mettreEnFile').mockReturnValue('perdue')
+
+        const annonces = await annoncesPendantLe(() => demarrer())
+
+        expect(annonces).toEqual([DEMARRAGE_SANS_RESEAU])
+    })
+
+    it('ouvre la séance dont la création attend déjà en file, au lieu d’en créer une autre', async () => {
+        const premiere = sync.mettreEnFile({ method: 'post', url: '/api/v1/workouts', data: {} })
+
+        await demarrer()
+
+        expect(file()).toEqual(['post /api/v1/workouts'])
+        expect(inertia.router.push.mock.calls[0][0].props.workout.id).toBe(`temp-q${premiere}`)
+    })
+
+    it('refuse, en créant le message de la page, une réponse du serveur sans séance', async () => {
+        await serveurRepond()
+        delete inertia.page.props.flash
+        serveur.reponses.push(() => ({ status: 201, data: { data: {} } }))
+
+        await demarrer()
+
+        expect(inertia.page.props.flash.error).toBe("La séance n'a pas pu démarrer. Réessaie.")
+        expect(inertia.router.visit).not.toHaveBeenCalled()
+    })
+
+    it('ouvre la séance reçue sans compte connu quand la page de la séance ne vient pas', async () => {
+        await serveurRepond()
+        inertia.page.props.auth.user = { active_workout: null }
+        serveur.reponses.push(() => ({ status: 201, data: { data: { id: 77, name: 'Séance' } } }))
+
+        await demarrer()
+        inertia.router.visit.mock.calls[0][1].onNetworkError({ code: 'ERR_NETWORK' })
+        await flushPromises()
+
+        const poussee = inertia.router.push.mock.calls[0][0]
+        expect(poussee.props.workout).toMatchObject({ id: 77, user_id: null })
+    })
+
+    it('met à la bibliothèque l’exercice du modèle que la page ne connaît pas, malgré une entrée vide dans sa liste', async () => {
+        surLaPageDesModeles({ 3: SANS_NOM })
+        inertia.page.props.exercises = [null]
+
+        await demarrer({ id: 3, name: 'Push' })
+
+        expect(inertia.router.push.mock.calls[0][0].props.exercises).toContainEqual({
+            id: 8,
+            name: null,
+            type: 'strength',
+        })
+    })
+
+    it('monte sans exercice la séance d’un modèle que la page ne détaille pas', async () => {
+        surLaPageDesModeles({ 3: { name: 'Push' } })
+
+        await demarrer({ id: 3, name: 'Push' })
+
+        expect(inertia.router.push.mock.calls[0][0].props.exercises).toEqual([])
+    })
+
+    it('dit qu’il faut le réseau quand l’écriture part en file sans dire laquelle', async () => {
+        await serveurRepond()
+        vi.spyOn(sync, 'post').mockRejectedValue({ isOffline: true })
+
+        const annonces = await annoncesPendantLe(() => demarrer())
+
+        expect(annonces).toEqual([DEMARRAGE_SANS_RESEAU])
+    })
+
+    it('dit que le démarrage est refusé quand le serveur refuse la demande', async () => {
+        await serveurRepond()
+        delete inertia.page.props.flash
+        serveur.reponses.push(() => {
+            throw { response: { status: 422, data: {} } }
+        })
+
+        await demarrer()
+
+        expect(inertia.page.props.flash.error).toBe("La séance n'a pas pu démarrer. Réessaie.")
+        expect(inertia.router.visit).not.toHaveBeenCalled()
     })
 })

@@ -142,10 +142,9 @@ const lireUneCopieDuMagasin = (adresse) => magasinDesCopies().lireUneCopie(adres
  * ligne (`bibliothequeHorsLigne`).
  *
  * @param {{
- *   routeur?: { push: (page: object) => void, replace: (page: object) => void },
+ *   routeur?: { push: (page: object) => void },
  *   entree?: object,
  *   seance?: object,
- *   remplacer?: boolean,
  *   page?: object,
  *   lireUneCopie?: (adresse: string) => Promise<object | null>,
  *   fenetre?: Window,
@@ -157,7 +156,6 @@ export const ouvrirLaSeanceEnAttente = async ({
     routeur = router,
     entree,
     seance,
-    remplacer = false,
     page = usePage(),
     lireUneCopie = lireUneCopieDuMagasin,
     fenetre = window,
@@ -180,11 +178,7 @@ export const ouvrirLaSeanceEnAttente = async ({
 
     fenetre.dispatchEvent(new CustomEvent(EVENEMENT_AVANT_UNE_COPIE, { detail: { page: aPousser } }))
 
-    if (remplacer) {
-        routeur.replace(aPousser)
-    } else {
-        routeur.push(aPousser)
-    }
+    routeur.push(aPousser)
 
     return aPousser
 }
@@ -233,15 +227,10 @@ const direLeRefus = (page, message) => {
  * @param {string} message
  */
 const direSurLaSeanceQuiSOuvre = (page, message) => {
-    const depart = page.url
     let echeance = null
     const arreter = watch(
         () => page.url,
-        (url) => {
-            if (url === depart) {
-                return
-            }
-
+        () => {
             arreter()
             clearTimeout(echeance)
 
@@ -276,7 +265,7 @@ const estUnModele = (valeur) =>
  * @returns {Array<{ id: number, name: string|null, type: string }>}
  */
 const exercicesDuLancement = (lancement) =>
-    (Array.isArray(lancement?.lignes) ? lancement.lignes : [])
+    (Array.isArray(lancement.lignes) ? lancement.lignes : [])
         .map((ligne) => ligne?.exercise)
         .filter((exercice) => exercice !== null && typeof exercice === 'object' && exercice.id !== undefined)
         .map((exercice) => ({ id: exercice.id, name: exercice.name ?? null, type: exercice.type ?? 'strength' }))
