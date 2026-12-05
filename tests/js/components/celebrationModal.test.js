@@ -120,6 +120,15 @@ describe('CelebrationModal', () => {
         wrapper.unmount()
     })
 
+    it('d’un badge supprimé dont la notification n’a pas de message, garde la phrase de félicitations', async () => {
+        const nu = { ...anAchievement(), name: null, icon: null, description: null, data: { type: 'achievement' } }
+        const wrapper = await mountModal({ is_testing: false, auth: { user: { latest_achievement: nu } } })
+
+        expect(wrapper.find('#achievement-description').text()).toBe('Félicitations pour cet exploit')
+
+        wrapper.unmount()
+    })
+
     it('does not announce a second nested dialog', async () => {
         const wrapper = await mountModal()
 

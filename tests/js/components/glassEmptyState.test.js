@@ -41,6 +41,15 @@ describe('GlassEmptyState', () => {
         expect(without.findAll('p')).toHaveLength(0)
     })
 
+    it('met l’emoji à la taille de la carte ou à celle de la ligne', () => {
+        const carte = mountState({ icon: '💪' })
+        const ligne = mountState({ icon: '💪', taille: 'ligne' })
+
+        expect(carte.get('span').classes()).toContain('text-5xl')
+        expect(ligne.get('span').classes()).toContain('text-3xl')
+        expect(ligne.get('span').classes()).not.toContain('text-5xl')
+    })
+
     it('renders an emoji as text, not through the icon font', () => {
         const wrapper = mountState({ icon: '💪' })
 

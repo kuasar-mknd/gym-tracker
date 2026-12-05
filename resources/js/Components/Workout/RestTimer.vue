@@ -197,6 +197,7 @@ const formatTime = (seconds) => {
  * secondes par seconde : elle reste, sans coût.
  */
 const startTimer = () => {
+    /* v8 ignore next -- aucun appelant ne démarre un minuteur déjà en marche (voir ci-dessus) */
     if (timer.value) return
     isActive.value = true
     endTime.value = echeanceAReprendre ?? Date.now() + timeLeft.value * 1000

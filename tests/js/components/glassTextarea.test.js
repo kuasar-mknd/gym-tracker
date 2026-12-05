@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import GlassTextarea from '@/Components/UI/GlassTextarea.vue'
 
 const monter = (props = {}) => mount(GlassTextarea, { props: { modelValue: '', label: 'Description', ...props } })
@@ -43,6 +43,20 @@ describe('GlassTextarea', () => {
         await wrapper.vm.$nextTick()
 
         expect(champ.style.height).toBe('120px')
+    })
+
+    it('ne règle plus la hauteur d’un champ démonté avant la fin du tick', async () => {
+        const wrapper = monter({ modelValue: 'a' })
+        const champ = wrapper.get('textarea').element
+        Object.defineProperty(champ, 'scrollHeight', { configurable: true, value: 120 })
+        champ.style.height = '40px'
+
+        wrapper.setProps({ modelValue: 'a\nb' })
+        await wrapper.vm.$nextTick()
+        wrapper.unmount()
+        await flushPromises()
+
+        expect(champ.style.height).toBe('40px')
     })
 })
 

@@ -39,6 +39,12 @@ describe('DurationWheel — what the trigger shows', () => {
         expect(trigger(mountWheel({ modelValue: 1530 })).text()).toBe('00:25:30')
     })
 
+    it('takes the spare width of its row, unless it shares the row', () => {
+        expect(trigger(mountWheel()).classes()).toContain('flex-1')
+        expect(trigger(mountWheel({ fill: false })).classes()).toContain('w-auto')
+        expect(trigger(mountWheel({ fill: false })).classes()).not.toContain('flex-1')
+    })
+
     it('shows the seconds an iPhone could not', () => {
         expect(trigger(mountWheel({ modelValue: 30 })).text()).toBe('00:00:30')
         expect(trigger(mountWheel({ modelValue: 45 })).text()).toBe('00:00:45')
@@ -120,6 +126,141 @@ describe('DurationWheel — picking a duration', () => {
         await wrapper.get('[dusk="duration-input-0-0-confirm"]').trigger('click')
 
         expect(wrapper.emitted('update:modelValue')).toEqual([[0]])
+    })
+})
+
+describe('DurationWheel — scrolling a wheel', () => {
+    const scrollTo = async (wrapper, key, rows) => {
+        const element = column(wrapper, key).element
+
+        element.scrollTop = rows * 44
+        element.dispatchEvent(new Event('scroll'))
+        await wrapper.vm.$nextTick()
+    }
+
+    it('reads the value under the band from the scroll position, with a detent per new value', async () => {
+        const wrapper = mountWheel({ modelValue: 0 })
+
+        await openSheet(wrapper)
+        await scrollTo(wrapper, 'minutes', 5)
+
+        expect(column(wrapper, 'minutes').attributes('aria-valuenow')).toBe('5')
+        expect(triggerHaptic).toHaveBeenCalledTimes(1)
+        expect(triggerHaptic).toHaveBeenCalledWith('selection')
+
+        await scrollTo(wrapper, 'minutes', 5)
+
+        expect(triggerHaptic).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps a scroll that overshoots inside the range of the wheel', async () => {
+        const wrapper = mountWheel({ modelValue: 0 })
+
+        await openSheet(wrapper)
+        await scrollTo(wrapper, 'hours', 40)
+        expect(column(wrapper, 'hours').attributes('aria-valuenow')).toBe('23')
+
+        await scrollTo(wrapper, 'hours', -3)
+        expect(column(wrapper, 'hours').attributes('aria-valuenow')).toBe('0')
+    })
+
+    it('confirms what the scroll picked', async () => {
+        const wrapper = mountWheel({ modelValue: 0 })
+
+        await openSheet(wrapper)
+        await scrollTo(wrapper, 'minutes', 2)
+        await scrollTo(wrapper, 'seconds', 7)
+        await wrapper.get('[dusk="duration-input-0-0-confirm"]').trigger('click')
+
+        expect(wrapper.emitted('update:modelValue')).toEqual([[127]])
+    })
+
+    it('ignores the scroll of a wheel that has already left the page', async () => {
+        const wrapper = mountWheel({ modelValue: 0 })
+
+        await openSheet(wrapper)
+        const element = column(wrapper, 'minutes').element
+        await wrapper
+            .findAll('button')
+            .find((button) => button.text() === 'Annuler')
+            .trigger('click')
+
+        element.scrollTop = 3 * 44
+        element.dispatchEvent(new Event('scroll'))
+
+        expect(triggerHaptic).not.toHaveBeenCalled()
+    })
+})
+
+describe('DurationWheel — leaving the sheet', () => {
+    it('drops the pick when the user cancels', async () => {
+        const wrapper = mountWheel({ modelValue: 30 })
+
+        await openSheet(wrapper)
+        await press(wrapper, 'minutes', 'PageDown')
+        await wrapper
+            .findAll('button')
+            .find((button) => button.text() === 'Annuler')
+            .trigger('click')
+
+        expect(wrapper.find('[dusk="duration-input-0-0-minutes"]').exists()).toBe(false)
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+
+    it('closes with the sheet when it asks to', async () => {
+        const wrapper = mount(DurationWheel, {
+            props: { modelValue: 30, label: 'Durée', dusk: 'duree' },
+            global: {
+                stubs: {
+                    Modal: {
+                        name: 'Modal',
+                        props: ['show'],
+                        emits: ['close'],
+                        template: '<div v-if="show"><slot /></div>',
+                    },
+                    GlassButton: { template: '<button><slot /></button>' },
+                },
+            },
+        })
+
+        await wrapper.get('[dusk="duree"]').trigger('click')
+        expect(wrapper.find('[role="spinbutton"]').exists()).toBe(true)
+
+        wrapper.findComponent({ name: 'Modal' }).vm.$emit('close')
+        await wrapper.vm.$nextTick()
+
+        expect(wrapper.find('[role="spinbutton"]').exists()).toBe(false)
+    })
+
+    it('does not fail when the sheet renders nothing to scroll', async () => {
+        const wrapper = mount(DurationWheel, {
+            props: { modelValue: 30, label: 'Durée', dusk: 'duree' },
+            global: { stubs: { Modal: { template: '<div />' }, GlassButton: true } },
+        })
+
+        await wrapper.get('[dusk="duree"]').trigger('click')
+        await wrapper.vm.$nextTick()
+
+        expect(wrapper.find('[role="spinbutton"]').exists()).toBe(false)
+    })
+})
+
+describe('DurationWheel — without a dusk name or a value', () => {
+    it('opens on zero and leaves the wheels without a dusk name', async () => {
+        const wrapper = mount(DurationWheel, {
+            props: { modelValue: null, label: 'Durée' },
+            global: { stubs: { Modal: sheetStub, GlassButton: { template: '<button><slot /></button>' } } },
+        })
+
+        await wrapper.get('button').trigger('click')
+        await wrapper.vm.$nextTick()
+
+        const wheels = wrapper.findAll('[role="spinbutton"]')
+
+        expect(wheels).toHaveLength(3)
+        expect(wheels.map((wheel) => wheel.attributes('aria-valuenow'))).toEqual(['0', '0', '0'])
+        expect(wheels.every((wheel) => wheel.attributes('dusk') === undefined)).toBe(true)
+        expect(wrapper.find('[dusk$="-confirm"]').exists()).toBe(false)
     })
 })
 

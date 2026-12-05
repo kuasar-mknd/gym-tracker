@@ -201,6 +201,15 @@ describe('ActiveWorkoutBanner — une séance démarrée sans réseau', () => {
         expect(wrapper.emitted('ouvrir')).toEqual([[expect.objectContaining({ enAttenteDe: '1' })]])
     })
 
+    it('ne mène nulle part quand sa clé n’a pas la forme d’une adresse connue', () => {
+        const wrapper = mount(ActiveWorkoutBanner, {
+            props: { workout: { name: 'Séance', ...enAttente, idempotency_key: 'clé/invalide ?' } },
+            global: { directives: { press: {} }, mocks: { route: globalThis.route } },
+        })
+
+        expect(wrapper.get('[dusk="active-workout-banner"]').attributes('href')).toBe('#')
+    })
+
     it('laisse une séance du serveur à son lien', () => {
         const wrapper = mountBanner({ id: 42, started_at: startedSecondsAgo(60) })
 

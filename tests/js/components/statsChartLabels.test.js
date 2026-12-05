@@ -154,4 +154,8 @@ describe('ExerciseCategoryChart tooltip', () => {
     it('reports an exact share exactly', () => {
         expect(labelFor('Dos', 1, 4)).toBe('Dos: 1 (25%)')
     })
+
+    it('lit une part sans nom ni valeur comme une part vide, sans écrire undefined', () => {
+        expect(labelFor(undefined, undefined, 3)).toBe(': 0 (0%)')
+    })
 })

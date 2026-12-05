@@ -96,7 +96,7 @@ const peutAjouterUneSerie = (exercise) =>
  */
 const erreursDe = (...cles) => cles.map((cle) => form.errors[cle]).filter(Boolean)
 
-const aDesErreurs = computed(() => Object.keys(form.errors ?? {}).length > 0)
+const aDesErreurs = computed(() => Object.keys(form.errors).length > 0)
 
 const addExercise = (exerciseId) => {
     const exercise = localExercises.value.find((e) => e.id === exerciseId)

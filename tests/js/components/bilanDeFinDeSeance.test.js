@@ -64,6 +64,16 @@ describe('le bilan de fin de séance', () => {
         expect(lire(wrapper, 'finish-workout-series')).toBe('3')
     })
 
+    it('compte une ligne sans série pour rien, et une séance sans ligne pour zéro', () => {
+        const sansSerie = monter({
+            seance: { ...SEANCE, workout_lines: [{ exercise_id: 3 }, ...SEANCE.workout_lines] },
+        })
+        const sansLigne = monter({ seance: { ...SEANCE, workout_lines: undefined } })
+
+        expect(lire(sansSerie, 'finish-workout-series')).toBe('3')
+        expect(lire(sansLigne, 'finish-workout-series')).toBe('0')
+    })
+
     it('écrit une durée d’une heure ou plus en heures et minutes', () => {
         const wrapper = monter({ seance: { ...SEANCE, started_at: '2026-11-19T16:56:00.000Z' } })
 
@@ -149,6 +159,39 @@ describe('le bilan de fin de séance', () => {
 
         expect(document.activeElement).toBe(wrapper.get('[dusk="bilan-de-fin-fermer"]').element)
         wrapper.unmount()
+    })
+
+    it('ne déplace pas le focus quand le délai de reprise redevient ouvert', async () => {
+        const wrapper = mount(BilanDeFinDeSeance, {
+            props: { bilan: { ...DU_SERVEUR, peutReprendre: false, reprisePerimee: true }, seance: SEANCE },
+            attachTo: document.body,
+            global: { stubs: { Modal: { props: ['show'], template: '<div v-if="show"><slot /></div>' } } },
+        })
+        const ailleurs = document.createElement('input')
+
+        document.body.append(ailleurs)
+        ailleurs.focus()
+        await wrapper.setProps({ bilan: DU_SERVEUR })
+        await wrapper.vm.$nextTick()
+
+        expect(document.activeElement).toBe(ailleurs)
+        ailleurs.remove()
+        wrapper.unmount()
+    })
+
+    it('rend à la page la fermeture que la modale demande', () => {
+        const wrapper = mount(BilanDeFinDeSeance, {
+            props: { bilan: DU_SERVEUR, seance: SEANCE },
+            global: {
+                stubs: {
+                    Modal: { name: 'Modal', props: ['show'], emits: ['close'], template: '<div><slot /></div>' },
+                },
+            },
+        })
+
+        wrapper.findComponent({ name: 'Modal' }).vm.$emit('close')
+
+        expect(wrapper.emitted('fermer')).toHaveLength(1)
     })
 
     it('occupe « Reprendre » le temps de l’aller-retour, et retient « Fermer »', () => {

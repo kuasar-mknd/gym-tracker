@@ -107,8 +107,6 @@ const spoken = computed(() => {
  * moves the very thing it is snapping to and the wheel settles off-centre.
  */
 const curve = (column) => {
-    if (!column) return
-
     const middle = column.scrollTop + column.clientHeight / 2
 
     for (const row of column.querySelectorAll('[data-row]')) {
@@ -172,8 +170,6 @@ const onKey = (event, column) => {
 }
 
 const show = async () => {
-    if (props.disabled) return
-
     draft.value = splitForWheels(props.modelValue ?? 0)
     open.value = true
 

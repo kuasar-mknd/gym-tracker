@@ -205,6 +205,16 @@ describe('reordering the exercises of a template', () => {
         expect(apres).toEqual([avant[1], avant[0], avant[2]])
     })
 
+    it('moves an exercise with the arrows on its card', async () => {
+        const wrapper = mountEdit(troisExercices)
+
+        await wrapper.get('button[aria-label="Descendre Développé Couché"]').trigger('click')
+        expect(noms(wrapper)).toEqual(['Squat', 'Développé Couché', 'Rowing'])
+
+        await wrapper.get('button[aria-label="Monter Rowing"]').trigger('click')
+        expect(noms(wrapper)).toEqual(['Squat', 'Rowing', 'Développé Couché'])
+    })
+
     it('disables the arrow that would leave the list', async () => {
         const wrapper = mountEdit(troisExercices)
         await interne(wrapper).$nextTick()
@@ -266,6 +276,27 @@ describe('les bornes d’un modèle dans son formulaire', () => {
         )
         expect(wrapper.find('[dusk="template-form-errors"]').attributes('role')).toBe('alert')
         expect(wrapper.findAll('input[placeholder="réps"]')[0].attributes('aria-invalid')).toBe('true')
+    })
+
+    it('dit le refus qui porte sur la liste des exercices, sous la liste', async () => {
+        const wrapper = mountEdit(deuxSeriesDeDeveloppe)
+
+        templateForm().errors.exercises = 'Un modèle compte au plus 50 exercices.'
+        await flushPromises()
+
+        expect(wrapper.text()).toContain('Un modèle compte au plus 50 exercices.')
+    })
+
+    it('ferme le choix d’exercice quand la modale le demande', async () => {
+        const wrapper = mountEdit(deuxSeriesDeDeveloppe)
+
+        await wrapper.get('[dusk="open-add-exercise"]').trigger('click')
+        expect(interne(wrapper).showAddExercise).toBe(true)
+
+        wrapper.findComponent(AjoutDExerciceModal).vm.$emit('close')
+        await flushPromises()
+
+        expect(interne(wrapper).showAddExercise).toBe(false)
     })
 
     it('n’offre plus d’ajouter une série ni un exercice au-delà des plafonds reçus', async () => {

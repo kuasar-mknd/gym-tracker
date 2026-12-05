@@ -31,6 +31,35 @@ const toggleButton = (wrapper) => wrapper.find('[dusk="toggle-rest-timer"]')
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
+describe('RestTimer sheet', () => {
+    const mountWithSheet = () =>
+        mount(RestTimer, {
+            props: { duration: 90, autoStart: false },
+            global: {
+                directives: { press: {} },
+                stubs: {
+                    GlassButton: { template: '<button><slot /></button>' },
+                    Modal: { name: 'Modal', props: ['show'], emits: ['close'], template: '<div><slot /></div>' },
+                },
+            },
+        })
+
+    it('opens from the bar and closes when the sheet asks to', async () => {
+        const wrapper = mountWithSheet()
+        const sheet = () => wrapper.findComponent({ name: 'Modal' })
+
+        expect(sheet().props('show')).toBe(false)
+
+        await button(wrapper, 'rest-timer').trigger('click')
+        expect(sheet().props('show')).toBe(true)
+
+        sheet().vm.$emit('close')
+        await wrapper.vm.$nextTick()
+
+        expect(sheet().props('show')).toBe(false)
+    })
+})
+
 /**
  * La barre se mesure sur la durée du repos, et le temps restant peut la
  * dépasser : une durée qui raccourcit pendant le décompte le laisse au-dessus

@@ -55,6 +55,21 @@ const bouton = (wrapper, libelle) =>
     wrapper.findAll('button').find((b) => b.text() === libelle || b.attributes('aria-label') === libelle)
 
 describe('FormulaireDHabitude', () => {
+    it('rend à la page la fermeture que la modale demande', () => {
+        const wrapper = mount(FormulaireDHabitude, {
+            props: { show: true },
+            global: {
+                stubs: {
+                    Modal: { name: 'Modal', props: ['show'], emits: ['close'], template: '<div><slot /></div>' },
+                },
+            },
+        })
+
+        wrapper.findComponent({ name: 'Modal' }).vm.$emit('close')
+
+        expect(wrapper.emitted('close')).toHaveLength(1)
+    })
+
     it('se remplit de l’habitude tendue à l’ouverture, une description absente devenant un champ vide', async () => {
         const wrapper = monter({ show: false, habitude })
 

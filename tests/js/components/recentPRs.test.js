@@ -50,6 +50,12 @@ describe('RecentPRs', () => {
         expect(lignes(wrapper)[0].text()).toContain(`${nombre(1200, 0)} kg`)
     })
 
+    it('nomme « Record » un type que la page ne connaît pas encore', () => {
+        const wrapper = monter([record({ type: 'max_reps' })])
+
+        expect(lignes(wrapper)[0].text()).toContain('12 nov. · Record')
+    })
+
     it('n’affiche que deux lignes, même si la page en reçoit plus', () => {
         const wrapper = monter([record({ id: 1 }), record({ id: 2 }), record({ id: 3 })])
 

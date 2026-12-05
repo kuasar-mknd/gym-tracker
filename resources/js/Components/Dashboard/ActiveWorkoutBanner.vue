@@ -42,6 +42,7 @@ const enAttente = computed(() => typeof props.workout.enAttenteDe === 'string')
 const lien = computed(() => (enAttente.value ? 'a' : Link))
 
 /** L'identifiant que le serveur a donné à la séance ; une séance en attente n'en a pas encore. */
+/* v8 ignore next -- lu seulement pour une séance du serveur : le null d'une séance en attente n'est jamais lu */
 const realWorkoutId = computed(() => (enAttente.value ? null : props.workout.id))
 
 const adresse = computed(() =>
@@ -150,7 +151,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-    if (intervalId) clearInterval(intervalId)
+    clearInterval(intervalId)
     clearTimeout(fermetureDuRepos)
 
     // Partie avant l'effacement : le bandeau de la page suivante ne redit pas « Repos terminé ».

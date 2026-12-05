@@ -83,6 +83,14 @@ describe('OneRepMaxPercentagesChart tooltip', () => {
         expect(labelFor(wrapper, { label: '100%', parsed: { y: 120 } })).toBe('120 kg')
     })
 
+    it('garde telles quelles des répétitions que la page n’écrit pas comme un nombre', () => {
+        const wrapper = mount(OneRepMaxPercentagesChart, {
+            props: { data: [{ percent: 100, value: 120, reps: '~2' }] },
+        })
+
+        expect(labelFor(wrapper, { label: '100%', parsed: { y: 120 } })).toBe('120 kg (~2)')
+    })
+
     it('still names the weight of a bar whose percentage is not in the table', () => {
         const wrapper = mount(OneRepMaxPercentagesChart, { props: { data: percentages } })
 

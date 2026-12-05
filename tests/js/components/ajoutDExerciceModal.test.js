@@ -94,6 +94,47 @@ describe('le tiroir « Ajouter un exercice »', () => {
         expect(noms(wrapper)).toEqual(['Développé couché', 'Pompes', 'Tractions', 'Squat', 'Planche'])
     })
 
+    it('range après les catégories de la charte celles qu’elle ne connaît pas, par ordre alphabétique, en couleur neutre', async () => {
+        const wrapper = monter({
+            exercises: [
+                { id: 1, name: 'Développé couché', category: 'Pectoraux' },
+                { id: 2, name: 'Posture', category: 'Yoga' },
+                { id: 3, name: 'Coup droit', category: 'Aïkido' },
+            ],
+        })
+
+        expect(wrapper.findAll('section[aria-label]').map((groupe) => groupe.attributes('aria-label'))).toEqual([
+            'Pectoraux',
+            'Aïkido',
+            'Yoga',
+        ])
+
+        await wrapper.get('[dusk="categorie-Yoga"]').trigger('click')
+
+        expect(wrapper.get('[dusk="categorie-Yoga"]').classes()).toContain('category-fill-other')
+    })
+
+    it('revient à toutes les catégories par la pastille « Tous »', async () => {
+        const wrapper = monter()
+
+        await wrapper.get('[dusk="categorie-Jambes"]').trigger('click')
+        expect(noms(wrapper)).toEqual(['Squat'])
+
+        await wrapper.get('[dusk="categorie-tous"]').trigger('click')
+
+        expect(noms(wrapper)).toEqual(['Développé couché', 'Squat'])
+    })
+
+    it('dit qu’aucun exercice ne correspond au filtre quand la bibliothèque a changé sous la catégorie choisie', async () => {
+        const wrapper = monter()
+
+        await wrapper.get('[dusk="categorie-Jambes"]').trigger('click')
+        await wrapper.setProps({ exercises: [{ id: 1, name: 'Développé couché', category: 'Pectoraux' }] })
+
+        expect(noms(wrapper)).toEqual([])
+        expect(wrapper.text()).toContain('Aucun résultat pour ce filtre')
+    })
+
     it('filtre par pastille de catégorie, et crée dans la catégorie retenue', async () => {
         const wrapper = monter()
 
@@ -444,6 +485,38 @@ describe('créer un exercice sur le champ', () => {
 
         expect(wrapper.emitted('close')).toHaveLength(1)
         expect(wrapper.vm.showCreateForm).toBe(false)
+        wrapper.unmount()
+    })
+
+    it('ne montre pas le refus tardif d’une création quittée', async () => {
+        let refuser
+        vi.spyOn(globalThis, 'fetch').mockReturnValue(
+            new Promise((resolu) => {
+                refuser = () => resolu({ ok: false, status: 500 })
+            }),
+        )
+        const wrapper = monter()
+
+        wrapper.vm.showCreateForm = true
+        await wrapper.vm.$nextTick()
+        wrapper.vm.createAndAddExercise()
+        await wrapper.get('button[aria-label="Retour à la liste"]').trigger('click')
+        refuser()
+        await flushPromises()
+
+        expect(wrapper.vm.createExerciseForm.errors).toEqual({})
+        expect(haptics.triggerHaptic).not.toHaveBeenCalled()
+        expect(wrapper.vm.createExerciseForm.processing).toBe(false)
+        wrapper.unmount()
+    })
+
+    it('laisse Échap fermer le dialogue depuis la liste', async () => {
+        const wrapper = monter()
+        const echap = new Event('cancel', { cancelable: true })
+
+        wrapper.findComponent({ name: 'Modal' }).vm.$emit('annuler', echap)
+
+        expect(echap.defaultPrevented).toBe(false)
         wrapper.unmount()
     })
 
