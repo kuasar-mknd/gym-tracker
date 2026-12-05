@@ -2,17 +2,25 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Auth\PasswordController;
 use App\Models\Set;
+use App\Models\User;
 use App\Services\Diagnostic\Expurgation\Motifs;
 use App\Services\Diagnostic\Expurgation\TexteIllisible;
 use App\Services\Diagnostic\Projections\LecturesBornees;
 use App\Services\PersonalRecordService;
+use App\Support\AppareilConnu;
 use App\Support\Csp\Nonce\SigneLesScriptsEnLigneDesPaquets;
 use App\Support\FamillesDeLaCharte;
 use App\Support\JournalDuDiagnostic;
 use App\Support\Journaux\JournalSansAdresse;
 use App\Support\LiensDesCourriels;
+use Illuminate\Auth\EloquentUserProvider;
+use Illuminate\Auth\RequestGuard;
+use Illuminate\Contracts\Auth\Guard;
+use Illuminate\Http\Request;
 use Illuminate\Log\Logger;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Vite;
 use Psr\Log\NullLogger;
@@ -44,6 +52,19 @@ it('ne touche pas a un journal qui n est pas un Monolog', function (): void {
 it('refuse de bâtir le lien d un courriel pour un destinataire qui n est pas un compte', function (): void {
     expect(fn (): string => LiensDesCourriels::lienDeReinitialisation(new stdClass(), 'jeton'))->toThrow(LogicException::class)
         ->and(fn (): string => LiensDesCourriels::lienDeVerification(new stdClass()))->toThrow(LogicException::class);
+});
+
+it('refuse de poser l appareil connu quand la garde des comptes ne tient pas sa connexion en session', function (): void {
+    Auth::extend('sans-session', fn (): Guard => new RequestGuard(fn (): null => null, Request::create('/x'), new EloquentUserProvider(app('hash'), User::class)));
+    config()->set('auth.guards.web.driver', 'sans-session');
+    Auth::forgetGuards();
+    $compte = User::factory()->create();
+    $garde = new ReflectionMethod(PasswordController::class, 'gardeDesComptes');
+
+    expect(function () use ($compte): void {
+        AppareilConnu::poser($compte);
+    })->toThrow(LogicException::class)
+        ->and(fn (): mixed => $garde->invoke(null))->toThrow(LogicException::class);
 });
 
 it('rend la requete telle quelle quand aucune colonne n est nommee', function (): void {

@@ -14,9 +14,15 @@ use Illuminate\Support\Facades\DB;
 it('cree un modele sans ligne quand la liste d exercices est vide', function (): void {
     $user = User::factory()->create();
 
+    $surLesLignes = 0;
+    DB::listen(function (QueryExecuted $requete) use (&$surLesLignes): void {
+        $surLesLignes += str_contains($requete->sql, 'workout_template_lines') ? 1 : 0;
+    });
+
     $template = app(CreateWorkoutTemplateAction::class)->execute($user, ['name' => 'Vide', 'exercises' => []]);
 
-    expect(WorkoutTemplateLine::where('workout_template_id', $template->id)->count())->toBe(0);
+    expect($surLesLignes)->toBe(0)
+        ->and(WorkoutTemplateLine::where('workout_template_id', $template->id)->count())->toBe(0);
 });
 
 it('ne range rien quand la ligne n a aucune serie', function (): void {

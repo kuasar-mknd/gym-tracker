@@ -60,7 +60,7 @@ class PasswordController extends Controller
         $garde = Auth::guard(AuthentifieLaSessionDuCompte::GARDE);
 
         if (! $garde instanceof SessionGuard) {
-            throw new LogicException('La garde des comptes tient sa connexion en session.'); // @codeCoverageIgnore
+            throw new LogicException('La garde des comptes tient sa connexion en session.');
         }
 
         return $garde;
