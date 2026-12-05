@@ -259,6 +259,8 @@ describe('les pièces du relevé', () => {
             lecturesDuCache: 8,
             worker: 8,
             redirection: null,
+            attenteDuWorker: null,
+            connexion: null,
         })
 
         // Sans worker, sans en-tête, ou envoyée pendant que le worker démarrait.
@@ -281,6 +283,22 @@ describe('les pièces du relevé', () => {
         expect(ligneDuReleve(entreeDeRequete('/', { requestStart: 0, responseStart: 0 }), '').ttfb).toBeNull()
         // Une redirection suivie : le temps de la requête de départ, de son envoi à la fin de la réponse qui redirige.
         expect(ligneDuReleve(entreeDeRequete('/', { redirectStart: 50, redirectEnd: 90 }), '').redirection).toBe(40)
+    })
+
+    it('sépare l’attente du worker de la connexion, et les laisse vides sans l’un ni l’autre', () => {
+        const ligne = (options) => ligneDuReleve(entreeDeRequete('/stats', options), 'GET /stats')
+
+        expect(ligne({ startTime: 80, workerStart: 95, connectStart: 100, connectEnd: 130 })).toMatchObject({
+            attenteDuWorker: 15,
+            connexion: 30,
+        })
+        // Sans worker (workerStart 0), ou connexion réutilisée (instants absents ou égaux).
+        expect(ligne({ startTime: 80, workerStart: 0, connectStart: 0, connectEnd: 0 })).toMatchObject({
+            attenteDuWorker: null,
+            connexion: null,
+        })
+        expect(ligne({ startTime: 80, connectStart: 100, connectEnd: 100 }).connexion).toBeNull()
+        expect(ligne({ startTime: 80, workerStart: 95 }).attenteDuWorker).toBe(15)
     })
 
     it('prend la médiane et le p95 au rang le plus proche', () => {
@@ -339,10 +357,10 @@ describe('les pièces du relevé', () => {
             'Relevé des temps : chemins relatifs, millisecondes, médiane / p95.',
             'Une requête « → redirigée » porte les temps de sa requête d’arrivée ; « redirection » est le temps de la requête de départ, réponse qui redirige comprise.',
             '',
-            '| Requête | n | TTFB | hors de l’app | app | routage | contrôleur | rendu | sql | requêtes SQL | cache | lectures du cache | worker | redirection |',
-            '| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |',
-            '| GET /dashboard (partielle) | 3 | 70 / 80 | 25 / 30 | 45 / 50 | 1 / 1 | 34 / 39 | 10 / 10 | 10 / 10 | 12 | 1,3 / 1,3 | 9 | — | — |',
-            '| POST /seances (visite) → redirigée | 1 | 55 / 55 | 11 / 11 | 44 / 44 | 1 / 1 | 30 / 30 | 13 / 13 | 5 / 5 | 9 | 1 / 1 | 6 | — | 40 / 40 |',
+            '| Requête | n | TTFB | hors de l’app | app | routage | contrôleur | rendu | sql | requêtes SQL | cache | lectures du cache | worker | redirection | attente worker | connexion |',
+            '| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |',
+            '| GET /dashboard (partielle) | 3 | 70 / 80 | 25 / 30 | 45 / 50 | 1 / 1 | 34 / 39 | 10 / 10 | 10 / 10 | 12 | 1,3 / 1,3 | 9 | — | — | — | — |',
+            '| POST /seances (visite) → redirigée | 1 | 55 / 55 | 11 / 11 | 44 / 44 | 1 / 1 | 30 / 30 | 13 / 13 | 5 / 5 | 9 | 1 / 1 | 6 | — | 40 / 40 | — | — |',
             '',
             '| Navigation | n | médiane | p95 |',
             '| --- | --: | --: | --: |',
@@ -366,7 +384,7 @@ describe('tant que le serveur ne mesure pas', () => {
         expect(simulee.performance.mark).not.toHaveBeenCalled()
         expect(simulee.stockage.setItem).not.toHaveBeenCalled()
         expect(document.getElementById('releve-des-temps')).toBeNull()
-        expect(installe.releve()).toEqual({ requetes: [], navigations: [] })
+        expect(installe.releve()).toEqual({ requetes: [], navigations: [], fichiers: [] })
         // Une seule requête regardée, et l'observateur coupé.
         expect(simulee.observateurs.every((observateur) => observateur.coupe)).toBe(true)
     })
@@ -588,6 +606,100 @@ describe('quand le serveur mesure', () => {
         expect(tableau).toContain('| /exercises/{id} |')
         expect(tableau).not.toMatch(/https?:|example\.org|\?[^ ]|123|987|77|9b1deb4d|recherche|dos\b/)
         expect(simulee.fenetre.console.log).toHaveBeenCalledWith(tableau)
+    })
+})
+
+describe('les fichiers chargés depuis le toucher', () => {
+    const fichier = (chemin, options = {}) => ({
+        name: chemin.startsWith('http') ? chemin : `${ORIGINE}${chemin}`,
+        initiatorType: 'script',
+        startTime: 1020,
+        workerStart: 1030,
+        connectStart: 1040,
+        connectEnd: 1070,
+        responseEnd: 1200,
+        ...options,
+    })
+
+    const toucher = () => {
+        const simulee = fenetreSimulee({ navigation: documentServi() })
+        const routeur = routeurSimule()
+
+        installe = installerLeReleveDesTemps({ routeur, fenetre: simulee.fenetre })
+        simulee.avancerA(1000)
+        routeur.emettre('before', { visit: visite('/stats/77', { id: 'a' }) })
+
+        return simulee
+    }
+
+    it('relève le fichier de /build/assets avec ses écarts depuis le toucher', () => {
+        const simulee = toucher()
+
+        simulee.recevoir(
+            fichier('/build/assets/Show-Bx7a9c2e.js?v=1'),
+            fichier('/build/assets/a.js', { initiatorType: 'link' }),
+        )
+
+        expect(installe.releve().fichiers).toEqual([
+            {
+                visite: '/stats/{id}',
+                fichier: 'Show-Bx7a9c2e.js',
+                depart: 20,
+                attenteDuWorker: 10,
+                connexion: 30,
+                fin: 200,
+            },
+            expect.objectContaining({ fichier: 'a.js' }),
+        ])
+    })
+
+    it('laisse vides l’attente du worker et la connexion quand il n’y en a pas', () => {
+        const simulee = toucher()
+
+        simulee.recevoir(fichier('/build/assets/b.js', { workerStart: 0, connectStart: 1040, connectEnd: 1040 }))
+
+        expect(installe.releve().fichiers[0]).toMatchObject({ attenteDuWorker: null, connexion: null })
+    })
+
+    it('ignore ce qui est hors de /build/assets, d’une autre origine, d’un autre initiateur ou antérieur au toucher', () => {
+        const simulee = toucher()
+
+        simulee.recevoir(
+            fichier('/images/logo.js'),
+            fichier('https://cdn.example.org/build/assets/c.js'),
+            fichier('/build/assets/d.js', { initiatorType: 'img' }),
+            fichier('/build/assets/e.js', { startTime: 999 }),
+        )
+
+        expect(installe.releve().fichiers).toEqual([])
+    })
+
+    it('ignore les fichiers tant qu’aucune visite n’a été touchée, et se borne à MESURES_AU_PLUS', () => {
+        const simulee = fenetreSimulee({ navigation: documentServi() })
+
+        installe = installerLeReleveDesTemps({ routeur: routeurSimule(), fenetre: simulee.fenetre })
+        simulee.recevoir(fichier('/build/assets/f.js'))
+
+        expect(installe.releve().fichiers).toEqual([])
+
+        const touchee = toucher()
+
+        touchee.recevoir(
+            ...Array.from({ length: MESURES_AU_PLUS + 5 }, (_, rang) => fichier(`/build/assets/g${rang}.js`)),
+        )
+
+        expect(installe.releve().fichiers).toHaveLength(MESURES_AU_PLUS)
+    })
+
+    it('les montre dans le tableau, sous celui des requêtes', () => {
+        const simulee = toucher()
+
+        simulee.recevoir(fichier('/build/assets/Show-Bx7a9c2e.js'))
+
+        const tableau = simulee.fenetre[FONCTION_DE_CONSOLE]()
+
+        expect(tableau).toContain('| Fichiers chargés | visite | départ | attente worker | connexion | fin |')
+        expect(tableau).toContain('| Show-Bx7a9c2e.js | /stats/{id} | 20 | 10 | 30 | 200 |')
     })
 })
 
