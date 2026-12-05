@@ -373,3 +373,39 @@ describe('une séance terminée sur l’appareil', () => {
         expect(FIN_NON_ENREGISTREE).toBe("La fin de la séance n'a pas été enregistrée : elle reste ouverte.")
     })
 })
+
+describe('les cas limites de la séance en attente', () => {
+    it('date la séance sur l’horodatage de l’entrée sans début, et garde un compte qui n’est pas un nombre', () => {
+        const seance = seanceDeLEntree({ id: 'q1', timestamp: '2026-10-19T08:00:00.000Z', compte: 'abc' })
+
+        expect(seance).toMatchObject({ started_at: '2026-10-19T08:00:00.000Z', user_id: 'abc' })
+    })
+
+    it('rend une séance sans compte ni début pour une entrée vide, et la nomme « Séance » quand sa date ne se lit pas', () => {
+        expect(seanceDeLEntree(undefined)).toMatchObject({ user_id: null, started_at: null })
+        expect(seanceDeLEntree({ id: 'q2', data: { started_at: 'pas une date' } }).name).toBe('Séance')
+    })
+
+    it('ne trouve aucune création dans ce qui n’est pas une liste, ni sans clé', () => {
+        expect(creationDeLaCle(undefined, CLE)).toBeUndefined()
+        expect(creationDeLaCle([creation()], null)).toBeUndefined()
+    })
+
+    it('lit comme vide une file qui n’est pas une liste, et passe les écritures sans méthode ni adresse', () => {
+        expect(seanceEnCoursAvecLaFile(null, undefined)).toBeNull()
+
+        const enCours = seanceEnCoursAvecLaFile(null, [creation(), {}, null, { method: 'post' }])
+
+        expect(enCours).toMatchObject({ idempotency_key: CLE, workout_lines_count: 0 })
+    })
+
+    it('monte la bibliothèque vide quand rien ne la donne', async () => {
+        await expect(bibliothequeHorsLigne()).resolves.toEqual({ exercices: [], bornes: null })
+    })
+
+    it('écrit une bibliothèque vide quand elle n’est pas une liste', () => {
+        const page = pageDeLaSeanceEnAttente({ entree: creation(), auth: undefined, exercices: null })
+
+        expect(page.props.exercises).toEqual([])
+    })
+})

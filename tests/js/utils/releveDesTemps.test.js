@@ -987,3 +987,104 @@ describe('rien ne sort de l’appareil', () => {
         installe = null
     })
 })
+
+describe('les cas limites du relevé', () => {
+    it('lit une métrique sans description, et une visite sans listes de props', () => {
+        expect(tempsDuServeur([{ name: 'sql', duration: 1 }])).toEqual({ sql: 1 })
+
+        const simulee = fenetreSimulee({ navigation: documentServi() })
+        const routeur = routeurSimule()
+
+        installe = installerLeReleveDesTemps({ routeur, fenetre: simulee.fenetre })
+
+        for (const sansListes of [{}, { only: [] }, { only: [], except: [] }]) {
+            routeur.emettre('before', {
+                visit: { id: 'v', url: new URL('/stats', ORIGINE), method: 'get', ...sansListes },
+            })
+        }
+
+        expect(simulee.performance.mark).toHaveBeenCalledTimes(3)
+    })
+
+    it('ne note rien d’une requête dont l’adresse ne se lit pas', () => {
+        const simulee = fenetreSimulee({ navigation: documentServi() })
+        const routeur = routeurSimule()
+
+        installe = installerLeReleveDesTemps({ routeur, fenetre: simulee.fenetre })
+        routeur.emettre('start', { visit: visite('/stats', { url: 'http://[adresse' }) })
+        simulee.recevoir(entreeDeRequete('/stats'))
+
+        expect(installe.releve().requetes.map((ligne) => ligne.etiquette)).toContain('? /stats')
+    })
+
+    it('s’arme sans entrée de document, sur la première requête de la page', () => {
+        const simulee = fenetreSimulee({ navigation: undefined })
+
+        installe = installerLeReleveDesTemps({ routeur: routeurSimule(), fenetre: simulee.fenetre })
+        simulee.recevoir(entreeDeRequete('/dashboard'))
+
+        expect(installe.releve().requetes.map((ligne) => ligne.etiquette)).toEqual(['? /dashboard'])
+    })
+
+    it('garde la durée quand la marque ne rend rien, et nomme « ? » une page d’une autre origine', () => {
+        const simulee = fenetreSimulee({ navigation: documentServi() })
+        const routeur = routeurSimule()
+
+        installe = installerLeReleveDesTemps({ routeur, fenetre: simulee.fenetre })
+        simulee.performance.mark.mockImplementation(() => undefined)
+        simulee.avancerA(10)
+        routeur.emettre('before', { visit: visite('/stats', { id: 'm' }) })
+        simulee.avancerA(30)
+        routeur.emettre('navigate', { type: 'visit', visitId: 'm', page: { url: 'https://ailleurs.example/stats' } })
+        simulee.peindre()
+        simulee.peindre()
+
+        expect(installe.releve().navigations).toEqual([{ chemin: '?', duree: 20 }])
+    })
+
+    it('ne se recalcule pas quand le panneau a été replié, ou une navigation commencée, avant l’échéance', async () => {
+        const simulee = fenetreSimulee({ navigation: documentServi(), hash: FRAGMENT_QUI_AFFICHE })
+        const routeur = routeurSimule()
+
+        installe = installerLeReleveDesTemps({ routeur, fenetre: simulee.fenetre })
+
+        const panneau = document.getElementById('releve-des-temps')
+        const contenu = panneau.querySelector('pre')
+
+        await deplier(panneau)
+        simulee.recevoir(entreeDeRequete('/stats'))
+        const replie = new Promise((resoudre) => panneau.addEventListener('toggle', resoudre, { once: true }))
+
+        panneau.open = false
+        await replie
+        simulee.laisserPasser()
+
+        expect(contenu.textContent).not.toContain('/stats')
+
+        panneau.open = true
+        simulee.recevoir(entreeDeRequete('/habits'))
+        routeur.emettre('before', { visit: visite('/habits', { id: 'e' }) })
+        simulee.laisserPasser()
+
+        expect(contenu.textContent).not.toContain('/habits')
+    })
+
+    it('ne s’installe pas quand l’observation des requêtes lève', () => {
+        const simulee = fenetreSimulee({ navigation: documentServi({ serverTiming: [] }) })
+
+        class ObservateurQuiRefuse {
+            observe() {
+                throw new TypeError('type non pris en charge')
+            }
+
+            disconnect() {}
+        }
+
+        expect(
+            installerLeReleveDesTemps({
+                routeur: routeurSimule(),
+                fenetre: { ...simulee.fenetre, PerformanceObserver: ObservateurQuiRefuse },
+            }),
+        ).toBeNull()
+    })
+})
