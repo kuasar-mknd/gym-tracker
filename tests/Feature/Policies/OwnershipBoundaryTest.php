@@ -129,7 +129,10 @@ function ownedRecordPolicyAnswers(string $policyClass, string $ability, User $us
 {
     $policy = new $policyClass();
 
-    return $policy->{$ability}($user, $record) === true;
+    $answer = $policy->{$ability}($user, $record);
+    Assert::assertIsBool($answer);
+
+    return $answer;
 }
 
 dataset('owned records', array_keys(ownedRecordRecipes()));

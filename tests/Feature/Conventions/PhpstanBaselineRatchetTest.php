@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Assert;
+
 /*
  * PHPStan n'a plus de baseline, et il n'en reprend pas.
  *
@@ -18,5 +20,9 @@ it('ne garde aucun fichier de baseline PHPStan', function (): void {
 });
 
 it('n’inclut aucun baseline depuis phpstan.neon', function (): void {
-    expect(str_contains((string) file_get_contents(base_path('phpstan.neon')), 'baseline'))->toBeFalse();
+    $config = file_get_contents(base_path('phpstan.neon'));
+
+    Assert::assertIsString($config);
+
+    expect(str_contains($config, 'baseline'))->toBeFalse();
 });

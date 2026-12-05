@@ -11,7 +11,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
-use function PHPUnit\Framework\assertIsArray;
+use function PHPUnit\Framework\assertInstanceOf;
 
 function statsVolumeEgalA(mixed $valeur, float $attendu, bool $arrondi = false): bool
 {
@@ -124,7 +124,7 @@ test('stats page calculates muscle distribution correctly', function (): void {
             ->loadDeferredProps(fn (Assert $page): \Inertia\Testing\AssertableInertia => $page
                 ->has('deferredData.performance.muscleDistribution', 2)
                 ->where('deferredData.performance.muscleDistribution', function (mixed $distribution): bool {
-                    assertIsArray($distribution);
+                    assertInstanceOf(\Illuminate\Support\Collection::class, $distribution);
                     $volumes = collect($distribution)->pluck('volume', 'category');
 
                     return statsVolumeEgalA($volumes->get('Pectoraux'), 1000.0)
