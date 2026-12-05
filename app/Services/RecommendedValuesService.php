@@ -197,7 +197,7 @@ final class RecommendedValuesService
      * pre-remplissage ; a 10 repetitions pile, 0 kg, 0 km et 0 ou 30 s, elle
      * est indiscernable d'une serie non touchee et est donc passee.
      */
-    private function estRestueAuPrerempli(Set $set): bool
+    private function estResteeAuPrerempli(Set $set): bool
     {
         $defauts = $this->getDefaultValues();
 
@@ -227,7 +227,7 @@ final class RecommendedValuesService
     private function calculateFromLines(Collection $lines): array
     {
         foreach ($lines as $line) {
-            $sets = $line->sets->reject(fn (Set $set): bool => $this->estRestueAuPrerempli($set));
+            $sets = $line->sets->reject(fn (Set $set): bool => $this->estResteeAuPrerempli($set));
 
             if ($sets->isEmpty()) {
                 continue;
