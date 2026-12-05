@@ -61,8 +61,8 @@ class Exercise extends Model
      * Les exercices du catalogue commun et ceux de cet utilisateur.
      */
     /**
-     * @param  \Illuminate\Database\Eloquent\Builder<$this>  $query
-     * @return \Illuminate\Database\Eloquent\Builder<$this>
+     * @param  \Illuminate\Database\Eloquent\Builder<self>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<self>
      */
     public function scopeForUser(Builder $query, int $idUtilisateur): Builder
     {
@@ -136,21 +136,6 @@ class Exercise extends Model
         return 'exercices_liste_'.$idUtilisateur.'_r'.self::revisionDuCatalogue();
     }
 
-    /**
-     * La révision du catalogue partagé, un ULID jamais réutilisé.
-     *
-     * `time()` marquait deux modifications faites dans la même seconde de la
-     * même valeur : la seconde n'invalidait plus rien, et les listes déjà
-     * reconstruites entre les deux restaient servies une heure durant. Le
-     * compteur qui l'a remplacé repartait de zéro quand le cache l'évinçait,
-     * et remontait vers des révisions déjà servies (#2151). Un ULID porte
-     * l'heure, mais deux tirés dans la même milliseconde diffèrent.
-     */
-    private static function revisionDuCatalogue(): string
-    {
-        return VersionDeCache::lire('exercises_catalogue_revision');
-    }
-
     #[\Override]
     protected function casts(): array
     {
@@ -176,5 +161,20 @@ class Exercise extends Model
 
         static::saved(fn (Exercise $exercise) => $exercise->invalidateCache());
         static::deleted(fn (Exercise $exercise) => $exercise->invalidateCache());
+    }
+
+    /**
+     * La révision du catalogue partagé, un ULID jamais réutilisé.
+     *
+     * `time()` marquait deux modifications faites dans la même seconde de la
+     * même valeur : la seconde n'invalidait plus rien, et les listes déjà
+     * reconstruites entre les deux restaient servies une heure durant. Le
+     * compteur qui l'a remplacé repartait de zéro quand le cache l'évinçait,
+     * et remontait vers des révisions déjà servies (#2151). Un ULID porte
+     * l'heure, mais deux tirés dans la même milliseconde diffèrent.
+     */
+    private static function revisionDuCatalogue(): string
+    {
+        return VersionDeCache::lire('exercises_catalogue_revision');
     }
 }

@@ -37,10 +37,8 @@ final class TrainingReminder extends Notification implements ShouldQueue
     /**
      * Le rappel ouvre le tableau de bord lui-même : « / » ne fait qu'y
      * rediriger, au prix d'un aller-retour de plus (#1969).
-     *
-     * @param  mixed  $_notification
      */
-    public function toWebPush(User $_notifiable, $_notification): WebPushMessage
+    public function toWebPush(User $_notifiable, ?Notification $_notification): WebPushMessage
     {
         return new WebPushMessage()
             ->title('Prêt pour ta séance ? 💪')

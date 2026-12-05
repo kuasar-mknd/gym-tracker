@@ -12,6 +12,18 @@ use Illuminate\Support\Carbon;
 
 class UserActivityChart extends ChartWidget
 {
+    #[\Override]
+    protected ?string $heading = 'Inscriptions';
+
+    /*
+     * `ChartWidget` herite de `CanPoll`, dont l'intervalle par defaut vaut
+     * `'5s'`. Ne rien declarer ne desactive donc rien : un graphique
+     * d'inscriptions PAR MOIS se rafraichissait douze fois par minute et par
+     * onglet, chaque passage balayant `users` en entier.
+     */
+    #[\Override]
+    protected ?string $pollingInterval = null;
+
     /**
      * Ces encarts montrent des comptes (noms, adresses, effectifs) : ils
      * suivent la capacité qui ouvre la liste des utilisateurs.
@@ -22,22 +34,10 @@ class UserActivityChart extends ChartWidget
         return Filament::auth()->user()?->can('ViewAny:User') === true;
     }
 
-    #[\Override]
-    protected ?string $heading = 'Inscriptions';
-
     protected function getType(): string
     {
         return 'bar';
     }
-
-    /*
-     * `ChartWidget` herite de `CanPoll`, dont l'intervalle par defaut vaut
-     * `'5s'`. Ne rien declarer ne desactive donc rien : un graphique
-     * d'inscriptions PAR MOIS se rafraichissait douze fois par minute et par
-     * onglet, chaque passage balayant `users` en entier.
-     */
-    #[\Override]
-    protected ?string $pollingInterval = null;
 
     #[\Override]
     protected function getData(): array

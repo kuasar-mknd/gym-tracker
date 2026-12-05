@@ -42,7 +42,6 @@ final class VersionsDesServicesCheck extends Check
     /** L'écart en cours et le moment où il est apparu. */
     private const string CLE_DE_L_ECART = 'sante:versions-des-services:ecart';
 
-    /** @var array<string, array{nom: string, variable: string}> */
     private const array SERVICES = [
         'mysql' => ['nom' => 'MySQL', 'variable' => 'VERSION_ATTENDUE_DE_MYSQL'],
         'redis' => ['nom' => 'Redis', 'variable' => 'VERSION_ATTENDUE_DE_REDIS'],

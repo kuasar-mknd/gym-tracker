@@ -25,7 +25,6 @@ use Spatie\Health\ResultStores\StoredCheckResults\StoredCheckResults;
  */
 final class ProjectionDeLaSante
 {
-    /** @var list<string> */
     public const array STATUTS = ['ok', 'warning', 'failed', 'crashed', 'skipped'];
 
     public const int BUDGET_DU_RESUME = 255;

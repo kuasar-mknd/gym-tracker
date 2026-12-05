@@ -26,18 +26,18 @@ use Illuminate\Support\Facades\Http;
  */
 class SyncIconFont extends Command
 {
-    #[\Override]
-    protected $signature = 'icons:sync {--check : Verify the font matches the list without fetching}';
-
-    #[\Override]
-    protected $description = 'Rebuild the self-hosted Material Symbols subset from resources/fonts/material-symbols.txt';
-
     /**
      * Google ne sert le woff2 qu'aux navigateurs qu'il croit capables de le
      * lire ; la chaîne cliente par défaut rapporte un ttf, que la règle
      * `@font-face` n'arrive alors pas à charger.
      */
     private const string USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36';
+
+    #[\Override]
+    protected $signature = 'icons:sync {--check : Verify the font matches the list without fetching}';
+
+    #[\Override]
+    protected $description = 'Rebuild the self-hosted Material Symbols subset from resources/fonts/material-symbols.txt';
 
     public function handle(): int
     {
@@ -97,23 +97,6 @@ class SyncIconFont extends Command
         return self::SUCCESS;
     }
 
-    private function verify(string $expected): int
-    {
-        $recorded = is_readable(self::checksumPath())
-            ? trim((string) file_get_contents(self::checksumPath()))
-            : '';
-
-        if ($recorded !== $expected) {
-            $this->error('The font was built from a different icon list. Run `artisan icons:sync`.');
-
-            return self::FAILURE;
-        }
-
-        $this->info('The font matches the icon list.');
-
-        return self::SUCCESS;
-    }
-
     /** @return list<string> */
     public static function iconNames(): array
     {
@@ -153,5 +136,22 @@ class SyncIconFont extends Command
     public static function checksumPath(): string
     {
         return resource_path('fonts/material-symbols.sha256');
+    }
+
+    private function verify(string $expected): int
+    {
+        $recorded = is_readable(self::checksumPath())
+            ? trim((string) file_get_contents(self::checksumPath()))
+            : '';
+
+        if ($recorded !== $expected) {
+            $this->error('The font was built from a different icon list. Run `artisan icons:sync`.');
+
+            return self::FAILURE;
+        }
+
+        $this->info('The font matches the icon list.');
+
+        return self::SUCCESS;
     }
 }

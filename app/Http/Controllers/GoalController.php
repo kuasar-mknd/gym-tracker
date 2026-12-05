@@ -43,6 +43,10 @@ class GoalController extends Controller
         ['value' => 'body_fat', 'label' => 'Masse grasse (%)'],
     ];
 
+    public function __construct(protected GoalService $goalService)
+    {
+    }
+
     /**
      * Les deux premières se lisent dans une COLONNE de `body_measurements` ; les
      * suivantes dans une LIGNE de `body_part_measurements`, désignée par son nom
@@ -71,10 +75,6 @@ class GoalController extends Controller
     public static function measurementTypeValues(): array
     {
         return array_column(self::measurementTypes(), 'value');
-    }
-
-    public function __construct(protected GoalService $goalService)
-    {
     }
 
     public function index(): \Inertia\Response

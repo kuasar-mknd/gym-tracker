@@ -110,6 +110,17 @@ final class OuvreLaSession extends StartSession
     }
 
     /**
+     * Un GET ou un HEAD préchargé : `Purpose: prefetch` (Inertia),
+     * `Sec-Purpose: prefetch` (un navigateur), ce que `Request::prefetch()`
+     * reconnaît. Une écriture qui porterait la marque reste une écriture.
+     */
+    public static function estUnPrechargement(Request $request): bool
+    {
+        return in_array($request->getMethod(), [Request::METHOD_GET, Request::METHOD_HEAD], true)
+            && $request->prefetch();
+    }
+
+    /**
      * Ouvre la session, et l'enregistre à la fin comme Laravel, sauf sur un
      * GET marqué du préchauffage, sur un GET préchargé qui l'a trouvée au
      * magasin, ou quand elle a été détruite ailleurs pendant la requête : la
@@ -208,17 +219,6 @@ final class OuvreLaSession extends StartSession
     {
         return in_array($request->getMethod(), [Request::METHOD_GET, Request::METHOD_HEAD], true)
             && $request->headers->get(self::ENTETE) === self::PRECHAUFFAGE;
-    }
-
-    /**
-     * Un GET ou un HEAD préchargé : `Purpose: prefetch` (Inertia),
-     * `Sec-Purpose: prefetch` (un navigateur), ce que `Request::prefetch()`
-     * reconnaît. Une écriture qui porterait la marque reste une écriture.
-     */
-    public static function estUnPrechargement(Request $request): bool
-    {
-        return in_array($request->getMethod(), [Request::METHOD_GET, Request::METHOD_HEAD], true)
-            && $request->prefetch();
     }
 
     /**

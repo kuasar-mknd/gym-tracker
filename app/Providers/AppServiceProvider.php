@@ -61,8 +61,6 @@ final class AppServiceProvider extends ServiceProvider
 {
     /**
      * Les tables de Pulse, dont la colonne `key_hash` est générée par le serveur.
-     *
-     * @var list<string>
      */
     private const array TABLES_DE_PULSE = ['pulse_aggregates', 'pulse_entries', 'pulse_values'];
 
