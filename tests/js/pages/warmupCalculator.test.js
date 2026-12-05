@@ -179,3 +179,49 @@ describe('sur une copie hors ligne', () => {
         expect(bouton.attributes('aria-describedby')).toBeUndefined()
     })
 })
+
+describe('la saisie des paliers et des poids', () => {
+    it('range chaque chiffre tapé dans le palier et le champ qu’il nomme', async () => {
+        const wrapper = mountPage()
+
+        await wrapper.get('input[aria-label="Pourcentage, palier 2"]').setValue('65')
+        await wrapper.get('input[aria-label="Répétitions, palier 2"]').setValue('4')
+        await wrapper.get('input[aria-label="Label, palier 2"]').setValue('Presque')
+
+        expect(form.steps[1]).toEqual({ percent: 65, reps: 4, label: 'Presque' })
+        expect(form.steps[0]).toEqual({ percent: 40, reps: 8, label: 'Barre' })
+    })
+
+    it('range le poids de la barre et le poids de travail dans leur champ', async () => {
+        const wrapper = mountPage()
+
+        await wrapper.get('#warmup-bar-weight').setValue('15')
+        await wrapper.get('#warmup-target-weight').setValue('140')
+
+        expect(form.bar_weight).toBe(15)
+        expect(wrapper.vm.targetWeight).toBe(140)
+    })
+
+    it('retire le palier dont la corbeille est touchée', async () => {
+        const wrapper = mountPage()
+
+        await wrapper.get('button[aria-label="Supprimer le palier 1"]').trigger('click')
+
+        expect(form.steps).toEqual([{ percent: 60, reps: 5, label: '' }])
+    })
+
+    it('change l’arrondi sur la valeur touchée', async () => {
+        const wrapper = mountPage()
+        const choix = wrapper.get('[role="group"][aria-label="Arrondi"]').findAll('button')
+
+        await choix.at(-1).trigger('click')
+
+        expect(form.rounding_increment).toBe(5)
+    })
+
+    it('part d’une échelle vide quand le compte n’a gardé aucun palier', () => {
+        mountPage({ steps: null })
+
+        expect(form.steps).toEqual([])
+    })
+})
