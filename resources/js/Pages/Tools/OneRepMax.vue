@@ -130,7 +130,6 @@ const oneRepMax = computed(() => epley(weight.value, reps.value))
 
 const percentages = computed(() => {
     const max = oneRepMax.value
-    if (!max) return []
 
     const percents = [100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50]
 
@@ -156,7 +155,7 @@ const percentages = computed(() => {
     return percents.map((p) => ({
         percent: p,
         value: max * (p / 100),
-        reps: repMap[p] || '-',
+        reps: repMap[p],
     }))
 })
 </script>
