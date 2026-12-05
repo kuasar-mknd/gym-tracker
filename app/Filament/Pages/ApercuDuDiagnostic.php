@@ -40,10 +40,8 @@ final class ApercuDuDiagnostic extends Page
 {
     public const string CAPACITE = 'view-diagnostic';
 
-    /** @var array<int, string> */
     private const array FENETRES = [1 => '24 heures', 7 => '7 jours', 30 => '30 jours'];
 
-    /** @var array<string, string> */
     private const array LIBELLES = [
         'sante' => 'Santé, tâches planifiées et versions',
         'exceptions' => 'Exceptions',
@@ -85,6 +83,20 @@ final class ApercuDuDiagnostic extends Page
     }
 
     /**
+     * Le JSON lisible de l'enveloppe, ou un bloc « illisible » quand elle ne
+     * s'encode pas : la page ne répond pas 500 pour une valeur que l'agent
+     * recevrait, lui, en 500.
+     */
+    public static function lisible(EnveloppeRendue $enveloppe): string
+    {
+        try {
+            return $enveloppe->json(lisible: true);
+        } catch (JsonException) {
+            return 'Enveloppe illisible : elle ne s\'encode pas en JSON.';
+        }
+    }
+
+    /**
      * @return array{resume: string, details: string, invisibles: int, structure: string, portees: list<string>, jours: int, libelles: array<string, string>, fenetres: array<int, string>}
      */
     #[\Override]
@@ -117,19 +129,5 @@ final class ApercuDuDiagnostic extends Page
             ['resume' => $resume->structure(), 'details' => $details->structure()],
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRETTY_PRINT,
         );
-    }
-
-    /**
-     * Le JSON lisible de l'enveloppe, ou un bloc « illisible » quand elle ne
-     * s'encode pas : la page ne répond pas 500 pour une valeur que l'agent
-     * recevrait, lui, en 500.
-     */
-    public static function lisible(EnveloppeRendue $enveloppe): string
-    {
-        try {
-            return $enveloppe->json(lisible: true);
-        } catch (JsonException) {
-            return 'Enveloppe illisible : elle ne s\'encode pas en JSON.';
-        }
     }
 }

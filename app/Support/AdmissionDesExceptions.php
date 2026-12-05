@@ -38,23 +38,6 @@ final class AdmissionDesExceptions
         };
     }
 
-    private function decider(Throwable $exception): bool
-    {
-        $empreinte = self::empreinte($exception);
-
-        try {
-            $admise = $this->admetSelonLeCache($empreinte);
-        } catch (Throwable) {
-            $admise = rescue(fn (): bool => $this->admetSelonLaBase($empreinte), false, false);
-        }
-
-        if ($admise) {
-            Context::addHidden(self::CONTEXTE, [$empreinte, $exception::class, $exception->getFile(), $exception->getLine()]);
-        }
-
-        return $admise;
-    }
-
     /**
      * L'empreinte que la ligne en cours d'écriture doit porter, une seule fois.
      */
@@ -79,6 +62,23 @@ final class AdmissionDesExceptions
             ExceptionEnregistree::compteDeLaRequete(),
             self::messageNormalise($exception->getMessage()),
         ]));
+    }
+
+    private function decider(Throwable $exception): bool
+    {
+        $empreinte = self::empreinte($exception);
+
+        try {
+            $admise = $this->admetSelonLeCache($empreinte);
+        } catch (Throwable) {
+            $admise = rescue(fn (): bool => $this->admetSelonLaBase($empreinte), false, false);
+        }
+
+        if ($admise) {
+            Context::addHidden(self::CONTEXTE, [$empreinte, $exception::class, $exception->getFile(), $exception->getLine()]);
+        }
+
+        return $admise;
     }
 
     /**

@@ -50,6 +50,41 @@ final class PersonalRecordService
     private const int ATTENTE_DU_VERROU = 15;
 
     /**
+     * Une seule passe sur les series, trois classements.
+     *
+     * Trois requetes `ORDER BY … LIMIT 1` seraient trois balayages : aucun index
+     * ne couvre un tri sur une expression, donc chacune relit tout. Les fonctions
+     * de fenetrage classent les criteres en une lecture et ne rendent que les
+     * lignes qui gagnent, plus les ex aequo du 1RM.
+     *
+     * Le 1RM est preselectionne, pas classe (#2358) : `gagnantes()` departage
+     * en PHP, dont l'arrondi fait foi. `cle_1rm` vaut trente fois la valeur en
+     * centimes, sans division ; deux valeurs arrondies au centieme ne sont a
+     * egalite ou a l'envers que si les valeurs exactes different de moins de
+     * 30 unites (31 par prudence).
+     */
+    private const string CLASSEMENT = <<<'SQL'
+        select * from (
+            select sets.id, sets.weight, sets.reps, workouts.started_at as obtenu,
+                   workout_lines.workout_id,
+                   row_number() over (order by sets.weight desc, sets.id asc) as rang_max_weight,
+                   sets.weight * 100 * (30 + case when sets.reps <= 1 then 0 else sets.reps end) as cle_1rm,
+                   max(sets.weight * 100 * (30 + case when sets.reps <= 1 then 0 else sets.reps end)) over () as cle_1rm_max,
+                   row_number() over (order by sets.weight * sets.reps desc, sets.id asc) as rang_max_volume_set
+              from sets
+              join workout_lines on workout_lines.id = sets.workout_line_id
+              join workouts on workouts.id = workout_lines.workout_id
+             where workout_lines.user_id = ?
+               and workout_lines.exercise_id = ?
+               and sets.is_warmup = 0
+               and sets.is_completed = 1
+               and sets.weight > 0
+               and sets.reps > 0
+        ) as classees
+        where rang_max_weight = 1 or rang_max_volume_set = 1 or cle_1rm >= cle_1rm_max - 31
+        SQL;
+
+    /**
      * Les couples (compte, exercice) dont la section en cours a écrit ou retiré
      * un record : la version des records du compte ne se renouvelle que alors.
      * Un couple a un seul verrou, donc une seule section à la fois.
@@ -95,100 +130,6 @@ final class PersonalRecordService
 
         $this->processUpdates($user, $set->workoutLine->exercise_id, $set);
     }
-
-    /**
-     * Établit un record d'un type donné, s'il dépasse celui qui tient.
-     *
-     * @param  \App\Models\User  $user  L'auteur du record.
-     * @param  int  $idExercice  L'exercice concerné.
-     * @param  string  $type  Le type de record : 'max_weight', 'max_1rm' ou 'max_volume_set'.
-     * @param  float  $value  La valeur du record.
-     * @param  float|null  $secondary  La valeur qui l'accompagne, par exemple les répétitions du poids maximal.
-     * @param  \App\Models\Set  $set  La série qui l'a établi.
-     * @param  \App\Models\PersonalRecord|null  $pr  Le record en place, s'il y en a un.
-     * @return \App\Models\PersonalRecord|null Le record que la série vient d'établir, à annoncer une fois le verrou rendu.
-     */
-    protected function update(User $user, int $idExercice, string $type, float $value, ?float $secondary, Set $set, ?PersonalRecord $pr): ?PersonalRecord
-    {
-        /*
-         * À valeur arrondie égale, le 1RM revient à la série la plus ancienne
-         * (plus petit identifiant), comme la reconstruction : le détenteur ne
-         * dépend alors pas de l'ordre dans lequel les séries arrivent. Ce
-         * changement de détenteur n'est pas un record battu : rien n'est annoncé.
-         */
-        $parLAnciennete = (int) ($type === 'max_1rm');
-
-        if ($pr !== null && [round($value, 2), -$set->id * $parLAnciennete] <= [round((float) $pr->value, 2), -(int) $pr->set_id * $parLAnciennete]) {
-            return null;
-        }
-
-        $battu = round($value, 2) > round((float) $pr?->value, 2);
-
-        $this->noterUneEcriture($user->id, $idExercice);
-        $pr ??= new PersonalRecord(['user_id' => $user->id, 'exercise_id' => $idExercice, 'type' => $type]);
-        $pr->fill(['value' => $value, 'secondary_value' => $secondary, 'workout_id' => $set->workoutLine->workout_id, 'set_id' => $set->id, 'achieved_at' => $set->workoutLine->workout->debutALHeureMurale()])->save();
-
-        return $battu ? $pr : null;
-    }
-
-    /**
-     * Les séries qui ne peuvent pas établir de record.
-     *
-     * @param  \App\Models\Set  $set  La série à examiner.
-     */
-    private function shouldSkipSync(Set $set): bool
-    {
-        /*
-         * `! $set->weight` etait vrai pour null comme pour zero. Les deux cas
-         * doivent bien etre ignores — une serie a zero kilo ou zero repetition
-         * ne produit que des records nuls — mais le code disait « non renseigne »
-         * en pensant « nul ou zero ». Un poids negatif, lui, passait.
-         *
-         * `is_completed` manquait, et c'est le plus grave : l'interface cree
-         * chaque serie decochee, puis l'utilisateur la coche une fois faite. Un
-         * poids saisi mais jamais coche — une intention, pas un souleve —
-         * devenait donc un record personnel.
-         */
-        return $set->is_warmup
-            || ! $set->is_completed
-            || $set->weight === null || $set->weight <= 0.0
-            || $set->reps === null || $set->reps <= 0;
-    }
-
-    /**
-     * Une seule passe sur les series, trois classements.
-     *
-     * Trois requetes `ORDER BY … LIMIT 1` seraient trois balayages : aucun index
-     * ne couvre un tri sur une expression, donc chacune relit tout. Les fonctions
-     * de fenetrage classent les criteres en une lecture et ne rendent que les
-     * lignes qui gagnent, plus les ex aequo du 1RM.
-     *
-     * Le 1RM est preselectionne, pas classe (#2358) : `gagnantes()` departage
-     * en PHP, dont l'arrondi fait foi. `cle_1rm` vaut trente fois la valeur en
-     * centimes, sans division ; deux valeurs arrondies au centieme ne sont a
-     * egalite ou a l'envers que si les valeurs exactes different de moins de
-     * 30 unites (31 par prudence).
-     */
-    private const string CLASSEMENT = <<<'SQL'
-        select * from (
-            select sets.id, sets.weight, sets.reps, workouts.started_at as obtenu,
-                   workout_lines.workout_id,
-                   row_number() over (order by sets.weight desc, sets.id asc) as rang_max_weight,
-                   sets.weight * 100 * (30 + case when sets.reps <= 1 then 0 else sets.reps end) as cle_1rm,
-                   max(sets.weight * 100 * (30 + case when sets.reps <= 1 then 0 else sets.reps end)) over () as cle_1rm_max,
-                   row_number() over (order by sets.weight * sets.reps desc, sets.id asc) as rang_max_volume_set
-              from sets
-              join workout_lines on workout_lines.id = sets.workout_line_id
-              join workouts on workouts.id = workout_lines.workout_id
-             where workout_lines.user_id = ?
-               and workout_lines.exercise_id = ?
-               and sets.is_warmup = 0
-               and sets.is_completed = 1
-               and sets.weight > 0
-               and sets.reps > 0
-        ) as classees
-        where rang_max_weight = 1 or rang_max_volume_set = 1 or cle_1rm >= cle_1rm_max - 31
-        SQL;
 
     /**
      * Reconstruit les records d'un exercice à partir des séries qui existent
@@ -282,6 +223,182 @@ final class PersonalRecordService
 
             return $retires;
         });
+    }
+
+    /**
+     * Ce que `recompute()` écrirait pour chaque type suivi : la valeur, et la
+     * série gagnante qui la donne. Un type sans série éligible n'y figure pas.
+     *
+     * Le contrôle de cohérence y compare chaque record (#1984) : le même
+     * classement et la même mesure que la reconstruction, pour qu'une
+     * seconde définition du meilleur ne diverge pas de la première.
+     *
+     * @return array<string, array{valeur: float, serie: int}>
+     */
+    public function recordsAttendus(int $idUtilisateur, int $idExercice): array
+    {
+        $attendus = [];
+
+        foreach ($this->gagnantes($idUtilisateur, $idExercice) as $type => $meilleure) {
+            [$valeur] = $this->mesurer($type, $meilleure['poids'], $meilleure['repetitions']);
+
+            $attendus[$type] = ['valeur' => $valeur, 'serie' => $meilleure['id']];
+        }
+
+        return $attendus;
+    }
+
+    /** Retient ce que la serie detient, tant que la base le sait encore. */
+    public function retenirTypesDetenus(Set $set): void
+    {
+        $set->setAttribute('records_detenus', $this->typesDetenusPar($set));
+    }
+
+    /** @return list<string>|null */
+    public function typesRetenus(Set $set): ?array
+    {
+        $retenus = $set->getAttribute('records_detenus');
+
+        if (! is_array($retenus)) {
+            return null;
+        }
+
+        return array_values(array_filter($retenus, is_string(...)));
+    }
+
+    /**
+     * Ne reconstruit que si la série modifiée est celle qu'un record désigne.
+     *
+     * Appelable à chaque enregistrement sans crainte : la question tient en une
+     * lecture d'index, et la quasi-totalité des séries ne détiennent rien.
+     *
+     * La question se pose sous le verrou de l'exercice (#1984), dans la même
+     * section que la reconstruction. Posée avant, elle croisait la
+     * synchronisation de la série elle-même, partie sur l'ancienne valeur :
+     * « rien », parce que la synchronisation n'avait pas encore écrit, puis
+     * la synchronisation écrivait l'ancienne valeur, et le record restait.
+     */
+    public function refreshRecordsHeldBy(Set $set, ?User $user = null): void
+    {
+        /**
+         * Seulement les records que cette série détient vraiment. Reconstruire
+         * les trois irait au-delà du changement et remettrait à plat des records
+         * que cette série ne touche pas — une série qui bat le 1RM sans battre
+         * le poids maximal entraînerait ce dernier avec elle.
+         */
+        /*
+         * Les valeurs de l'enumeration, pas ses instances : `type` est cast, donc
+         * une comparaison stricte contre les cles textuelles plus bas ne
+         * correspondrait jamais et la reconstruction ne selectionnerait
+         * silencieusement rien.
+         *
+         * Le detour defensif qui etait ici — `instanceof BackedEnum`, sinon
+         * `is_string`, sinon chaine vide — supposait que `pluck()` puisse rendre
+         * autre chose qu'une instance. Mesure faite : il applique le cast et rend
+         * toujours un `PersonalRecordType`. La moitie de l'aiguillage etait donc
+         * morte, avec ses quatre mutants, et le `filter()` qui ecartait la chaine
+         * vide n'avait rien a ecarter.
+         */
+        $this->reconstruireSousLeVerrou($set, $user, fn (): array => $this->typesDetenusPar($set));
+    }
+
+    /** @return list<string> */
+    public function typesDetenusPar(Set $set): array
+    {
+        return array_values(
+            PersonalRecord::query()
+                ->where('set_id', $set->id)
+                ->get(['type'])
+                ->map(fn (PersonalRecord $record): string => $record->type->value)
+                ->all()
+        );
+    }
+
+    /**
+     * Reconstruit, pour la série qui s'en va, les records qu'elle détenait.
+     *
+     * La garde ci-dessus ne sert à rien après une suppression :
+     * `personal_records.set_id` est remis à null par la base à l'instant où la
+     * ligne part, si bien qu'au moment où `deleted` se déclenche, plus rien
+     * n'avoue que la série détenait quoi que ce soit. `Set::deleting` retient
+     * donc ce qu'elle détenait (`retenirTypesDetenus()`), hors du verrou.
+     *
+     * Une synchronisation de la même série peut écrire entre cette lecture et
+     * la suppression, et ses records perdent alors leur série (#1984). Sous le
+     * verrou, la reconstruction reprend aussi les records de l'exercice restés
+     * sans série : aucun ne tient, `reconstruire()` les rattache toujours à
+     * une série.
+     *
+     * @param  list<string>|null  $types  Les records retenus avant la suppression ; null les reconstruit tous.
+     */
+    public function refreshFor(Set $set, ?User $user = null, ?array $types = null): void
+    {
+        $this->reconstruireSousLeVerrou(
+            $set,
+            $user,
+            fn (int $idUtilisateur, int $idExercice): ?array => $types === null
+                ? null
+                : array_values(array_unique([...$types, ...$this->typesSansSerie($idUtilisateur, $idExercice)])),
+        );
+    }
+
+    /**
+     * Établit un record d'un type donné, s'il dépasse celui qui tient.
+     *
+     * @param  \App\Models\User  $user  L'auteur du record.
+     * @param  int  $idExercice  L'exercice concerné.
+     * @param  string  $type  Le type de record : 'max_weight', 'max_1rm' ou 'max_volume_set'.
+     * @param  float  $value  La valeur du record.
+     * @param  float|null  $secondary  La valeur qui l'accompagne, par exemple les répétitions du poids maximal.
+     * @param  \App\Models\Set  $set  La série qui l'a établi.
+     * @param  \App\Models\PersonalRecord|null  $pr  Le record en place, s'il y en a un.
+     * @return \App\Models\PersonalRecord|null Le record que la série vient d'établir, à annoncer une fois le verrou rendu.
+     */
+    protected function update(User $user, int $idExercice, string $type, float $value, ?float $secondary, Set $set, ?PersonalRecord $pr): ?PersonalRecord
+    {
+        /*
+         * À valeur arrondie égale, le 1RM revient à la série la plus ancienne
+         * (plus petit identifiant), comme la reconstruction : le détenteur ne
+         * dépend alors pas de l'ordre dans lequel les séries arrivent. Ce
+         * changement de détenteur n'est pas un record battu : rien n'est annoncé.
+         */
+        $parLAnciennete = (int) ($type === 'max_1rm');
+
+        if ($pr !== null && [round($value, 2), -$set->id * $parLAnciennete] <= [round((float) $pr->value, 2), -(int) $pr->set_id * $parLAnciennete]) {
+            return null;
+        }
+
+        $battu = round($value, 2) > round((float) $pr?->value, 2);
+
+        $this->noterUneEcriture($user->id, $idExercice);
+        $pr ??= new PersonalRecord(['user_id' => $user->id, 'exercise_id' => $idExercice, 'type' => $type]);
+        $pr->fill(['value' => $value, 'secondary_value' => $secondary, 'workout_id' => $set->workoutLine->workout_id, 'set_id' => $set->id, 'achieved_at' => $set->workoutLine->workout->debutALHeureMurale()])->save();
+
+        return $battu ? $pr : null;
+    }
+
+    /**
+     * Les séries qui ne peuvent pas établir de record.
+     *
+     * @param  \App\Models\Set  $set  La série à examiner.
+     */
+    private function shouldSkipSync(Set $set): bool
+    {
+        /*
+         * `! $set->weight` etait vrai pour null comme pour zero. Les deux cas
+         * doivent bien etre ignores — une serie a zero kilo ou zero repetition
+         * ne produit que des records nuls — mais le code disait « non renseigne »
+         * en pensant « nul ou zero ». Un poids negatif, lui, passait.
+         *
+         * `is_completed` manquait, et c'est le plus grave : l'interface cree
+         * chaque serie decochee, puis l'utilisateur la coche une fois faite. Un
+         * poids saisi mais jamais coche — une intention, pas un souleve —
+         * devenait donc un record personnel.
+         */
+        return $set->is_warmup
+            || ! $set->is_completed
+            || $set->weight === null || $set->weight <= 0.0
+            || $set->reps === null || $set->reps <= 0;
     }
 
     /**
@@ -504,29 +621,6 @@ final class PersonalRecordService
     }
 
     /**
-     * Ce que `recompute()` écrirait pour chaque type suivi : la valeur, et la
-     * série gagnante qui la donne. Un type sans série éligible n'y figure pas.
-     *
-     * Le contrôle de cohérence y compare chaque record (#1984) : le même
-     * classement et la même mesure que la reconstruction, pour qu'une
-     * seconde définition du meilleur ne diverge pas de la première.
-     *
-     * @return array<string, array{valeur: float, serie: int}>
-     */
-    public function recordsAttendus(int $idUtilisateur, int $idExercice): array
-    {
-        $attendus = [];
-
-        foreach ($this->gagnantes($idUtilisateur, $idExercice) as $type => $meilleure) {
-            [$valeur] = $this->mesurer($type, $meilleure['poids'], $meilleure['repetitions']);
-
-            $attendus[$type] = ['valeur' => $valeur, 'serie' => $meilleure['id']];
-        }
-
-        return $attendus;
-    }
-
-    /**
      * La serie gagnante de chaque type, par type.
      *
      * @return array<string, array{id: int, poids: float, repetitions: int, seance: int, obtenu: string}>
@@ -603,100 +697,6 @@ final class PersonalRecordService
             'max_1rm' => [$this->calculate1RM($poids, $repetitions), $poids],
             default => [$poids * $repetitions, null],
         };
-    }
-
-    /** Retient ce que la serie detient, tant que la base le sait encore. */
-    public function retenirTypesDetenus(Set $set): void
-    {
-        $set->setAttribute('records_detenus', $this->typesDetenusPar($set));
-    }
-
-    /** @return list<string>|null */
-    public function typesRetenus(Set $set): ?array
-    {
-        $retenus = $set->getAttribute('records_detenus');
-
-        if (! is_array($retenus)) {
-            return null;
-        }
-
-        return array_values(array_filter($retenus, is_string(...)));
-    }
-
-    /**
-     * Ne reconstruit que si la série modifiée est celle qu'un record désigne.
-     *
-     * Appelable à chaque enregistrement sans crainte : la question tient en une
-     * lecture d'index, et la quasi-totalité des séries ne détiennent rien.
-     *
-     * La question se pose sous le verrou de l'exercice (#1984), dans la même
-     * section que la reconstruction. Posée avant, elle croisait la
-     * synchronisation de la série elle-même, partie sur l'ancienne valeur :
-     * « rien », parce que la synchronisation n'avait pas encore écrit, puis
-     * la synchronisation écrivait l'ancienne valeur, et le record restait.
-     */
-    public function refreshRecordsHeldBy(Set $set, ?User $user = null): void
-    {
-        /**
-         * Seulement les records que cette série détient vraiment. Reconstruire
-         * les trois irait au-delà du changement et remettrait à plat des records
-         * que cette série ne touche pas — une série qui bat le 1RM sans battre
-         * le poids maximal entraînerait ce dernier avec elle.
-         */
-        /*
-         * Les valeurs de l'enumeration, pas ses instances : `type` est cast, donc
-         * une comparaison stricte contre les cles textuelles plus bas ne
-         * correspondrait jamais et la reconstruction ne selectionnerait
-         * silencieusement rien.
-         *
-         * Le detour defensif qui etait ici — `instanceof BackedEnum`, sinon
-         * `is_string`, sinon chaine vide — supposait que `pluck()` puisse rendre
-         * autre chose qu'une instance. Mesure faite : il applique le cast et rend
-         * toujours un `PersonalRecordType`. La moitie de l'aiguillage etait donc
-         * morte, avec ses quatre mutants, et le `filter()` qui ecartait la chaine
-         * vide n'avait rien a ecarter.
-         */
-        $this->reconstruireSousLeVerrou($set, $user, fn (): array => $this->typesDetenusPar($set));
-    }
-
-    /** @return list<string> */
-    public function typesDetenusPar(Set $set): array
-    {
-        return array_values(
-            PersonalRecord::query()
-                ->where('set_id', $set->id)
-                ->get(['type'])
-                ->map(fn (PersonalRecord $record): string => $record->type->value)
-                ->all()
-        );
-    }
-
-    /**
-     * Reconstruit, pour la série qui s'en va, les records qu'elle détenait.
-     *
-     * La garde ci-dessus ne sert à rien après une suppression :
-     * `personal_records.set_id` est remis à null par la base à l'instant où la
-     * ligne part, si bien qu'au moment où `deleted` se déclenche, plus rien
-     * n'avoue que la série détenait quoi que ce soit. `Set::deleting` retient
-     * donc ce qu'elle détenait (`retenirTypesDetenus()`), hors du verrou.
-     *
-     * Une synchronisation de la même série peut écrire entre cette lecture et
-     * la suppression, et ses records perdent alors leur série (#1984). Sous le
-     * verrou, la reconstruction reprend aussi les records de l'exercice restés
-     * sans série : aucun ne tient, `reconstruire()` les rattache toujours à
-     * une série.
-     *
-     * @param  list<string>|null  $types  Les records retenus avant la suppression ; null les reconstruit tous.
-     */
-    public function refreshFor(Set $set, ?User $user = null, ?array $types = null): void
-    {
-        $this->reconstruireSousLeVerrou(
-            $set,
-            $user,
-            fn (int $idUtilisateur, int $idExercice): ?array => $types === null
-                ? null
-                : array_values(array_unique([...$types, ...$this->typesSansSerie($idUtilisateur, $idExercice)])),
-        );
     }
 
     /**
@@ -920,7 +920,6 @@ final class PersonalRecordService
      */
     private function sousLeVerrou(int $idUtilisateur, int $idExercice, Closure $section): mixed
     {
-        /** @var TResultat */
         return Cache::lock("records:{$idUtilisateur}:{$idExercice}", self::VIE_DU_VERROU)
             ->block(self::ATTENTE_DU_VERROU, function () use ($idUtilisateur, $idExercice, $section): mixed {
                 try {

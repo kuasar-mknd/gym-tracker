@@ -18,26 +18,6 @@ class EditExercise extends EditRecord
     protected static string $resource = ExerciseResource::class;
 
     /**
-     * Meme raison qu'a la creation : `user_id` n'est pas dans le `$fillable`.
-     *
-     * `EditRecord` appelle `$record->update($data)`, donc l'edition empruntait
-     * exactement le meme chemin d'assignation en masse que la creation — et
-     * perdait la meme valeur en silence en production (#1352).
-     *
-     * Un exercice du catalogue n'a pas de compte : le champ vide reste vide
-     * (`ValeurLue::entier()`), là où `(int)` en faisait le compte 0, que la
-     * clé étrangère refusait, et l'enregistrement finissait en 500 (#2071).
-     *
-     * @param  array<string, mixed>  $data
-     */
-    #[\Override]
-    protected function handleRecordUpdate(Model $record, array $data): Model
-    {
-        /** @var Exercise $record */
-        return self::modifier($record, $data);
-    }
-
-    /**
      * L'écriture de la page, que l'action de modification de la table reprend
      * (`ExercisesTable`) : sans elle, l'action enregistrait par
      * `$record->update($data)`, que le mode strict refusait pour `user_id` et
@@ -66,6 +46,28 @@ class EditExercise extends EditRecord
         $record->save();
 
         return $record;
+    }
+
+    /**
+     * Meme raison qu'a la creation : `user_id` n'est pas dans le `$fillable`.
+     *
+     * `EditRecord` appelle `$record->update($data)`, donc l'edition empruntait
+     * exactement le meme chemin d'assignation en masse que la creation — et
+     * perdait la meme valeur en silence en production (#1352).
+     *
+     * Un exercice du catalogue n'a pas de compte : le champ vide reste vide
+     * (`ValeurLue::entier()`), là où `(int)` en faisait le compte 0, que la
+     * clé étrangère refusait, et l'enregistrement finissait en 500 (#2071).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    #[\Override]
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        /** @var Exercise $exercice */
+        $exercice = $record;
+
+        return self::modifier($exercice, $data);
     }
 
     #[\Override]

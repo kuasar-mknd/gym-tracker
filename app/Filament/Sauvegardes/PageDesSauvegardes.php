@@ -47,12 +47,6 @@ final class PageDesSauvegardes extends Backups
         return [...Arr::wrap(parent::getRouteMiddleware($panel)), NeTelechargeQueSiLeDossierRepond::class];
     }
 
-    #[\Override]
-    protected function getHeaderActions(): array
-    {
-        return $this->dossierDesSauvegardesRepond() ? parent::getHeaderActions() : [];
-    }
-
     /**
      * Met une sauvegarde en file, pour qui peut en créer et si le dossier
      * répond.
@@ -82,6 +76,12 @@ final class PageDesSauvegardes extends Backups
         }
 
         parent::create($type);
+    }
+
+    #[\Override]
+    protected function getHeaderActions(): array
+    {
+        return $this->dossierDesSauvegardesRepond() ? parent::getHeaderActions() : [];
     }
 
     /**

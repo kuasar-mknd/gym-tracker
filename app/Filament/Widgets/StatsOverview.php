@@ -31,20 +31,28 @@ class StatsOverview extends StatsOverviewWidget
         $administrateur = Filament::auth()->user();
         $peutListerLesComptes = $administrateur?->can('ViewAny:User') === true;
 
+        $tuilesDesSeances = [];
+
+        if ($administrateur?->can('ViewAny:Workout') === true) {
+            $tuilesDesSeances[] = Stat::make('Séances du jour', $this->getWorkoutsTodayCount())
+                ->description("Séances commencées aujourd'hui")
+                ->descriptionIcon('heroicon-m-clock')
+                ->color('warning');
+        }
+
+        $tuilesDesExercices = [];
+
+        if ($administrateur?->can('ViewAny:Exercise') === true) {
+            $tuilesDesExercices[] = Stat::make('Exercices communs', Exercise::whereNull('user_id')->count())
+                ->description('Taille de la bibliothèque commune')
+                ->descriptionIcon('heroicon-m-book-open')
+                ->color('primary');
+        }
+
         return [
             ...($peutListerLesComptes ? $this->tuilesDeComptes() : []),
-            ...($administrateur?->can('ViewAny:Workout') === true ? [
-                Stat::make('Séances du jour', $this->getWorkoutsTodayCount())
-                    ->description("Séances commencées aujourd'hui")
-                    ->descriptionIcon('heroicon-m-clock')
-                    ->color('warning'),
-            ] : []),
-            ...($administrateur?->can('ViewAny:Exercise') === true ? [
-                Stat::make('Exercices communs', Exercise::whereNull('user_id')->count())
-                    ->description('Taille de la bibliothèque commune')
-                    ->descriptionIcon('heroicon-m-book-open')
-                    ->color('primary'),
-            ] : []),
+            ...$tuilesDesSeances,
+            ...$tuilesDesExercices,
         ];
     }
 

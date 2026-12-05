@@ -57,15 +57,12 @@ final class DemarrerUnJeuneAction
      */
     public function execute(User $user, array $donnees): Fast
     {
-        /** @var Fast $jeune */
-        $jeune = self::sousLeVerrou($user, function () use ($user, $donnees): Fast {
+        return self::sousLeVerrou($user, function () use ($user, $donnees): Fast {
             if ($user->fasts()->where('status', 'active')->exists()) {
                 throw ValidationException::withMessages(['base' => self::MESSAGE]);
             }
 
             return $user->fasts()->create([...$donnees, 'status' => 'active']);
         });
-
-        return $jeune;
     }
 }

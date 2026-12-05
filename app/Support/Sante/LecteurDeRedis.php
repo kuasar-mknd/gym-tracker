@@ -29,8 +29,6 @@ class LecteurDeRedis
      * chaque démarrage, qui ne dit rien de l'hôte ni d'une clé : le contrôle
      * le garde d'un passage à l'autre pour voir un redémarrage, et rien ne
      * l'affiche.
-     *
-     * @var list<string>
      */
     public const array CHAMPS = [
         'redis_version',
@@ -59,8 +57,6 @@ class LecteurDeRedis
     /**
      * Ce que le relevé imprime tel quel, dans cet ordre, après la version et
      * la mémoire : jamais une quantité de mémoire.
-     *
-     * @var list<string>
      */
     private const array RELEVES_TELS_QUELS = [
         'maxmemory_policy',

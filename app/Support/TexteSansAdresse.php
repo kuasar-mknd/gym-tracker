@@ -53,10 +53,7 @@ final class TexteSansAdresse
      * apostrophe, chevrons, crochets, virgule, point-virgule, deux-points,
      * barres obliques, et `@` lui-même.
      */
-    private const string ADRESSE = '~(?<![^\s"\'<>\[\],;:@/\\\\])'
-        .'(?:"[^"\r\n]*+"|[^\s"\'<>\[\],;:@/\\\\]++)'
-        .'@'
-        .'(?:\[[^\]\s]*+\]|[^\s"\'<>\[\],;:@/\\\\]++)~';
+    private const string ADRESSE = '~(?<![^\s"\'<>\[\],;:@/\\\\])(?:"[^"\r\n]*+"|[^\s"\'<>\[\],;:@/\\\\]++)@(?:\[[^\]\s]*+\]|[^\s"\'<>\[\],;:@/\\\\]++)~';
 
     /**
      * Ce qui remplace un texte que l'expression n'a pas su lire : rien de

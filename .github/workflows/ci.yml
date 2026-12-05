@@ -812,7 +812,7 @@ jobs:
                   [ "$hautes" = "0" ]
 
             - name: PHP Insights
-              run: ./vendor/bin/phpinsights analyse --no-interaction --min-quality=90 --min-complexity=90 --min-architecture=90 --min-style=90
+              run: ./vendor/bin/phpinsights analyse --no-interaction --min-quality=94 --min-complexity=90 --min-architecture=91 --min-style=97
 
             - name: Larastan Analysis
               run: ./vendor/bin/phpstan analyse --memory-limit=2G

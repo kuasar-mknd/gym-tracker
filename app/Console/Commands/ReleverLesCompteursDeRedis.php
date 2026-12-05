@@ -20,7 +20,6 @@ use Throwable;
  */
 final class ReleverLesCompteursDeRedis extends Command
 {
-    /** @var array<string, string> */
     private const array INSTANCES = ['donnees' => 'Instance des données', 'cache' => 'Instance du cache'];
 
     #[\Override]

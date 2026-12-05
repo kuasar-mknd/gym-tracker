@@ -40,9 +40,6 @@ class ActiverLesEnvoisPushRequest extends FormRequest
      */
     public function types(): array
     {
-        /** @var list<string> $types */
-        $types = $this->validated('types');
-
-        return $types;
+        return array_values(array_filter($this->safe()->array('types'), is_string(...)));
     }
 }

@@ -16,6 +16,21 @@ class EditGoal extends EditRecord
     protected static string $resource = GoalResource::class;
 
     /**
+     * L'écriture de la page, que l'action de modification de la table reprend
+     * (`GoalsTable`) : sans elle, l'action enregistrait par
+     * `$record->update($data)`, que le mode strict refusait pour `user_id` et
+     * que la production faisait sans lui, en silence (#2071). Elle passe par
+     * `GoalResource::enregistrer()`, qui recalcule l'avancement de l'objectif
+     * par son écrivain (#1513).
+     *
+     * @param  array<mixed>  $data
+     */
+    public static function modifier(Goal $record, array $data): Goal
+    {
+        return GoalResource::enregistrer($record, $data);
+    }
+
+    /**
      * Meme raison qu'a la creation : `user_id` n'est pas dans le `$fillable`.
      *
      * `EditRecord` appelle `$record->update($data)`, donc l'edition empruntait
@@ -40,25 +55,12 @@ class EditGoal extends EditRecord
     #[\Override]
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        /** @var Goal $record */
-        return tap(self::modifier($record, $data), function (): void {
+        /** @var Goal $objectif */
+        $objectif = $record;
+
+        return tap(self::modifier($objectif, $data), function (): void {
             $this->refreshFormData(['current_value', 'completed_at', 'start_value']);
         });
-    }
-
-    /**
-     * L'écriture de la page, que l'action de modification de la table reprend
-     * (`GoalsTable`) : sans elle, l'action enregistrait par
-     * `$record->update($data)`, que le mode strict refusait pour `user_id` et
-     * que la production faisait sans lui, en silence (#2071). Elle passe par
-     * `GoalResource::enregistrer()`, qui recalcule l'avancement de l'objectif
-     * par son écrivain (#1513).
-     *
-     * @param  array<mixed>  $data
-     */
-    public static function modifier(Goal $record, array $data): Goal
-    {
-        return GoalResource::enregistrer($record, $data);
     }
 
     #[\Override]
