@@ -134,7 +134,7 @@ const lireUneCopieDuMagasin = (adresse) => magasinDesCopies().lireUneCopie(adres
  * `lancements`) s'ajoutent à la bibliothèque quand elle ne les a pas : la
  * séance les nomme, et on peut en ajouter de nouveau.
  *
- * C'est une visite côté client (`router.push`, ou `replace`) : elle n'émet pas
+ * C'est une visite côté client (`router.push`) : elle n'émet pas
  * `beforeUpdate`, sur lequel une séance ouverte fige ce qu'elle garde dans
  * l'historique (`useSeanceEtSaFile`). `EVENEMENT_AVANT_UNE_COPIE` part donc
  * d'abord, avec la page qui arrive. La bibliothèque d'exercices et les
