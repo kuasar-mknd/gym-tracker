@@ -280,9 +280,10 @@ jobs:
                     #
                     # Limites : le double de la plus longue des mesures de la
                     # part, arrondi aux cinq minutes (55,4 -> 115).
+                    # Mesure du 05/12/2026 sur main 856a0782 : 90,15 % : 32 mutants non tués sur 325.
                     - scope: 'App\Services\PersonalRecordService'
                       timeout: 115
-                      min: 82
+                      min: 90
                     # Tout App\Services sauf PersonalRecordService, Stats et le
                     # diagnostic, que les parts voisines mutent : `ignore` passe
                     # a `--ignore` (un dossier y vaut tout ce qu'il contient), et
@@ -294,51 +295,48 @@ jobs:
                     # reference : 145. La plus longue des sept, donc la premiere
                     # a couper quand elle debordera, d'apres les mutants les plus
                     # lents de son rapport.
+                    # Mesure du 05/12/2026 sur main 856a0782 : 94,54 % : 32 sur 586.
                     - scope: 'App\Services'
                       ignore: 'app/Services/PersonalRecordService.php,app/Services/Stats,app/Services/Diagnostic'
                       timeout: 145
                       min: 94
                     # 83 sous 83,76 : 44 survivants sur 271. Une mesure, 20,2
                     # minutes derriere 198 s de reference : 45.
+                    # Mesure du 05/12/2026 sur main 856a0782 : 100,00 % : 180 mutants tués sur 180.
                     - scope: 'App\Services\Stats'
                       timeout: 45
-                      min: 83
+                      min: 100
                     # Le diagnostic sauf ses projections : expurgation,
                     # enveloppe, fenetre, ValeurLue. 88 sous 88,75 : 36
                     # survivants sur 320. 35,2 minutes derriere 317 s : 75.
+                    # Mesure du 05/12/2026 sur main 856a0782 : 89,12 % : 48 sur 441.
                     - scope: 'App\Services\Diagnostic'
                       ignore: 'app/Services/Diagnostic/Projections'
                       timeout: 75
-                      min: 88
+                      min: 89
                     # Les projections : chacune lit une table d'erreurs, de
                     # files ou de taches, et ses tests en remplissent des
                     # milliers de lignes ; leurs mutants les plus lents passent
                     # deux minutes. 91 sous 91,57 : 29 survivants sur 344. 56,1
                     # minutes derriere 339 s, la reference la plus lente des
                     # trois mesures : 115.
+                    # Mesure du 05/12/2026 sur main 856a0782 : 97,68 % : 13 sur 560.
                     - scope: 'App\Services\Diagnostic\Projections'
                       timeout: 115
-                      min: 91
-                    # 95 et non 97, contrairement aux deux autres parts qui se posent
-                    # a un point sous leur mesure. La raison est le nombre
-                    # d'observations, pas la prudence : Services et Policies ont
-                    # quatre nocturnes derriere elles, Actions en a UNE avec son
-                    # corpus de tests neuf. Le determinisme du score est etabli pour
-                    # du code deja mesure quatre fois, pas pour 1 465 lignes de tests
-                    # ecrites hier, dont certaines figent une horloge et comptent des
-                    # requetes.
-                    #
-                    # A resserrer a 97 apres deux nocturnes vertes de plus. Ce n'est
-                    # pas une intention vague : 95 laisse passer une regression de
-                    # deux points, la ou 66 en laissait passer trente.
+                      min: 97
+                    # 96 sous 96,15 %, a un point de la mesure comme les autres parts.
+                    # L'ancien 95 attendait deux nocturnes de plus (une seule mesure
+                    # derriere un corpus de tests neuf) ; la mesure du 05/12 sur main
+                    # (1 507 mutants, 58 survivants) a leve cette reserve.
                     # App\Actions : 24 min mesurees sur quatre nocturnes, puis 31 le
                     # 3 septembre (la part est plus couverte depuis #1692) et un job
                     # annule a 30. Quarante-cinq laisse la marge que 30 n'avait plus.
                     # Le 24/10, 1 267 mutants et 95,90 % : 59,6, 37,8 et 41,2
                     # minutes sur trois runners, d'ou 120.
+                    # Mesure du 05/12/2026 sur main 856a0782 : 96,15 % : 58 sur 1 507.
                     - scope: 'App\Actions'
                       timeout: 120
-                      min: 95
+                      min: 96
                     # 99 sur une mesure a 100,00 %, 316 mutants tues sur 316.
                     #
                     # Les seize survivants qui restaient etaient tous la meme
@@ -359,9 +357,10 @@ jobs:
                     #
                     # Le 24/10 : 99,15 %, 3 survivants sur 351, et 22,7, 25,8
                     # et 39,3 minutes sur trois runners, d'ou 80.
+                    # Mesure du 05/12/2026 sur main 856a0782 : 100,00 % : 386 sur 386.
                     - scope: 'App\Policies'
                       timeout: 80
-                      min: 99
+                      min: 100
         # La version de MySQL de la production, seule : la passe juge les
         # tests, que la CI fait déjà tourner sur chaque version, et la doubler
         # doublerait des parts de trente à soixante minutes
