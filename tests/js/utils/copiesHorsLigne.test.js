@@ -12,6 +12,7 @@ import {
     creerLeMagasinDesCopies,
     magasinDesCopies,
     ouvrirLaBaseDuNavigateur,
+    oublierLesCopiesAvantUnEnvoi,
 } from '@/Utils/copiesHorsLigne'
 import { CLEF_DU_DERNIER_PRECHAUFFAGE } from '@/Utils/dernierPrechauffage'
 import { CLEF_DES_ECRITURES_ACCEPTEES, noterUneEcritureAcceptee } from '@/Utils/ecrituresAcceptees'
@@ -2098,7 +2099,14 @@ describe('l’ouverture de la base', () => {
     })
 
     it('renonce sans lever quand le navigateur refuse chaque transaction pour une autre raison', async () => {
-        const onglet = ouvrirUnOnglet({ ouvrirLaBase: () => Promise.resolve(baseSansMagasin()) })
+        let ouvertures = 0
+        const onglet = ouvrirUnOnglet({
+            ouvrirLaBase: () => {
+                ouvertures += 1
+
+                return Promise.resolve(baseSansMagasin())
+            },
+        })
 
         poserLeTemoin(cleAuHasard())
         poserLeTitulaire(7)
@@ -2111,6 +2119,8 @@ describe('l’ouverture de la base', () => {
         expect(await onglet.rouvrirLaCle({ empreinte: onglet.empreinteDuTemoin(), compte: '7', generation: 0 })).toBe(
             false,
         )
+        // Seule une connexion fermée se redemande : ici, la base reste celle de la première ouverture.
+        expect(ouvertures).toBe(1)
     })
 
     it('se ferme pendant une ouverture qui échoue, sans rien laisser en suspens', async () => {
@@ -2208,7 +2218,7 @@ describe('des copies rangées sous une autre forme que celle qu’elles ont aujo
             expect(await onglet.ecrireUneCopie(pageDeLaSeance(identifiant, { seanceEnCours: 9 }))).toBe('ecrite')
         }
 
-        // Un moteur qui compare l'élément déjà classé au suivant, comme celui de Safari sur iPhone.
+        // L'ordre des comparaisons est celui du moteur : ici, l'élément déjà classé est comparé au suivant.
         const triParLaGauche = vi.spyOn(Array.prototype, 'sort').mockImplementation(function (comparer) {
             for (let rang = 1; rang < this.length; rang += 1) {
                 const element = this[rang]
@@ -2248,7 +2258,7 @@ describe('des copies rangées sous une autre forme que celle qu’elles ont aujo
         expect((await onglet.lireUneCopie('/dashboard')).page.props).not.toHaveProperty('recentPRs')
     })
 
-    it('reprend les props différées d’une copie d’avant qui n’avait ni props ni dates', async () => {
+    it('n’a rien à reprendre d’une copie d’avant sans props ni dates, et écrit quand même', async () => {
         const onglet = ouvrirUnOnglet()
         const complete = pageDe({ deferredProps: { default: ['recentPRs'] }, props: { recentPRs: [1] } })
         const cle = await ecrireAvecUneCle(onglet, complete)
@@ -2370,7 +2380,10 @@ describe('des copies rangées sous une autre forme que celle qu’elles ont aujo
         poserLeTemoin(cleAuHasard())
         poserLeTitulaire(7)
         await onglet.ecrireUneCopie(
-            pageDeLaSeance(5, { seanceEnCours: null, props: { workout: { id: 5, ended_at: '2026-10-12T17:00:00Z' } } }),
+            pageDeLaSeance(5, {
+                seanceEnCours: null,
+                props: { workout: { id: 5, ended_at: new Date(instant - 3_600_000).toISOString() } },
+            }),
         )
 
         expect(await onglet.retirerLesSeancesQuiNeSontPlusEnCours(null)).toEqual([])
@@ -2412,13 +2425,11 @@ describe('un calcul d’empreinte ou une clé fermée que le navigateur refuse',
 })
 
 describe('l’oubli avant un envoi quand le stockage de l’appareil se refuse', () => {
-    it('rend sa fin fausse, et rouvre rien, sans jamais rejeter', async () => {
+    it('rend sa fin fausse et ne rouvre rien, sans rejeter', async () => {
         const descripteur = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
 
         poserLeTemoin(cleAuHasard())
         poserLeTitulaire(7)
-
-        const { oublierLesCopiesAvantUnEnvoi } = await import('@/Utils/copiesHorsLigne')
 
         Object.defineProperty(globalThis, 'localStorage', {
             configurable: true,
@@ -2434,11 +2445,75 @@ describe('l’oubli avant un envoi quand le stockage de l’appareil se refuse',
             await expect(avantUnEnvoi.rouvrir('7')).resolves.toBe(false)
         } finally {
             Object.defineProperty(globalThis, 'localStorage', descripteur)
+            await magasinDesCopies().fermer()
         }
     })
 })
 
 describe('la base en mémoire des tests', () => {
+    it('garde l’erreur d’une transaction annulée par le script nulle, comme un navigateur', async () => {
+        const base = await ouvrirLaBaseDuNavigateur(fabrique)
+        const transaction = base.transaction([MAGASIN_DES_PAGES], 'readwrite')
+
+        transaction.objectStore(MAGASIN_DES_PAGES).put({ chemin: '/dashboard' }).onsuccess = () => transaction.abort()
+
+        await new Promise((resoudre) => {
+            transaction.onabort = resoudre
+        })
+
+        expect(transaction.error).toBeNull()
+    })
+
+    it('fait remonter l’échec d’une requête à sa transaction avant qu’elle ne s’annule, et la déclare en erreur', async () => {
+        const quota = new DOMException('Plus de place', 'QuotaExceededError')
+        const base = await ouvrirLaBaseDuNavigateur(fabrique)
+
+        fabrique.declarerUnePanne((magasin, methode, mode) =>
+            magasin === MAGASIN_DES_PAGES && methode === 'put' && mode === 'readwrite' ? quota : null,
+        )
+
+        const transaction = base.transaction([MAGASIN_DES_PAGES], 'readwrite')
+        const evenements = []
+        const demande = transaction.objectStore(MAGASIN_DES_PAGES).put({ chemin: '/dashboard' })
+
+        demande.onerror = () => evenements.push(['requête', demande.error])
+        transaction.onerror = () => evenements.push(['transaction', transaction.error])
+
+        await new Promise((resoudre) => {
+            transaction.onabort = resoudre
+        })
+
+        expect(evenements).toEqual([
+            ['requête', quota],
+            ['transaction', null],
+        ])
+        expect(transaction.error).toBe(quota)
+        expect(copiesRangees().size).toBe(0)
+    })
+
+    it('ne fait échouer que ce que la panne désigne, et la panne se retire', async () => {
+        const base = await ouvrirLaBaseDuNavigateur(fabrique)
+        const lire = (magasin) => {
+            const transaction = base.transaction([magasin], 'readonly')
+
+            return new Promise((resoudre, rejeter) => {
+                const demande = transaction.objectStore(magasin).getAll()
+
+                demande.onsuccess = () => resoudre(demande.result)
+                demande.onerror = () => rejeter(demande.error)
+            })
+        }
+
+        fabrique.declarerUnePanne((magasin) => (magasin === MAGASIN_DES_PAGES ? new Error('Disque refusé') : null))
+
+        await expect(lire(MAGASIN_DES_PAGES)).rejects.toThrow('Disque refusé')
+        await expect(lire(MAGASIN_DE_L_ETAT)).resolves.toEqual([])
+
+        fabrique.declarerUnePanne(null)
+
+        await expect(lire(MAGASIN_DES_PAGES)).resolves.toEqual([])
+    })
+
     it('refuse une requête faite après avoir attendu autre chose, comme un navigateur', async () => {
         const base = await ouvrirLaBaseDuNavigateur(fabrique)
         const transaction = base.transaction([MAGASIN_DES_PAGES], 'readwrite')

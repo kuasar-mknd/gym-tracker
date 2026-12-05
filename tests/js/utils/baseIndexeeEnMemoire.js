@@ -353,13 +353,16 @@ class ConnexionSimulee {
  * `perdreLesConnexions` ferme chaque connexion ouverte comme le navigateur
  * la ferme de lui-même (`close`), ou sans rien dire (`{ muette: true }`) ;
  * `connexions` les rend toutes, chacune avec le nombre de transactions
- * qu'elle a refusées une fois fermée.
+ * qu'elle a refusées une fois fermée. `declarerUnePanne` fait échouer les
+ * requêtes qu'on désigne (quota atteint, disque refusé) : l'erreur arrive à
+ * la requête, puis à la transaction, qui s'annule.
  *
  * @returns {{
  *   open: (nom: string, version?: number) => DemandeSimulee,
  *   bases: Map<string, { version: number, magasins: Map<string, { cheminDeLaCle: string | null, enregistrements: Map<unknown, unknown> }> }>,
  *   ouvertures: () => number,
  *   connexions: () => ConnexionSimulee[],
+ *   declarerUnePanne: (decider: ((magasin: string, methode: string, mode: string) => Error | null | undefined) | null) => void,
  *   perdreLesConnexions: (options?: { muette?: boolean }) => void,
  *   enregistrements: (base: string, magasin: string) => Map<unknown, unknown>,
  *   auRepos: () => Promise<void>,

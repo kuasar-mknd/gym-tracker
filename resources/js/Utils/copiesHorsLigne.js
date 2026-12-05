@@ -1874,14 +1874,14 @@ export const oublierLesCopiesAvantUnEnvoi = () => {
         const empreinte = magasin.empreinteDuTemoin()
         const fini = magasin.oublierLesCopies({ fermerLeTemoin: true }).catch(() => false)
         const generation = magasin.generationCourante()
-        const rouvrirLaCle = (compte) => magasin.rouvrirLaCle({ empreinte, compte, generation })
+        const rouvrir = (compte) => {
+            const rouverte = fini.then(() => magasin.rouvrirLaCle({ empreinte, compte, generation }))
 
-        return {
-            empreinte,
-            fini,
             /* v8 ignore next -- `rouvrirLaCle` avale chacune de ses étapes : il ne rejette jamais, le filet tient la promesse « Ne rejette jamais » */
-            rouvrir: (compte) => fini.then(() => rouvrirLaCle(compte)).catch(() => false),
+            return rouverte.catch(() => false)
         }
+
+        return { empreinte, fini, rouvrir }
     } catch {
         return { empreinte: Promise.resolve(null), fini: Promise.resolve(false), rouvrir: () => Promise.resolve(false) }
     }
