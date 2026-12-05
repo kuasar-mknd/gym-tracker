@@ -22,16 +22,19 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 ## [1.8.1] - 2026-12-05
 
 ### Ajouté
-- **Un journal des navigations lentes, lu au panneau** (#2545) : le navigateur signale à `POST /navigations-lentes` (204) toute navigation de plus d'une seconde, avec ses phases (attente du worker, connexion, réponse et temps du serveur, avant affichage, peinture), si c'était le premier passage, si une séance était en cours, si le worker contrôlait la page, si l'application était installée, le type de réseau et « navigateur · système ». Ni adresse IP, ni chaîne d'agent, ni adresse de page n'est gardée ; la page doit être l'une de celles de l'application. La collecte est plafonnée par compte, par adresse et au total, et les lignes se purgent au bout de 30 jours. Le panneau les liste en lecture seule sous Système › « Navigations lentes ».
-- **Les navigations lentes dans le diagnostic** : `GET /diagnostic/v1/navigations-lentes`, sous une portée nouvelle `navigations-lentes`, rend les navigations lentes des vingt-quatre dernières heures groupées par destination et par type (nombre, médiane et 95e centile de la durée et de chaque phase, drapeaux, réseau, appareil), sans texte libre ni détail. Elle entre aussi dans `etat`, le résumé et `diagnostic:resume`.
-- **Des jetons de diagnostic de 90 jours** : la durée de 90 jours s'ajoute à 1, 7 et 30 jours, pour un jeton sans `texte-brut` seulement ; avec lui, un jour au plus.
+- **Un journal des navigations lentes, lu au panneau** (#2545) : le navigateur signale à `POST /navigations-lentes` (204) une navigation d'au moins une seconde (au plus une fois par page et par document, dix par document), avec ses phases (attente du worker, connexion, réponse et temps du serveur, avant affichage, peinture, fichiers de `/build/` chargés), si c'était le premier passage dans le document, si une séance était en cours, si le worker contrôlait la page, si l'application était installée, le type de réseau et « navigateur · système ». Ni adresse IP, ni chaîne d'agent, ni adresse de page n'est gardée ; la page doit être l'une de celles de l'application. La collecte est plafonnée par compte, par adresse et au total, et les lignes se purgent au bout de 30 jours. Le panneau les liste en lecture seule sous Système › « Navigations lentes ».
+- **Les navigations lentes dans le diagnostic** (#2546) : `GET /diagnostic/v1/navigations-lentes`, sous une portée nouvelle `navigations-lentes`, rend les navigations lentes des vingt-quatre dernières heures groupées par destination et par type (nombre, médiane et 95e centile de la durée et de chaque phase, drapeaux, réseau, appareil), sans texte libre ni détail. Elle entre aussi dans `etat`, le résumé et `diagnostic:resume`.
+- **Des jetons de diagnostic de 90 jours** (#2546) : la durée de 90 jours s'ajoute à 1, 7 et 30 jours, pour un jeton sans `texte-brut` seulement ; avec lui, un jour au plus.
+
+### Modifié
+- **Dépendances à jour au 05/12/2026** : @formkit/drag-and-drop 0.9.0 (le glisser des pages de séance), laravel/octane 2.26, Horizon 5.52, Pulse 1.11, Socialite 5.33, Ziggy 2.7, Telescope 5.29, laravel-health 1.42, laravel-backup 10.5.1, Dusk 8.9, chart.js 4.6.2, Vite 8.4, et les outils de développement.
 
 ### Optimisé
 - **Les quatre pages de la barre d'onglets se chargent à l'avance** (#2537) : le code de chaque page est préchargé, pour que la première ouverture d'un onglet ne paie plus son téléchargement.
 - **Les lueurs de fond ne passent plus par `filter: blur()`** (#2544) : elles sont des dégradés radiaux déjà adoucis, sans filtre. Mesuré dans le simulateur iOS, le filtre bloquait le fil principal environ 2,3 s ; l'effet sur l'iPhone n'est pas démontré, et c'est le journal ci-dessus qui le dira.
 
 ### Sécurité
-- **Avis de sécurité de Composer et de npm** (#2532, #2538, #2543) : Filament 5.12.3 et Livewire 4.4.10, laravel/framework 13.45.0, web-token/jwt-library 4.3.1, et cross-spawn, minimatch et glob mis à jour.
+- **Avis de sécurité de Composer et de npm** (#2532, #2538, #2543) : Filament 5.12.3, Livewire (4.4.10 par #2532, 4.4.11 ensuite), laravel/framework 13.45.0 (avec Symfony 8.2), web-token/jwt-library 4.3.1, et cross-spawn, minimatch et glob mis à jour.
 
 ## [1.8.0] - 2026-11-30
 
