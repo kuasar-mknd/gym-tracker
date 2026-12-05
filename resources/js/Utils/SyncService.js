@@ -249,18 +249,16 @@ const memeValeur = (a, b) =>
  * charge qu'il rend avec une autre valeur, et la valeur envoyée.
  *
  * @param {Object|null|undefined} envoye la charge partie
- * @param {Object|null|undefined} garde la ressource que le serveur rend
+ * @param {Object} garde la ressource que le serveur rend, dont `ajustementDe` a vérifié qu'elle porte un `id`
  * @returns {Object}
  */
 const ecartAvec = (envoye, garde) =>
-    garde === null || typeof garde !== 'object'
-        ? {}
-        : Object.fromEntries(
-              Object.entries(envoye ?? {}).filter(
-                  ([champ, valeur]) =>
-                      estScalaire(valeur) && Object.hasOwn(garde, champ) && !memeValeur(valeur, garde[champ]),
-              ),
-          )
+    Object.fromEntries(
+        Object.entries(envoye ?? {}).filter(
+            ([champ, valeur]) =>
+                estScalaire(valeur) && Object.hasOwn(garde, champ) && !memeValeur(valeur, garde[champ]),
+        ),
+    )
 
 /**
  * L'identifiant d'un compte tel que la file le note : une chaîne, ou null quand
@@ -1719,9 +1717,7 @@ class SyncService {
             this.annoncer('sync:retired', { queueIds: duCompte }, this.compte)
         }
 
-        if (parCompte.size > 0) {
-            window.dispatchEvent(new CustomEvent('sync:abandoned', { detail: { comptes: [...parCompte.keys()] } }))
-        }
+        window.dispatchEvent(new CustomEvent('sync:abandoned', { detail: { comptes: [...parCompte.keys()] } }))
     }
 
     /** Les entrées de file du compte connecté qui attendent encore, par leur identifiant. */
@@ -2056,7 +2052,8 @@ class SyncService {
                     continue
                 }
 
-                config = this.changerLEntree(config.id, (entree) => avecLesProduits(entree, this.produits)) ?? resolue
+                this.changerLEntree(config.id, (entree) => avecLesProduits(entree, this.produits))
+                config = resolue
             }
 
             /*
@@ -2082,10 +2079,8 @@ class SyncService {
              * sur le serveur, pas seulement oubliée ici (#1960).
              */
             if (estUneCreation(config) && config.tentee !== true) {
-                config = this.changerLEntree(config.id, (entree) => ({ ...entree, tentee: true })) ?? {
-                    ...config,
-                    tentee: true,
-                }
+                this.changerLEntree(config.id, (entree) => ({ ...entree, tentee: true }))
+                config = { ...config, tentee: true }
             }
 
             let reponse
@@ -2152,7 +2147,7 @@ class SyncService {
                         new CustomEvent('sync:auth-required', {
                             detail: {
                                 url: config.url,
-                                status: error?.response?.status ?? null,
+                                status: error.response.status,
                                 pending: this.enAttente(),
                                 refusee: config.authAttempts >= MAX_AUTH_ATTEMPTS,
                             },
