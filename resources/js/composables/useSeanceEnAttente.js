@@ -222,11 +222,9 @@ export const useSeanceEnAttente = ({
         }
     }
 
-    /* v8 ignore next -- `onUnmounted` ne tourne qu'après `onMounted`, qui remplace ce repli : il n'est jamais appelé */
     let arreterLeSuivi = () => {}
 
     if (recueSousSaCle) {
-        /* v8 ignore next -- `onUnmounted` ne tourne qu'après `onMounted`, qui remplace ce repli : il n'est jamais appelé */
         let arreterLesReponses = () => {}
 
         if (getCurrentInstance()) {

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { h, ref } from 'vue'
+import { createApp, getCurrentInstance, h, ref, watch } from 'vue'
 
 import { chargerSyncService, poserLaPage, retirerLesEcouteursDuService } from '../utils/fileHorsLigne'
 import { suivreLesPagesMontees } from '../pages/pagesMontees'
@@ -449,6 +449,37 @@ describe('une séance reçue du serveur, ouverte sous l’adresse de sa clé', (
         wrapper.unmount()
         await uneTache()
 
+        expect(routeur.visit).not.toHaveBeenCalled()
+    })
+
+    it('se démonte sans erreur quand la page part avant d’être montée', async () => {
+        const erreurs = []
+        const affichee = ref(false)
+        const Suivi = {
+            setup() {
+                module.useSeanceEnAttente({ seance: RECUE, adresse: ADRESSE, pendingIds: {}, routeur })
+
+                return () => h('div')
+            },
+        }
+        const Parent = {
+            setup() {
+                const { app } = getCurrentInstance().appContext
+
+                // Un observateur « post » passe avant les hooks de montage de l'enfant qui vient d'être posé.
+                watch(affichee, () => app.unmount(), { flush: 'post' })
+
+                return () => (affichee.value ? h(Suivi) : h('span'))
+            },
+        }
+
+        const application = createApp(Parent)
+        application.config.errorHandler = (erreur) => erreurs.push(erreur)
+        application.mount(document.createElement('div'))
+        affichee.value = true
+        await uneTache()
+
+        expect(erreurs).toEqual([])
         expect(routeur.visit).not.toHaveBeenCalled()
     })
 

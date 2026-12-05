@@ -39,12 +39,15 @@ const emit = defineEmits(['ouvrir'])
 /** La séance attend la file : elle s'ouvre côté client. */
 const enAttente = computed(() => typeof props.workout.enAttenteDe === 'string')
 
+/** L'identifiant que le serveur a donné à la séance : lu seulement quand elle n'est pas en attente. */
+const identifiantDuServeur = computed(() => props.workout.id)
+
 const lien = computed(() => (enAttente.value ? 'a' : Link))
 
 const adresse = computed(() =>
     enAttente.value
         ? (adresseDUneSeanceEnAttente(props.workout.idempotency_key) ?? '#')
-        : route('workouts.show', { workout: props.workout.id }),
+        : route('workouts.show', { workout: identifiantDuServeur.value }),
 )
 
 /** @param {MouseEvent} evenement */
