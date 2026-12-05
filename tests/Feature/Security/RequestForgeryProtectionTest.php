@@ -32,7 +32,8 @@ final class RequestForgeryProtectionTest extends TestCase
 
     public function test_web_routes_are_protected_against_request_forgery(): void
     {
-        $webGroup = app('router')->getMiddlewareGroups()['web'] ?? [];
+        $webGroup = app(\Illuminate\Routing\Router::class)->getMiddlewareGroups()['web'] ?? [];
+        $this->assertIsArray($webGroup);
 
         $protection = array_filter(
             $webGroup,

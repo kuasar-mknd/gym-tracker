@@ -51,10 +51,12 @@ class PaginationReachabilityTest extends DuskTestCase
                 .'.map(el => el.getAttribute("dusk"));'
             )[0];
 
+            $this->assertIsArray($firstPage);
+            $this->assertIsArray($secondPage);
             $this->assertCount(20, $firstPage, 'The first page holds the paginator size.');
             $this->assertNotEmpty($secondPage, 'Page 2 must render the remaining sessions.');
             $this->assertEmpty(
-                array_intersect($firstPage, $secondPage),
+                collect($firstPage)->intersect($secondPage)->all(),
                 'Page 2 must show different sessions than page 1.'
             );
         });

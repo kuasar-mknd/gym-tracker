@@ -25,6 +25,9 @@ const REACHABLE_ROLE_ABILITIES = [
     'deleteAny' => 'DeleteAny:Role',
 ];
 
+/**
+ * @param  list<string>  $abilities
+ */
 function adminWithRoleAbilities(array $abilities): Admin
 {
     $admin = Admin::factory()->create();
@@ -36,7 +39,7 @@ function adminWithRoleAbilities(array $abilities): Admin
     $admin->givePermissionTo($abilities);
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-    return $admin->fresh();
+    return Admin::query()->whereKey($admin->getKey())->firstOrFail();
 }
 
 /**
@@ -69,7 +72,7 @@ function rolePolicyRole(string $nom): Role
 }
 
 it('is the policy Laravel resolves for the configured role model', function (): void {
-    $roleModel = config('permission.models.role');
+    $roleModel = config()->string('permission.models.role');
 
     expect(Gate::getPolicyFor($roleModel))->toBeInstanceOf(RolePolicy::class);
 });

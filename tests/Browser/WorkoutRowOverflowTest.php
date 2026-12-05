@@ -85,6 +85,7 @@ class WorkoutRowOverflowTest extends DuskTestCase
                 .'return row.scrollWidth - row.clientWidth;'
             )[0];
 
+            $this->assertIsNumeric($overflow);
             $this->assertLessThanOrEqual(
                 1,
                 $overflow,
@@ -115,7 +116,10 @@ class WorkoutRowOverflowTest extends DuskTestCase
                 .'return [Math.round(b.width), Math.round(b.height)];'
             )[0];
 
+            $this->assertIsArray($box);
             [$width, $height] = $box;
+            $this->assertIsNumeric($width);
+            $this->assertIsNumeric($height);
 
             $this->assertGreaterThanOrEqual(40, $width, "Check button is only {$width}px wide.");
             $this->assertGreaterThanOrEqual(40, $height, "Check button is only {$height}px tall.");
@@ -143,6 +147,7 @@ class WorkoutRowOverflowTest extends DuskTestCase
                 'return document.documentElement.scrollWidth - document.documentElement.clientWidth;'
             )[0];
 
+            $this->assertIsNumeric($overflow);
             $this->assertLessThanOrEqual(1, $overflow, "The page scrolls sideways by {$overflow}px.");
         });
     }

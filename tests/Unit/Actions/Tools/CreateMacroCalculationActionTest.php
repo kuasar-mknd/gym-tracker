@@ -6,6 +6,8 @@ use App\Actions\Tools\CreateMacroCalculationAction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
+use function PHPUnit\Framework\assertIsNumeric;
+
 uses(Tests\TestCase::class, RefreshDatabase::class);
 
 test('execute maps activity level to multiplier and creates calculation', function (string $activityLevel, float $expectedMultiplier): void {
@@ -47,8 +49,9 @@ test('execute maps activity level to multiplier and creates calculation', functi
     ]);
 
     // Test the float explicitly in PHP with tolerance since DB float formats can drift
-    $dbRecord = DB::table('macro_calculations')->where('id', $calculation->id)->sole();
-    expect(round((float) $dbRecord->activity_level, 2))->toBe($roundedMultiplier);
+    $activityLevelColumn = DB::table('macro_calculations')->where('id', $calculation->id)->value('activity_level');
+    assertIsNumeric($activityLevelColumn);
+    expect(round((float) $activityLevelColumn, 2))->toBe($roundedMultiplier);
 
 })->with([
     ['sedentary', 1.20],

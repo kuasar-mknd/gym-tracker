@@ -11,6 +11,16 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function PHPUnit\Framework\assertInstanceOf;
+
+function statsVolumeEgalA(mixed $valeur, float $attendu, bool $arrondi = false): bool
+{
+    if (! is_numeric($valeur)) {
+        return false;
+    }
+
+    return ($arrondi ? round((float) $valeur) : (float) $valeur) === $attendu;
+}
 
 test('authenticated user can view stats page', function (): void {
     $this->withoutExceptionHandling();
@@ -113,11 +123,12 @@ test('stats page calculates muscle distribution correctly', function (): void {
             ->component('Stats/Index')
             ->loadDeferredProps(fn (Assert $page): \Inertia\Testing\AssertableInertia => $page
                 ->has('deferredData.performance.muscleDistribution', 2)
-                ->where('deferredData.performance.muscleDistribution', function ($distribution): bool {
-                    $chest = collect($distribution)->first(fn ($d): bool => $d['category'] === 'Pectoraux');
-                    $back = collect($distribution)->first(fn ($d): bool => $d['category'] === 'Dos');
+                ->where('deferredData.performance.muscleDistribution', function (mixed $distribution): bool {
+                    assertInstanceOf(\Illuminate\Support\Collection::class, $distribution);
+                    $volumes = collect($distribution)->pluck('volume', 'category');
 
-                    return $chest['volume'] == 1000 && $back['volume'] == 500;
+                    return statsVolumeEgalA($volumes->get('Pectoraux'), 1000.0)
+                        && statsVolumeEgalA($volumes->get('Dos'), 500.0);
                 })
             )
         );
@@ -160,9 +171,9 @@ test('stats page calculates monthly comparison correctly', function (): void {
         ->assertInertia(fn (Assert $page): \Inertia\Testing\AssertableInertia => $page
             ->component('Stats/Index')
             ->loadDeferredProps(fn (Assert $page): \Inertia\Testing\AssertableInertia => $page
-                ->where('deferredData.performance.monthlyComparison.current_volume', fn ($val): bool => round((float) $val) == 1000)
-                ->where('deferredData.performance.monthlyComparison.previous_volume', fn ($val): bool => round((float) $val) == 500)
-                ->where('deferredData.performance.monthlyComparison.percentage', fn ($val): bool => round((float) $val) == 100)
+                ->where('deferredData.performance.monthlyComparison.current_volume', fn (mixed $val): bool => statsVolumeEgalA($val, 1000.0, true))
+                ->where('deferredData.performance.monthlyComparison.previous_volume', fn (mixed $val): bool => statsVolumeEgalA($val, 500.0, true))
+                ->where('deferredData.performance.monthlyComparison.percentage', fn (mixed $val): bool => statsVolumeEgalA($val, 100.0, true))
             )
         );
 

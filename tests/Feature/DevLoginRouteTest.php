@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\get;
 
@@ -24,7 +25,5 @@ it('does not exist outside the local environment', function (): void {
 it('does not advertise itself outside the local environment', function (): void {
     User::factory()->create();
 
-    $props = get(route('login'))->viewData('page')['props'];
-
-    expect($props['is_local'])->toBeFalse();
+    get(route('login'))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('is_local', false));
 });

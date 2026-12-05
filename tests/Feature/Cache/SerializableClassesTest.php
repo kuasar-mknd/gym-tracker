@@ -42,6 +42,15 @@ final class SerializableClassesTest extends TestCase
     }
 
     /**
+     * @param  array<mixed>|\Traversable<mixed, mixed>  $items
+     * @return list<mixed>
+     */
+    private function valuesOf(array|\Traversable $items): array
+    {
+        return $items instanceof \Traversable ? iterator_to_array($items, false) : array_values($items);
+    }
+
+    /**
      * Walks the restored graph looking for the hollow objects PHP substitutes
      * for disallowed classes, and reports the original class name so a failure
      * names what to add rather than just saying something broke.
@@ -58,10 +67,10 @@ final class SerializableClassesTest extends TestCase
 
         if (is_iterable($restored)) {
             $originalItems = is_iterable($original)
-                ? collect($original)->values()->all()
+                ? $this->valuesOf($original)
                 : [];
 
-            foreach (collect($restored)->values()->all() as $index => $item) {
+            foreach ($this->valuesOf($restored) as $index => $item) {
                 $found = [...$found, ...$this->incompleteClassesIn($item, $originalItems[$index] ?? null)];
             }
         }
@@ -116,7 +125,7 @@ final class SerializableClassesTest extends TestCase
         $user->notify(new AchievementUnlocked(Achievement::factory()->create()));
 
         $this->assertSurvivesTheAllowList(
-            app(NotificationService::class)->getLatestAchievement($user->fresh()),
+            app(NotificationService::class)->getLatestAchievement($user->refresh()),
             'The cached latest achievement notification'
         );
     }
@@ -182,7 +191,9 @@ final class SerializableClassesTest extends TestCase
      */
     private function classesUnder(string $directory, ?string $namespace = null): array
     {
-        return collect(glob(app_path($directory.'/*.php')) ?: [])
+        $paths = glob(app_path($directory.'/*.php'));
+
+        return collect($paths === false ? [] : $paths)
             ->map(fn (string $path): string => 'App\\'.($namespace ?? $directory).'\\'.basename($path, '.php'))
             ->filter(fn (string $class): bool => class_exists($class) || enum_exists($class))
             ->values()

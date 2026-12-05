@@ -8,6 +8,7 @@ use App\Models\Supplement;
 use App\Models\SupplementLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -95,9 +96,12 @@ final class SupplementIndexShapeTest extends TestCase
             'low_stock_threshold' => 5,
         ]);
 
-        $props = $this->actingAs($user)
+        $page = $this->actingAs($user)
             ->get(route('supplements.index'))
-            ->viewData('page')['props']['supplements'][0];
+            ->viewData('page');
+        $this->assertIsArray($page);
+        $props = Arr::get($page, 'props.supplements.0');
+        $this->assertIsArray($props);
 
         $this->actingAs($user)
             ->put(route('supplements.update', ['supplement' => $supplement->id]), [

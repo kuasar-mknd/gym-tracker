@@ -39,7 +39,9 @@ class KeyboardNavigationTest extends DuskTestCase
                 .'return [el.tagName, el.getAttribute("href") || "", el.tabIndex];'
             )[0];
 
+            $this->assertIsArray($element);
             [$tag, $href, $tabIndex] = $element;
+            $this->assertIsString($href);
 
             $this->assertSame('A', $tag, 'The card must be an anchor, not a clickable div.');
             $this->assertStringContainsString("/exercises/{$exercise->id}", $href);
@@ -73,6 +75,7 @@ class KeyboardNavigationTest extends DuskTestCase
                 .'.map(el => el.tagName);'
             )[0];
 
+            $this->assertIsArray($tags);
             $this->assertNotEmpty($tags, 'Expected at least one selectable exercise.');
             $this->assertSame(
                 array_fill(0, count($tags), 'BUTTON'),
@@ -135,6 +138,8 @@ class KeyboardNavigationTest extends DuskTestCase
                 .'};'
             )[0];
 
+            $this->assertIsArray($cell);
+            $this->assertIsString($cell['label']);
             $this->assertSame('BUTTON', $cell['tag'], 'A calendar day must be operable, not a styled div.');
             $this->assertGreaterThanOrEqual(0, $cell['tabIndex']);
             $this->assertStringContainsString('séance', $cell['label'], 'The workout dot must have a text equivalent.');

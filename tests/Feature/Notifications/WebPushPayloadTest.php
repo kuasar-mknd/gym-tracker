@@ -101,8 +101,8 @@ describe('PersonalRecordAchieved::toWebPush', function (): void {
         $actions = new PersonalRecordAchieved($record)->toWebPush($record->user, null)->toArray()['actions'];
 
         expect($actions)->toHaveCount(1)
-            ->and($actions[0]['action'])->toBe('/stats')
-            ->and($actions[0]['title'])->toBe('Voir mes stats');
+            ->and($actions)->toHaveKey('0.action', '/stats')
+            ->and($actions)->toHaveKey('0.title', 'Voir mes stats');
     });
 });
 
@@ -235,6 +235,7 @@ describe('end-to-end delivery through the real WebPushChannel', function (): voi
         // Only the HTTP transport to the push service is faked; via(), the
         // channel and toWebPush() all run for real.
         $queued = [];
+        /** @var WebPush&\Mockery\MockInterface $transport */
         $transport = Mockery::mock(WebPush::class);
         $transport->shouldReceive('queueNotification')
             ->andReturnUsing(function (Subscription $subscription, ?string $payload = null) use (&$queued): void {
@@ -282,6 +283,7 @@ describe('end-to-end delivery through the real WebPushChannel', function (): voi
             'auth-token',
         );
 
+        /** @var WebPush&\Mockery\MockInterface $transport */
         $transport = Mockery::mock(WebPush::class);
         $transport->shouldNotReceive('queueNotification');
         $transport->shouldNotReceive('flush');

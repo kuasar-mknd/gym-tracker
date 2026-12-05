@@ -46,7 +46,7 @@ class AdminFactory extends Factory
             'email' => fake()->userName().'.'.Str::lower(Str::random(12)).'@example.org',
             'email_verified_at' => now(),
             'password' => 'password',
-            'remember_token' => str()->random(10),
+            'remember_token' => Str::random(10),
             /*
              * Un administrateur a sa double authentification (#2353) : le panneau
              * l'exige de chaque page, et un compte sans elle n'y entre que par

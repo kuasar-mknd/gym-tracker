@@ -34,10 +34,11 @@ class WarmupCalculatorTest extends TestCase
         $response = $this->actingAs($user)->get(route('tools.warmup'));
 
         $response->assertStatus(200);
-        $props = $response->inertiaPage()['props'];
-        $this->assertEquals(20.0, $props['preference']['bar_weight']);
-        $this->assertEquals(2.5, $props['preference']['rounding_increment']);
-        $this->assertIsArray($props['preference']['steps']);
+        $preference = $response->inertiaProps('preference');
+        $this->assertIsArray($preference);
+        $this->assertEquals(20.0, $preference['bar_weight']);
+        $this->assertEquals(2.5, $preference['rounding_increment']);
+        $this->assertIsArray($preference['steps']);
     }
 
     public function test_user_can_update_warmup_preferences(): void

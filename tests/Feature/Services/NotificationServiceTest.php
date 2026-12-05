@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\AchievementUnlocked;
 use App\Services\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
@@ -76,8 +77,10 @@ class NotificationServiceTest extends TestCase
         // `auth` est une fermeture qu'Inertia résout pour la réponse (#2148, étape 3b).
         $sharedData = array_map(value(...), $middleware->share($request));
 
-        $this->assertEquals(1, $sharedData['auth']['user']['unread_notifications_count']);
-        $this->assertNotNull($sharedData['auth']['user']['latest_achievement']);
+        $utilisateur = Arr::get($sharedData, 'auth.user');
+        $this->assertIsArray($utilisateur);
+        $this->assertEquals(1, $utilisateur['unread_notifications_count']);
+        $this->assertNotNull($utilisateur['latest_achievement']);
     }
 
     public function test_controller_clears_cache_when_marking_as_read(): void

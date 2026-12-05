@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 class PasswordUpdateRateLimitTest extends TestCase
@@ -17,6 +18,16 @@ class PasswordUpdateRateLimitTest extends TestCase
     // class ran green anyway because sequential runs left a migrated database behind;
     // under `test -p` each process gets its own database and the schema was missing.
     use RefreshDatabase;
+
+    private function messageDuRefus(): string
+    {
+        $erreurs = session('errors');
+        $this->assertInstanceOf(ViewErrorBag::class, $erreurs);
+        $message = $erreurs->get('current_password')[0];
+        $this->assertIsString($message);
+
+        return $message;
+    }
 
     public function test_password_update_is_rate_limited(): void
     {
@@ -35,7 +46,7 @@ class PasswordUpdateRateLimitTest extends TestCase
             ]);
 
             $response->assertSessionHasErrors('current_password');
-            $this->assertNotEquals(trans('auth.throttle', ['seconds' => 60, 'minutes' => 1]), session('errors')->get('current_password')[0]);
+            $this->assertNotEquals(trans('auth.throttle', ['seconds' => 60, 'minutes' => 1]), $this->messageDuRefus());
         }
 
         // 6th attempt should be rate limited
@@ -51,8 +62,8 @@ class PasswordUpdateRateLimitTest extends TestCase
         // and when RateLimiter::availableIn() is called in the test.
         // It's safer to just check if it contains the rate limit message structure.
 
-        $this->assertStringContainsString('Réessaie dans', session('errors')->get('current_password')[0]);
-        $this->assertStringContainsString('secondes.', session('errors')->get('current_password')[0]);
+        $this->assertStringContainsString('Réessaie dans', $this->messageDuRefus());
+        $this->assertStringContainsString('secondes.', $this->messageDuRefus());
     }
 
     public function test_successful_password_update_clears_rate_limiter(): void
