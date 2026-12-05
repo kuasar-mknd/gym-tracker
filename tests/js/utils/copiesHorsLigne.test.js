@@ -1912,6 +1912,532 @@ describe('une connexion que le navigateur ferme de lui-même', () => {
     })
 })
 
+/** Les 32 octets d'une clé écrite en base64url. */
+const octetsDeLaCle = (cle) =>
+    Uint8Array.from(atob(`${cle.replace(/-/g, '+').replace(/_/g, '/')}=`), (lettre) => lettre.charCodeAt(0))
+
+/**
+ * Remplace le contenu chiffré d'une copie rangée par un autre, rechiffré à la
+ * main sous la clé et les données authentifiées qu'il faut : ce que la copie
+ * d'une autre forme donnerait à lire.
+ *
+ * @param {string} cle
+ * @param {string} chemin
+ * @param {object} contenu
+ */
+const remplacerLeContenu = async (cle, chemin, contenu, compte = '7') => {
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const chiffre = await crypto.subtle.encrypt(
+        {
+            name: 'AES-GCM',
+            iv,
+            additionalData: new TextEncoder().encode(`${compte}|${chemin}|${VERSION_DU_CONTRAT}`),
+        },
+        await crypto.subtle.importKey('raw', octetsDeLaCle(cle), { name: 'AES-GCM' }, false, ['encrypt']),
+        new TextEncoder().encode(JSON.stringify(contenu)),
+    )
+
+    Object.assign(copiesRangees().get(chemin), { iv, chiffre })
+}
+
+/** Un `subtle` qui refuse l'empreinte de la clé, et fait le reste pour de vrai. */
+const subtleSansEmpreinte = () => ({
+    digest: () => Promise.reject(new Error('Empreinte refusée')),
+    importKey: (...arguments_) => crypto.subtle.importKey(...arguments_),
+    encrypt: (...arguments_) => crypto.subtle.encrypt(...arguments_),
+    decrypt: (...arguments_) => crypto.subtle.decrypt(...arguments_),
+})
+
+/** Une base dont chaque transaction est refusée pour une autre raison qu'une connexion fermée. */
+const baseSansMagasin = () => ({
+    transaction: () => {
+        throw new DOMException('Le magasin n’existe pas', 'NotFoundError')
+    },
+    close: () => {},
+})
+
+describe('une requête que le navigateur fait échouer', () => {
+    const quota = () => new DOMException('Plus de place', 'QuotaExceededError')
+
+    it('ne fait rien lire quand la lecture d’un magasin échoue, et laisse les copies où elles sont', async () => {
+        const onglet = ouvrirUnOnglet()
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+        await onglet.ecrireUneCopie(pageDe())
+
+        fabrique.declarerUnePanne((magasin, methode) =>
+            magasin === MAGASIN_DES_PAGES && methode === 'get' ? quota() : null,
+        )
+
+        expect(await onglet.lireUneCopie('/dashboard')).toBeNull()
+        expect(cheminsRanges()).toEqual(['/dashboard'])
+
+        fabrique.declarerUnePanne(null)
+
+        expect((await onglet.lireUneCopie('/dashboard')).page.component).toBe('Dashboard')
+    })
+
+    it('rend la lecture du démarrage indisponible quand elle échoue', async () => {
+        const onglet = ouvrirUnOnglet()
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+        await onglet.ecrireUneCopie(pageDe())
+
+        fabrique.declarerUnePanne((magasin, methode) =>
+            magasin === MAGASIN_DES_PAGES && methode === 'getAll' ? quota() : null,
+        )
+
+        expect(await onglet.lireAuDemarrage('/dashboard')).toEqual({ refus: 'indisponible' })
+        expect(cheminsRanges()).toEqual(['/dashboard'])
+    })
+
+    it('ne vide rien quand la transaction de l’oubli échoue, et le dit', async () => {
+        const onglet = ouvrirUnOnglet()
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+        await onglet.ecrireUneCopie(pageDe())
+
+        fabrique.declarerUnePanne((magasin, methode) =>
+            magasin === MAGASIN_DE_L_ETAT && methode === 'get' ? quota() : null,
+        )
+
+        expect(await onglet.oublierLesCopies()).toBe(false)
+        expect(cheminsRanges()).toEqual(['/dashboard'])
+        expect(etatRange()).toMatchObject({ ouvert: true })
+    })
+
+    it('n’écrit rien, ni l’état qu’elle ouvrait, quand l’écriture de la copie est annulée en route', async () => {
+        const onglet = ouvrirUnOnglet()
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+        fabrique.declarerUnePanne((magasin, methode, mode) =>
+            magasin === MAGASIN_DES_PAGES && methode === 'getAll' && mode === 'readwrite' ? quota() : null,
+        )
+
+        expect(await onglet.ecrireUneCopie(pageDe())).toBe('erreur')
+        expect(cheminsRanges()).toEqual([])
+        expect(etatRange()).toBeUndefined()
+
+        fabrique.declarerUnePanne(null)
+
+        expect(await onglet.ecrireUneCopie(pageDe())).toBe('ecrite')
+    })
+})
+
+describe('l’ouverture de la base', () => {
+    it('rejette quand la base est plus récente que ce que le navigateur sait ouvrir', async () => {
+        fabrique.bases.set(NOM_DE_LA_BASE, { version: 9, magasins: new Map(), file: Promise.resolve() })
+
+        await expect(ouvrirLaBaseDuNavigateur(fabrique)).rejects.toMatchObject({ name: 'VersionError' })
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+
+        expect(await ouvrirUnOnglet().ecrireUneCopie(pageDe())).toBe('indisponible')
+    })
+
+    it('rejette quand un autre onglet la tient ouverte sous une version plus ancienne', async () => {
+        const demande = {}
+        const ouverture = ouvrirLaBaseDuNavigateur({ open: () => demande })
+
+        demande.onblocked()
+
+        await expect(ouverture).rejects.toThrow('IndexedDB bloqué par un autre onglet')
+    })
+
+    it('ne recrée pas un magasin déjà là quand elle se met à niveau, et crée celui qui manque', async () => {
+        fabrique.bases.set(NOM_DE_LA_BASE, {
+            version: 0,
+            file: Promise.resolve(),
+            magasins: new Map([
+                [
+                    MAGASIN_DES_PAGES,
+                    { cheminDeLaCle: 'chemin', enregistrements: new Map([['/dashboard', { chemin: '/dashboard' }]]) },
+                ],
+            ]),
+        })
+
+        const base = await ouvrirLaBaseDuNavigateur(fabrique)
+
+        expect(base.objectStoreNames.contains(MAGASIN_DE_L_ETAT)).toBe(true)
+        expect(copiesRangees().get('/dashboard')).toEqual({ chemin: '/dashboard' })
+
+        fabrique.bases.set(NOM_DE_LA_BASE, {
+            version: 0,
+            file: Promise.resolve(),
+            magasins: new Map([
+                [MAGASIN_DE_L_ETAT, { cheminDeLaCle: null, enregistrements: new Map([['etat', { ouvert: false }]]) }],
+            ]),
+        })
+
+        const autre = await ouvrirLaBaseDuNavigateur(fabrique)
+
+        expect(autre.objectStoreNames.contains(MAGASIN_DES_PAGES)).toBe(true)
+        expect(etatRange()).toEqual({ ouvert: false })
+    })
+
+    it('s’oublie quand un autre onglet demande une version nouvelle, et se rouvre à la demande suivante', async () => {
+        const onglet = ouvrirUnOnglet()
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+        await onglet.ecrireUneCopie(pageDe())
+
+        const [premiere] = fabrique.connexions()
+
+        premiere.onversionchange()
+
+        expect(premiere.fermee).toBe(true)
+        expect(await onglet.ecrireUneCopie(pageDe({ url: '/tools', component: 'Tools/Index' }))).toBe('ecrite')
+        expect(fabrique.ouvertures()).toBe(2)
+        expect(premiere.transactionsRefusees).toBe(0)
+    })
+
+    it('renonce sans lever quand le navigateur refuse chaque transaction pour une autre raison', async () => {
+        const onglet = ouvrirUnOnglet({ ouvrirLaBase: () => Promise.resolve(baseSansMagasin()) })
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+
+        expect(await onglet.ecrireUneCopie(pageDe())).toBe('erreur')
+        expect(await onglet.oublierLesCopies()).toBe(false)
+        expect(await onglet.oublierLesCopiesDUnAutreTitulaire()).toBe(false)
+        expect(await onglet.entretenir()).toBe(0)
+        expect(await onglet.noterUnRejeu()).toBe(false)
+        expect(await onglet.rouvrirLaCle({ empreinte: onglet.empreinteDuTemoin(), compte: '7', generation: 0 })).toBe(
+            false,
+        )
+    })
+
+    it('se ferme pendant une ouverture qui échoue, sans rien laisser en suspens', async () => {
+        const onglet = ouvrirUnOnglet({ ouvrirLaBase: () => Promise.reject(new Error('Ouverture refusée')) })
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+
+        const ecriture = onglet.ecrireUneCopie(pageDe())
+
+        await onglet.fermer()
+
+        expect(await ecriture).toBe('indisponible')
+    })
+})
+
+describe('une fenêtre qui manque de ce que le magasin lit', () => {
+    it('annonce une purge par le stockage quand BroadcastChannel refuse de se créer', async () => {
+        const ecritures = vi.spyOn(Storage.prototype, 'setItem')
+        const onglet = ouvrirUnOnglet({
+            fenetre: {
+                ...fenetreSansCanal(),
+                BroadcastChannel: class {
+                    constructor() {
+                        throw new Error('Canal refusé')
+                    }
+                },
+            },
+        })
+
+        await onglet.oublierLesCopies()
+
+        expect(ecritures).toHaveBeenCalledWith(CLEF_DE_L_ANNONCE, expect.any(String))
+    })
+
+    it('ne trouve ni témoin sans document, ni titulaire sans stockage', async () => {
+        const sansDocument = ouvrirUnOnglet({ fenetre: { localStorage } })
+        const sansStockage = ouvrirUnOnglet({ fenetre: { document } })
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+
+        expect(await sansDocument.ecrireUneCopie(pageDe())).toBe('sans-cle')
+        expect(await sansStockage.ecrireUneCopie(pageDe())).toBe('autre-titulaire')
+        expect(await sansStockage.oublierLesCopies()).toBe(true)
+    })
+
+    it('lit le compte d’une page qu’elle reçoit en texte, et refuse celui qui est vide', async () => {
+        const onglet = ouvrirUnOnglet()
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+
+        expect(await onglet.ecrireUneCopie(pageDe({ compte: '7' }))).toBe('ecrite')
+        expect(etatRange().compte).toBe('7')
+        expect(await onglet.ecrireUneCopie(pageDe({ compte: '' }))).toBe('sans-compte')
+    })
+})
+
+describe('des copies rangées sous une autre forme que celle qu’elles ont aujourd’hui', () => {
+    /** Écrit la page d'un compte, et rend la clé du témoin. */
+    const ecrireAvecUneCle = async (onglet, page = pageDe()) => {
+        const cle = cleAuHasard()
+
+        poserLeTemoin(cle)
+        poserLeTitulaire(7)
+        await onglet.ecrireUneCopie(page)
+
+        return cle
+    }
+
+    it('compte pour rien le volume d’une copie sans octets, et ne la retire pas pour autant', async () => {
+        const onglet = ouvrirUnOnglet()
+
+        await ecrireAvecUneCle(onglet)
+        copiesRangees().set('/tools', {
+            chemin: '/tools',
+            composant: 'Tools/Index',
+            copieDu: instant,
+            ecriteLe: instant,
+            empreinte: etatRange().empreinte,
+        })
+
+        expect(await onglet.ecrireUneCopie(pageDe({ url: '/exercises', component: 'Exercises/Index' }))).toBe('ecrite')
+        expect(cheminsRanges()).toEqual(['/dashboard', '/exercises', '/tools'])
+    })
+
+    it('départage des séances écrites au même instant par leur chemin, quel que soit l’ordre où le moteur compare', async () => {
+        const onglet = ouvrirUnOnglet()
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+
+        for (const identifiant of [1, 2, 3]) {
+            expect(await onglet.ecrireUneCopie(pageDeLaSeance(identifiant, { seanceEnCours: 9 }))).toBe('ecrite')
+        }
+
+        // Un moteur qui compare l'élément déjà classé au suivant, comme celui de Safari sur iPhone.
+        const triParLaGauche = vi.spyOn(Array.prototype, 'sort').mockImplementation(function (comparer) {
+            for (let rang = 1; rang < this.length; rang += 1) {
+                const element = this[rang]
+                let place = rang - 1
+
+                while (place >= 0 && comparer(this[place], element) > 0) {
+                    this[place + 1] = this[place]
+                    place -= 1
+                }
+
+                this[place + 1] = element
+            }
+
+            return this
+        })
+
+        try {
+            expect(await onglet.ecrireUneCopie(pageDeLaSeance(4, { seanceEnCours: 9 }))).toBe('ecrite')
+        } finally {
+            triParLaGauche.mockRestore()
+        }
+
+        expect(cheminsRanges()).toEqual(['/workouts/2', '/workouts/3', '/workouts/4'])
+    })
+
+    it('écrit de nouveau quand la copie d’avant ne se déchiffre plus, sans rien en reprendre', async () => {
+        const onglet = ouvrirUnOnglet()
+        const complete = pageDe({ deferredProps: { default: ['recentPRs'] }, props: { recentPRs: [1] } })
+
+        await ecrireAvecUneCle(onglet, complete)
+        copiesRangees().get('/dashboard').chiffre = new Uint8Array(40).buffer
+
+        const { recentPRs: _recues, ...autresProps } = complete.props
+        const sansLaProp = { ...complete, props: autresProps }
+
+        expect(await onglet.ecrireUneCopie(sansLaProp)).toBe('ecrite')
+        expect((await onglet.lireUneCopie('/dashboard')).page.props).not.toHaveProperty('recentPRs')
+    })
+
+    it('reprend les props différées d’une copie d’avant qui n’avait ni props ni dates', async () => {
+        const onglet = ouvrirUnOnglet()
+        const complete = pageDe({ deferredProps: { default: ['recentPRs'] }, props: { recentPRs: [1] } })
+        const cle = await ecrireAvecUneCle(onglet, complete)
+
+        await remplacerLeContenu(cle, '/dashboard', { page: { component: 'Dashboard' } })
+
+        const { recentPRs: _recues, ...autresProps } = complete.props
+        const sansLaProp = { ...complete, props: autresProps }
+
+        expect(await onglet.ecrireUneCopie(sansLaProp)).toBe('ecrite')
+        expect((await onglet.lireUneCopie('/dashboard')).page.props).not.toHaveProperty('recentPRs')
+    })
+
+    it('date une prop de la copie qui n’a pas de date au jour où la copie est datée', async () => {
+        const onglet = ouvrirUnOnglet()
+        const complete = pageDe({ props: { recentPRs: ['ancien'] } })
+        const cle = await ecrireAvecUneCle(onglet, complete)
+        const depart = instant
+
+        await remplacerLeContenu(cle, '/dashboard', { page: { ...complete, flash: {} }, ziggy: null })
+        instant += 60_000
+
+        const partielle = { ...complete, props: { ...complete.props, recentPRs: ['nouveau'] } }
+
+        expect(await onglet.completerUneCopie(partielle, ['recentPRs'], { pasApres: depart - 1 })).toBe('plus-recente')
+        expect(await onglet.completerUneCopie(partielle, ['recentPRs'], { pasApres: depart })).toBe('ecrite')
+        expect((await onglet.lireUneCopie('/dashboard')).page.props.recentPRs).toEqual(['nouveau'])
+    })
+
+    it('lit sans dates une copie qui n’en a pas, à l’adresse comme au démarrage', async () => {
+        const onglet = ouvrirUnOnglet()
+        const cle = await ecrireAvecUneCle(onglet)
+
+        await remplacerLeContenu(cle, '/dashboard', { page: { ...pageDe(), flash: {} } })
+
+        expect((await onglet.lireUneCopie('/dashboard')).datesDesProps).toEqual({})
+
+        const auDemarrage = await onglet.lireAuDemarrage('/dashboard')
+
+        expect(auDemarrage.copie.datesDesProps).toEqual({})
+        expect(auDemarrage.plusRecente.datesDesProps).toEqual({})
+    })
+
+    it('purge un état sans la liste de ses clés fermées, et la refait', async () => {
+        const onglet = ouvrirUnOnglet()
+
+        await ecrireAvecUneCle(onglet)
+        delete etatRange().empreintesFermees
+        poserLeTitulaire(8)
+
+        expect(await onglet.oublierLesCopiesDUnAutreTitulaire()).toBe(true)
+        expect(copiesRangees().size).toBe(0)
+        expect(etatRange()).toMatchObject({ ouvert: false })
+        expect(etatRange().empreintesFermees).toHaveLength(1)
+    })
+
+    it('vide un autre contrat sans la liste de ses clés fermées, et la refait vide', async () => {
+        const onglet = ouvrirUnOnglet()
+
+        await ecrireAvecUneCle(onglet)
+        etatRange().contrat = 'un-contrat-d-avant'
+        delete etatRange().empreintesFermees
+
+        expect(await onglet.entretenir()).toBe(1)
+        expect(copiesRangees().size).toBe(0)
+        expect(etatRange()).toMatchObject({ ouvert: false, contrat: VERSION_DU_CONTRAT, empreintesFermees: [] })
+    })
+
+    it('refuse de verser une réponse partielle trop grande pour le plafond, sans toucher à la copie', async () => {
+        const onglet = ouvrirUnOnglet()
+        const complete = pageDe({ props: { recentPRs: [] } })
+
+        await ecrireAvecUneCle(onglet, complete)
+
+        const trop = {
+            ...complete,
+            props: { ...complete.props, recentPRs: ['x'.repeat(PLAFOND_DES_COPIES_EN_OCTETS)] },
+        }
+
+        expect(await onglet.completerUneCopie(trop, ['recentPRs'])).toBe('trop-grande')
+        expect((await onglet.lireUneCopie('/dashboard')).page.props.recentPRs).toEqual([])
+    })
+
+    it('ne verse rien d’une réponse partielle qui ne se lit pas en JSON', async () => {
+        const onglet = ouvrirUnOnglet()
+        const complete = pageDe({ props: { recentPRs: [] } })
+
+        await ecrireAvecUneCle(onglet, complete)
+
+        const illisible = { ...complete, props: { ...complete.props, recentPRs: 10n } }
+
+        expect(await onglet.completerUneCopie(illisible, ['recentPRs'])).toBe('erreur')
+        expect((await onglet.lireUneCopie('/dashboard')).page.props.recentPRs).toEqual([])
+    })
+
+    it('ne retire pas une séance dont la copie ne se déchiffre plus, et retire les autres', async () => {
+        const onglet = ouvrirUnOnglet()
+        const seance = (identifiant) =>
+            onglet.ecrireUneCopie(
+                pageDeLaSeance(identifiant, {
+                    seanceEnCours: identifiant,
+                    props: { workout: { id: identifiant, ended_at: null } },
+                }),
+            )
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+        await seance(4)
+        await seance(5)
+        copiesRangees().get('/workouts/4').chiffre = new Uint8Array(40).buffer
+
+        expect(await onglet.retirerLesSeancesQuiNeSontPlusEnCours(null)).toEqual(['/workouts/5'])
+        expect(cheminsRanges()).toEqual(['/workouts/4'])
+    })
+
+    it('ne retire rien quand toutes les séances gardées sont closes ou en cours', async () => {
+        const onglet = ouvrirUnOnglet()
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+        await onglet.ecrireUneCopie(
+            pageDeLaSeance(5, { seanceEnCours: null, props: { workout: { id: 5, ended_at: '2026-10-12T17:00:00Z' } } }),
+        )
+
+        expect(await onglet.retirerLesSeancesQuiNeSontPlusEnCours(null)).toEqual([])
+        expect(cheminsRanges()).toEqual(['/workouts/5'])
+    })
+})
+
+describe('un calcul d’empreinte ou une clé fermée que le navigateur refuse', () => {
+    it('ne rend aucune empreinte, et rend la lecture du démarrage indisponible', async () => {
+        const onglet = ouvrirUnOnglet()
+        const sansEmpreinte = ouvrirUnOnglet({ subtle: subtleSansEmpreinte() })
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+        await onglet.ecrireUneCopie(pageDe())
+
+        expect(await sansEmpreinte.empreinteDuTemoin()).toBeNull()
+        expect(await sansEmpreinte.lireAuDemarrage('/dashboard')).toEqual({ refus: 'indisponible' })
+        expect(cheminsRanges()).toEqual(['/dashboard'])
+    })
+
+    it('ne rouvre pas la clé dont l’empreinte relevée avant l’envoi n’a pas pu l’être', async () => {
+        const onglet = ouvrirUnOnglet()
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+        await onglet.ecrireUneCopie(pageDe())
+
+        const generation = onglet.generationCourante()
+
+        expect(
+            await onglet.rouvrirLaCle({
+                empreinte: Promise.reject(new Error('Empreinte refusée')),
+                compte: '7',
+                generation,
+            }),
+        ).toBe(false)
+    })
+})
+
+describe('l’oubli avant un envoi quand le stockage de l’appareil se refuse', () => {
+    it('rend sa fin fausse, et rouvre rien, sans jamais rejeter', async () => {
+        const descripteur = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+
+        poserLeTemoin(cleAuHasard())
+        poserLeTitulaire(7)
+
+        const { oublierLesCopiesAvantUnEnvoi } = await import('@/Utils/copiesHorsLigne')
+
+        Object.defineProperty(globalThis, 'localStorage', {
+            configurable: true,
+            get: () => {
+                throw new DOMException('Refusé', 'SecurityError')
+            },
+        })
+
+        try {
+            const avantUnEnvoi = oublierLesCopiesAvantUnEnvoi()
+
+            await expect(avantUnEnvoi.fini).resolves.toBe(false)
+            await expect(avantUnEnvoi.rouvrir('7')).resolves.toBe(false)
+        } finally {
+            Object.defineProperty(globalThis, 'localStorage', descripteur)
+        }
+    })
+})
+
 describe('la base en mémoire des tests', () => {
     it('refuse une requête faite après avoir attendu autre chose, comme un navigateur', async () => {
         const base = await ouvrirLaBaseDuNavigateur(fabrique)
