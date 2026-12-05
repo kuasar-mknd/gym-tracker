@@ -3,12 +3,6 @@ includes:
     - vendor/shipmonk/dead-code-detector/rules.neon
     - vendor/phpstan/phpstan-strict-rules/rules.neon
     - vendor/phpstan/phpstan-deprecation-rules/rules.neon
-    # Les erreurs que l'analyse de tests/ met au jour sont figees ici plutot
-    # qu'ignorees : le fichier ne doit que retrecir, et PhpstanBaselineRatchetTest
-    # tient le compte. Le plus gros poste reste le dereferencement de modele
-    # potentiellement nul, qui fait planter un test au lieu de le faire echouer
-    # proprement — voir #1341.
-    - phpstan-baseline.neon
 
 parameters:
     paths:
@@ -23,7 +17,7 @@ parameters:
 
     # level: max suit automatiquement la derniere version de PHPStan, ce qui est
     # voulu : une montee de version doit remonter ses nouvelles regles, pas les
-    # taire. Le baseline absorbe le residuel et ne doit que retrecir.
+    # taire. Une erreur nouvelle se corrige, elle ne se range nulle part (#2547).
     level: max
     treatPhpDocTypesAsCertain: false
 
