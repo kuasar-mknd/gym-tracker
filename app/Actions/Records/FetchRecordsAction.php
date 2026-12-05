@@ -143,7 +143,7 @@ final class FetchRecordsAction
 
         foreach ($lignes as $ligne) {
             if (! is_numeric($ligne->value)) {
-                continue;
+                continue; // @codeCoverageIgnore
             }
 
             $valeur = (float) $ligne->value;

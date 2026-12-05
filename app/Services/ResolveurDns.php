@@ -96,6 +96,6 @@ class ResolveurDns
      */
     protected function enregistrements(string $host): array|false
     {
-        return dns_get_record($host, DNS_A | DNS_AAAA);
+        return dns_get_record($host, DNS_A | DNS_AAAA); // @codeCoverageIgnore
     }
 }

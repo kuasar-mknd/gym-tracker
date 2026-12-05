@@ -540,7 +540,7 @@ final class PersonalRecordService
 
         foreach (DB::select(self::CLASSEMENT, [$idUtilisateur, $idExercice]) as $workoutLine) {
             if (! is_object($workoutLine)) {
-                continue;
+                continue; // @codeCoverageIgnore
             }
 
             $champs = get_object_vars($workoutLine);

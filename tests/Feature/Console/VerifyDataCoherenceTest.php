@@ -1095,3 +1095,25 @@ it('dit par --repair qu’il n’y a aucun record d’un type non suivi à retir
         ->expectsOutputToContain("OK aucun record d'un type que l'application ne tient plus")
         ->doesntExpectOutputToContain('retiré(s)');
 });
+
+/*
+ * Un record dont le compte a disparu (cascade perdue, base restaurée à moitié)
+ * n'a personne dont refaire les records : la réparation le laisse.
+ */
+it('laisse un record dont le compte a disparu, sans arrêter la réparation', function (string $abime): void {
+    [$user, $set] = compteCoherent();
+    $orphelin = Schema::withoutForeignKeyConstraints(function () use ($set, $abime): int {
+        $id = recordDeTypeHeritePlanteEnBase(User::factory()->make(['id' => 987_654_321]), $set, $abime === 'type' ? 'cardio' : 'max_weight');
+
+        if ($abime === 'detache') {
+            DB::table('personal_records')->where('id', $id)->update(['set_id' => null]);
+        }
+
+        return $id;
+    });
+
+    $this->artisan('app:verify-data-coherence', ['--repair' => true])->run();
+
+    expect(DB::table('personal_records')->where('id', $orphelin)->exists())->toBeTrue()
+        ->and(DB::table('personal_records')->where('user_id', $user->id)->count())->toBe(3);
+})->with(['type' => ['type'], 'detache' => ['detache']]);

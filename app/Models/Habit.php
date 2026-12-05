@@ -6,7 +6,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -18,7 +17,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $icon
  * @property int $goal_times_per_week
  * @property bool $archived
- * @property-read \App\Models\User $user
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\HabitLog> $logs
  */
 class Habit extends Model
@@ -36,14 +34,6 @@ class Habit extends Model
         'goal_times_per_week',
         'archived',
     ];
-
-    /**
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\User, $this>
-     */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
 
     /**
      * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\HabitLog, $this>

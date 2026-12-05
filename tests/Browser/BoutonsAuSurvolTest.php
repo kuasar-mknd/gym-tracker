@@ -168,7 +168,7 @@ class BoutonsAuSurvolTest extends DuskTestCase
     public function test_a_la_souris_dans_une_fenetre_etroite_les_actions_d_une_habitude_restent_sous_son_nom(): void
     {
         $compte = $this->compte('fenetre-etroite');
-        $habitude = Habit::factory()->for($compte)->create(['name' => 'Gainage du matin, tenu sur toute la longueur de la planche']);
+        $habitude = Habit::factory()->create(['user_id' => $compte->id, 'name' => 'Gainage du matin, tenu sur toute la longueur de la planche']);
 
         $modifierLHabitude = 'button[aria-label="Modifier l\'habitude"]';
         $supprimerLHabitude = 'button[aria-label="Supprimer l\'habitude"]';
@@ -204,7 +204,7 @@ class BoutonsAuSurvolTest extends DuskTestCase
     {
         $compte = $this->compte('tablette');
         $exercice = Exercise::factory()->for($compte)->create(['name' => 'Tirage tablette '.Str::random(6), 'category' => 'Dos']);
-        $habitude = Habit::factory()->for($compte)->create(['name' => 'Gainage du matin']);
+        $habitude = Habit::factory()->create(['user_id' => $compte->id, 'name' => 'Gainage du matin']);
 
         $carte = '[dusk="exercise-card-'.$exercice->id.'"]';
         $modifier = '[dusk="edit-exercise-btn-desktop-'.$exercice->id.'"]';

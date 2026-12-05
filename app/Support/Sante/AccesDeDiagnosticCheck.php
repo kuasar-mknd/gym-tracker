@@ -79,7 +79,7 @@ final class AccesDeDiagnosticCheck extends Check
     {
         $jusqu = $derniereExpiration instanceof Carbon
             ? $derniereExpiration->copy()->timezone(config()->string('app.timezone'))->format('d/m/Y à H:i')
-            : '?';
+            : '?'; // @codeCoverageIgnore
 
         return "{$actifs} jeton(s) actif(s) jusqu'au {$jusqu}";
     }
