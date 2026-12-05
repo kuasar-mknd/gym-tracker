@@ -17,6 +17,7 @@ enum PorteeDeDiagnostic: string
     case Exceptions = 'exceptions';
     case Files = 'files';
     case ErreursNavigateur = 'erreurs-navigateur';
+    case NavigationsLentes = 'navigations-lentes';
     case TexteBrut = 'texte-brut';
 
     /**
@@ -24,7 +25,7 @@ enum PorteeDeDiagnostic: string
      *
      * @var list<self>
      */
-    public const array SOURCES = [self::Sante, self::Exceptions, self::Files, self::ErreursNavigateur];
+    public const array SOURCES = [self::Sante, self::Exceptions, self::Files, self::ErreursNavigateur, self::NavigationsLentes];
 
     /**
      * Les portées du premier jeton, que le propriétaire a retenues : la page

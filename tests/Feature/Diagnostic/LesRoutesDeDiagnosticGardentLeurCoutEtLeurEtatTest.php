@@ -10,6 +10,7 @@ use App\Models\JetonDeDiagnostic;
 use App\Models\User;
 use App\Support\AlertesDeDiagnostic;
 use App\Support\JournalDuDiagnostic;
+use App\Support\PagesConnues;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -115,6 +116,7 @@ function coutSemer(int $depart, int $combien): array
             'user_id' => $compte->id, 'type' => 'error', 'message' => 'boum', 'ligne' => $numero, 'url' => 'https://gym.example.org/seances/'.$numero,
             'agent' => 'Mozilla/5.0 Firefox/130.0', 'empreinte' => md5('erreur-'.$numero), 'created_at' => now()->subHours(3), 'updated_at' => now()->subHours(3),
         ]);
+        coutPlanterUneNavigation($compte, $numero);
         $identifiantDeTache = (int) DB::table('monitored_scheduled_tasks')->insertGetId([
             'name' => 'tache:'.$numero, 'type' => 'command', 'cron_expression' => '30 2 * * *', 'grace_time_in_minutes' => 10,
             'last_started_at' => now()->subHours(7), 'last_finished_at' => now()->subHours(7), 'last_failed_at' => now()->subHours(3), 'created_at' => now()->subDays(40), 'updated_at' => now(),
@@ -127,6 +129,21 @@ function coutSemer(int $depart, int $combien): array
     }
 
     return ['exception' => $premiere, 'tache' => $tache];
+}
+
+/**
+ * Une navigation lente d'un compte vérifié : le groupe (destination et type)
+ * se déduit du numéro, pour que cinquante numéros fassent cinquante groupes.
+ */
+function coutPlanterUneNavigation(User $compte, int $numero): void
+{
+    $pages = PagesConnues::noms();
+
+    DB::table('navigations_lentes')->insert([
+        'user_id' => $compte->id, 'type' => 'visite', 'destination' => $pages[$numero % count($pages)], 'duree_ms' => 2_000, 'fichiers' => 0,
+        'peinture_ms' => 40, 'premier_passage' => false, 'seance_en_cours' => false, 'worker_controle' => true, 'installee' => false,
+        'reseau' => '4g', 'appareil' => 'Safari · iOS', 'created_at' => now()->subHours(3),
+    ]);
 }
 
 /**
@@ -149,6 +166,7 @@ function coutAjouterDesOccurrences(array $ids, int $combien): void
             'user_id' => $compte->id, 'type' => 'error', 'message' => 'boum', 'ligne' => 1, 'url' => 'https://gym.example.org/seances/1',
             'agent' => 'Mozilla/5.0 Firefox/130.0', 'empreinte' => md5('erreur-1'), 'created_at' => now()->subHours(3), 'updated_at' => now()->subHours(3),
         ]);
+        coutPlanterUneNavigation($compte, 1);
         DB::table('monitored_scheduled_task_log_items')->insert([
             'monitored_scheduled_task_id' => $ids['tache'], 'type' => 'failed', 'meta' => '{"runtime":1,"exit_code":1,"failure_message":"boum"}',
             'created_at' => now()->subHours(3), 'updated_at' => now()->subHours(3),
@@ -175,6 +193,7 @@ function coutAdresse(string $nom, array $ids): string
         'diagnostic.files.index' => 'files',
         'diagnostic.erreurs-navigateur.index' => 'erreurs-navigateur',
         'diagnostic.erreurs-navigateur.show' => 'erreurs-navigateur/'.md5('erreur-1'),
+        'diagnostic.navigations-lentes.index' => 'navigations-lentes',
         default => throw new LogicException("La route {$nom} n'a pas d'adresse dans le test de coût."),
     };
 }

@@ -65,7 +65,7 @@ final class ApercuDesDetails
             PorteeDeDiagnostic::ErreursNavigateur => [
                 'erreur_navigateur' => new ProjectionDesErreursNavigateur()->detail(ValeurLue::texte(data_get($resume, 'erreurs_navigateur.groupes.0.empreinte')), $fenetre, $texteBrut),
             ],
-            PorteeDeDiagnostic::TexteBrut => [],
+            PorteeDeDiagnostic::NavigationsLentes, PorteeDeDiagnostic::TexteBrut => [],
         };
     }
 

@@ -85,11 +85,12 @@ final class AccesDeDiagnostic extends Page implements HasTable
         'exceptions' => 'Exceptions',
         'files' => 'Files et jobs échoués',
         'erreurs-navigateur' => 'Erreurs navigateur',
+        'navigations-lentes' => 'Navigations lentes',
         'texte-brut' => 'Texte brut expurgé, au détail (un jour au plus)',
     ];
 
     /** @var array<int, string> */
-    private const array DUREES = [1 => '1 jour', 7 => '7 jours', 30 => '30 jours'];
+    private const array DUREES = [1 => '1 jour', 7 => '7 jours', 30 => '30 jours', 90 => '90 jours'];
 
     #[\Override]
     protected static ?string $slug = 'acces-de-diagnostic';

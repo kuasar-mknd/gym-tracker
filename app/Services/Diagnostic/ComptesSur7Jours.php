@@ -7,6 +7,7 @@ namespace App\Services\Diagnostic;
 use App\Enums\PorteeDeDiagnostic;
 use App\Models\ErreurNavigateur;
 use App\Models\ExceptionEnregistree;
+use App\Models\NavigationLente;
 use App\Services\Diagnostic\Projections\LecturesBornees;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
@@ -16,7 +17,7 @@ use LogicException;
 
 /**
  * Ce que `GET /diagnostic/v1/etat` compte sur sept jours, une source à la fois
- * (#2032) : les exceptions, les jobs échoués et les erreurs du navigateur (les échecs
+ * (#2032) : les exceptions, les jobs échoués, les erreurs du navigateur et les navigations lentes (les échecs
  * des tâches planifiées se tirent de la liste des tâches, dans
  * `EtatDuDiagnostic`). Chaque nombre est lu sous la borne de temps et
  * de lignes des autres lectures (`LecturesBornees::compter()`), et gardé
@@ -49,6 +50,7 @@ final class ComptesSur7Jours
             PorteeDeDiagnostic::Exceptions => ExceptionEnregistree::query()->toBase()->where('created_at', '>=', $depuis),
             PorteeDeDiagnostic::ErreursNavigateur => $this->erreursDeComptesVerifies($depuis),
             PorteeDeDiagnostic::Files => $this->echecsDeFiles($depuis),
+            PorteeDeDiagnostic::NavigationsLentes => $this->navigationsDeComptesVerifies($depuis),
             PorteeDeDiagnostic::Sante, PorteeDeDiagnostic::TexteBrut => throw new LogicException('Cette portée n\'a pas de compte en cache.'),
         };
     }
@@ -56,6 +58,13 @@ final class ComptesSur7Jours
     private function erreursDeComptesVerifies(CarbonInterface $depuis): Builder
     {
         return ErreurNavigateur::query()->toBase()
+            ->whereIn('user_id', DB::table('users')->select('id')->whereNotNull('email_verified_at'))
+            ->where('created_at', '>=', $depuis);
+    }
+
+    private function navigationsDeComptesVerifies(CarbonInterface $depuis): Builder
+    {
+        return NavigationLente::query()->toBase()
             ->whereIn('user_id', DB::table('users')->select('id')->whereNotNull('email_verified_at'))
             ->where('created_at', '>=', $depuis);
     }

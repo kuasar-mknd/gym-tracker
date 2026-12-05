@@ -25,6 +25,7 @@ Pour les portées cochées, exactement le JSON que l'agent lirait.
 | `exceptions` | les exceptions groupées par type, fichier et ligne |
 | `files` | l'état d'Horizon ; les jobs échoués des trente derniers jours, groupés par classe de job et par classe de l'exception que le job a levée (pas de celle qu'elle enveloppe) |
 | `erreurs-navigateur` | les erreurs groupées par empreinte, comptes supprimés et non vérifiés exclus (la collecte n'en garde qu'une occurrence par compte et par heure) |
+| `navigations-lentes` | les navigations lentes, groupées par destination et par type, comptes non vérifiés exclus (la fenêtre suit le choix : vingt-quatre heures par défaut, trente jours au plus, comme les autres sources) |
 
 - **Le résumé** n'est que de la structure : classes, fichiers du dépôt ou du build en place, lignes, nombres, dates, versions, statuts, noms de route.
 - **Sous le résumé**, le détail du premier élément de chaque liste.
@@ -69,7 +70,7 @@ Dans le conteneur `app` :
 | --- | --- |
 | `php artisan diagnostic:resume` | le résumé de toutes les sources, mis en forme, suivi du nombre de caractères invisibles retirés |
 | `php artisan diagnostic:resume --json` | le résumé seul, sur une ligne |
-| `php artisan diagnostic:resume --depuis=2026-10-11T08:00:00+02:00` | idem, avec le début de la fenêtre des exceptions et des erreurs navigateur : vingt-quatre heures par défaut, trente jours au plus |
+| `php artisan diagnostic:resume --depuis=2026-10-11T08:00:00+02:00` | idem, avec le début de la fenêtre des exceptions, des erreurs navigateur et des navigations lentes : vingt-quatre heures par défaut, trente jours au plus |
 
 ## Accès de diagnostic
 
@@ -99,8 +100,8 @@ Seule une adresse seule et bien formée compte : une chaîne qui en réunit deux
 
 1. Ouvrir la page « Système › Accès de diagnostic ».
 2. Saisir un nom.
-3. Choisir les portées (`sante`, `exceptions`, `files`, `erreurs-navigateur`, et à part `texte-brut`).
-4. Choisir une durée : 1, 7 (par défaut) ou 30 jours. Avec `texte-brut`, un jour au plus.
+3. Choisir les portées (`sante`, `exceptions`, `files`, `erreurs-navigateur`, `navigations-lentes`, et à part `texte-brut`).
+4. Choisir une durée : 1, 7 (par défaut), 30 ou 90 jours. Avec `texte-brut`, un jour au plus : les 30 et 90 jours sont pour un jeton sans lui.
 5. Saisir le code du moment de l'application d'authentification. `CreeUnJetonDeDiagnosticAction` le vérifie côté serveur.
 6. Copier le jeton affiché.
 
@@ -175,6 +176,7 @@ Le jeton se présente dans `Authorization: Bearer`, nulle part ailleurs.
 | `GET /diagnostic/v1/exceptions`, `/diagnostic/v1/exceptions/{identifiant}` et `/diagnostic/v1/exceptions/{identifiant}/occurrences` | `exceptions` | les exceptions groupées, le détail d'un groupe et ses occurrences |
 | `GET /diagnostic/v1/files` | `files` | voir ci-dessous |
 | `GET /diagnostic/v1/erreurs-navigateur` et `/diagnostic/v1/erreurs-navigateur/{empreinte}` | `erreurs-navigateur` | voir ci-dessous |
+| `GET /diagnostic/v1/navigations-lentes` | `navigations-lentes` | voir ci-dessous |
 
 ### `etat` : les comptes sur sept jours
 
@@ -204,6 +206,14 @@ Rend les erreurs du navigateur des vingt-quatre dernières heures, groupées par
 - La liste compte au plus cinquante groupes, lus sur les 5 000 dernières lignes des comptes vérifiés. Chaque groupe porte : type, nombre, comptes touchés, familles de navigateurs, fichier du build, ligne, colonne.
 - Le message, la page et les premières lignes de la pile de la dernière occurrence ne sortent qu'au détail, sous `non_fiable`, pour un jeton `texte-brut`. La page est réduite à son chemin sous un hôte masqué, les identifiants numériques masqués.
 - Jamais le compte, l'URL complète ni la chaîne d'agent.
+
+### `navigations-lentes`
+
+Rend les navigations lentes (au-delà d'une seconde, rapportées par la page) des vingt-quatre dernières heures, groupées par destination et par type (`visite` ou `document`). Pas de détail : rien ici n'est du texte libre, donc rien sous `non_fiable`, même pour un jeton `texte-brut`.
+
+- La liste compte au plus cinquante groupes, lus sur les 5 000 dernières lignes des comptes vérifiés, en une seule requête.
+- Chaque groupe porte : le nombre, la médiane et le 95e centile de la durée, la même statistique pour chaque phase (`attente_du_worker`, `connexion`, `reponse_du_serveur`, `temps_du_serveur`, `avant_affichage`, `peinture`, sur les seules navigations qui l'ont mesurée, avec `mesures`), le nombre de navigations pour chaque drapeau (`premier_passage`, `worker_controle`, `installee`, `seance_en_cours`), et la répartition par réseau et par appareil. Un réseau absent (Safari ne l'expose pas) ou un appareil hors liste fermée sort `null`.
+- Jamais le compte, l'origine ni la chaîne d'agent : seulement la famille du navigateur et du système.
 
 ## Réponses, limites et audit
 

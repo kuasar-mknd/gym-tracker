@@ -9,6 +9,7 @@ use App\Http\Controllers\Diagnostic\EtatController;
 use App\Http\Controllers\Diagnostic\ListeDesErreursNavigateurController;
 use App\Http\Controllers\Diagnostic\ListeDesExceptionsController;
 use App\Http\Controllers\Diagnostic\ListeDesFilesController;
+use App\Http\Controllers\Diagnostic\ListeDesNavigationsLentesController;
 use App\Http\Controllers\Diagnostic\ListeDesTachesController;
 use App\Http\Controllers\Diagnostic\OccurrencesDUneExceptionController;
 use App\Http\Controllers\Diagnostic\RefuseLesOptionsController;
@@ -63,6 +64,9 @@ Route::middleware([ExigeUnJetonDeDiagnostic::class, ConditionalCspHeaders::class
         Route::get('erreurs-navigateur/{empreinte}', DetailDUnGroupeDErreursNavigateurController::class)
             ->where('empreinte', '[0-9a-f]{32}')
             ->name('erreurs-navigateur.show');
+
+        /* Les navigations lentes, sous la portée `NavigationsLentes` : une liste, sans paramètre ni détail. */
+        Route::get('navigations-lentes', ListeDesNavigationsLentesController::class)->name('navigations-lentes.index');
     });
 
 /*

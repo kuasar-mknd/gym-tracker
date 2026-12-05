@@ -25,11 +25,11 @@ final class ResumerLeDiagnostic extends Command
 {
     #[\Override]
     protected $signature = 'diagnostic:resume
-        {--depuis= : Instant ISO 8601 à partir duquel lire les exceptions et les erreurs navigateur (vingt-quatre heures par défaut, trente jours au plus)}
+        {--depuis= : Instant ISO 8601 à partir duquel lire les exceptions, les erreurs navigateur et les navigations lentes (vingt-quatre heures par défaut, trente jours au plus)}
         {--json : Le JSON seul, sur une ligne}';
 
     #[\Override]
-    protected $description = 'Rend le résumé expurgé du diagnostic : santé, tâches, versions, exceptions, files, erreurs navigateur';
+    protected $description = 'Rend le résumé expurgé du diagnostic : santé, tâches, versions, exceptions, files, erreurs navigateur, navigations lentes';
 
     public function handle(ResumeDuDiagnostic $resume): int
     {

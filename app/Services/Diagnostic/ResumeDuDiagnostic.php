@@ -9,6 +9,7 @@ use App\Services\Diagnostic\Projections\ProjectionDeLaSante;
 use App\Services\Diagnostic\Projections\ProjectionDesErreursNavigateur;
 use App\Services\Diagnostic\Projections\ProjectionDesExceptions;
 use App\Services\Diagnostic\Projections\ProjectionDesFiles;
+use App\Services\Diagnostic\Projections\ProjectionDesNavigationsLentes;
 use App\Services\Diagnostic\Projections\ProjectionDesTachesPlanifiees;
 use App\Services\Diagnostic\Projections\ProjectionDesVersions;
 
@@ -59,6 +60,7 @@ final class ResumeDuDiagnostic
             PorteeDeDiagnostic::Exceptions => ['exceptions' => new ProjectionDesExceptions()->liste($fenetre)],
             PorteeDeDiagnostic::Files => ['files' => new ProjectionDesFiles()->liste($fenetre)],
             PorteeDeDiagnostic::ErreursNavigateur => ['erreurs_navigateur' => new ProjectionDesErreursNavigateur()->liste($fenetre)],
+            PorteeDeDiagnostic::NavigationsLentes => ['navigations_lentes' => new ProjectionDesNavigationsLentes()->liste($fenetre)],
             PorteeDeDiagnostic::TexteBrut => [],
         };
     }

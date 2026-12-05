@@ -10,6 +10,7 @@ use App\Services\Diagnostic\Projections\ProjectionDeLaSante;
 use App\Services\Diagnostic\Projections\ProjectionDesErreursNavigateur;
 use App\Services\Diagnostic\Projections\ProjectionDesExceptions;
 use App\Services\Diagnostic\Projections\ProjectionDesFiles;
+use App\Services\Diagnostic\Projections\ProjectionDesNavigationsLentes;
 use App\Services\Diagnostic\Projections\ProjectionDesTachesPlanifiees;
 use App\Services\Diagnostic\Projections\ProjectionDesVersions;
 use App\Support\AlertesDeDiagnostic;
@@ -29,6 +30,8 @@ final class EtatDuDiagnostic
     public const int GROUPES_DES_EXCEPTIONS = 5;
 
     public const int GROUPES_DES_ERREURS_NAVIGATEUR = 3;
+
+    public const int GROUPES_DES_NAVIGATIONS_LENTES = 3;
 
     public const int ECHECS_DES_FILES = 5;
 
@@ -75,8 +78,24 @@ final class EtatDuDiagnostic
             PorteeDeDiagnostic::Exceptions => ['exceptions' => $this->groupes(new ProjectionDesExceptions()->liste($fenetre), 'groupes', self::GROUPES_DES_EXCEPTIONS, $portee, $fenetre)],
             PorteeDeDiagnostic::Files => ['files' => $this->groupes(new ProjectionDesFiles()->liste($fenetre), 'echecs', self::ECHECS_DES_FILES, $portee, $fenetre)],
             PorteeDeDiagnostic::ErreursNavigateur => ['erreurs_navigateur' => $this->groupes(new ProjectionDesErreursNavigateur()->liste($fenetre), 'groupes', self::GROUPES_DES_ERREURS_NAVIGATEUR, $portee, $fenetre)],
+            PorteeDeDiagnostic::NavigationsLentes => ['navigations_lentes' => $this->groupes($this->navigationsSansRepartitions($fenetre), 'groupes', self::GROUPES_DES_NAVIGATIONS_LENTES, $portee, $fenetre)],
             PorteeDeDiagnostic::TexteBrut => [],
         };
+    }
+
+    /**
+     * Les navigations lentes sans la répartition par réseau ni par appareil :
+     * jusqu'à trente-six appareils par groupe feraient passer `etat` au-delà
+     * de 8 Kio, et la route de la source les rend.
+     *
+     * @return array<string, mixed>
+     */
+    private function navigationsSansRepartitions(FenetreDeDiagnostic $fenetre): array
+    {
+        $liste = new ProjectionDesNavigationsLentes()->liste($fenetre);
+        $liste['groupes'] = array_map(static fn (array $groupe): array => array_diff_key($groupe, ['reseaux' => true, 'appareils' => true]), $liste['groupes']);
+
+        return $liste;
     }
 
     /**

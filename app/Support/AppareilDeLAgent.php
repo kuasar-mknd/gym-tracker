@@ -34,6 +34,9 @@ final class AppareilDeLAgent
         '#Linux|X11#' => 'Linux',
     ];
 
+    /** @var list<string>|null */
+    private static ?array $connus = null;
+
     public static function decrire(?string $agent): ?string
     {
         if ($agent === null || $agent === '') {
@@ -41,6 +44,32 @@ final class AppareilDeLAgent
         }
 
         return self::famille(self::NAVIGATEURS, $agent).' · '.self::famille(self::SYSTEMES, $agent);
+    }
+
+    /**
+     * La valeur si c'est l'une de celles que `decrire()` peut rendre, sinon
+     * `null` : la liste est fermée par les deux tables.
+     */
+    public static function reconnaitre(mixed $valeur): ?string
+    {
+        return match (in_array($valeur, self::connus(), true)) {
+            true => $valeur,
+            false => null,
+        };
+    }
+
+    /**
+     * Les trente-six descriptions possibles, calculées une fois : elles ne
+     * dépendent que des deux tables.
+     *
+     * @return list<string>
+     */
+    private static function connus(): array
+    {
+        return self::$connus ??= array_values(collect([...self::NAVIGATEURS, 'Autre'])
+            ->crossJoin([...self::SYSTEMES, 'Autre'])
+            ->map(static fn (array $paire): string => implode(' · ', $paire))
+            ->all());
     }
 
     /** @param  array<string, string>  $familles */

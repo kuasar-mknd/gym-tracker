@@ -30,7 +30,7 @@ it('rend avec --json, sur une ligne, le résumé de toutes les sources, tel que 
     expect(Artisan::call('diagnostic:resume', ['--json' => true]))->toBe(0)
         ->and(Artisan::output())->toBe($attendu."\n")
         ->and(json_decode($attendu, true))->toMatchArray(['suivant' => null, 'note' => EnveloppeDeDiagnostic::NOTE])
-        ->and(data_get(json_decode($attendu, true), 'donnees.portees'))->toBe(['sante', 'exceptions', 'files', 'erreurs-navigateur'])
+        ->and(data_get(json_decode($attendu, true), 'donnees.portees'))->toBe(['sante', 'exceptions', 'files', 'erreurs-navigateur', 'navigations-lentes'])
         ->and($attendu)->not->toContain('boum');
 });
 

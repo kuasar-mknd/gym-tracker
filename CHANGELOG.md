@@ -8,6 +8,8 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Ajouté
+- **Les navigations lentes dans le diagnostic** : `GET /diagnostic/v1/navigations-lentes`, sous une portée nouvelle `navigations-lentes`, rend les navigations lentes des vingt-quatre dernières heures groupées par destination et par type (nombre, médiane et 95e centile de la durée et de chaque phase, drapeaux, réseau, appareil), sans texte libre ni détail. Elle entre aussi dans `etat`, le résumé et `diagnostic:resume`.
+- **Des jetons de diagnostic de 90 jours** : la durée de 90 jours s'ajoute à 1, 7 et 30 jours, pour un jeton sans `texte-brut` seulement ; avec lui, un jour au plus.
 
 ### Modifié
 
