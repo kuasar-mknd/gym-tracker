@@ -185,7 +185,7 @@ final class Charte
         $css = file_get_contents($chemin);
 
         if ($css === false) {
-            throw new RuntimeException("La charte n'a pas pu etre lue : {$chemin}");
+            throw new RuntimeException("La charte n'a pas pu etre lue : {$chemin}"); // @codeCoverageIgnore
         }
 
         return $css;

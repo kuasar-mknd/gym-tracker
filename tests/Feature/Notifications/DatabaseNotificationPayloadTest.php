@@ -11,7 +11,9 @@ use App\Models\User;
 use App\Notifications\AchievementUnlocked;
 use App\Notifications\PersonalRecordAchieved;
 use App\Notifications\TrainingReminder;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Assert;
 
 /*
  * toArray() is what lands in the `notifications` table and what the in-app bell
@@ -22,6 +24,17 @@ use Illuminate\Support\Carbon;
  * "now" is frozen at a date distinct from every fixture date, so a regression
  * that swaps a record's own timestamp for now() fails instead of coinciding.
  */
+
+/**
+ * L'instant qu'une notification stockée garde sous `$key` de son contenu.
+ */
+function notificationStoredInstant(DatabaseNotification $stored, string $key): Carbon
+{
+    $instant = $stored->data[$key];
+    Assert::assertIsString($instant);
+
+    return Carbon::parse($instant);
+}
 
 beforeEach(function (): void {
     $this->travelTo(Carbon::parse('2026-08-12 18:00:00'));
@@ -121,9 +134,9 @@ describe('PersonalRecordAchieved::toArray', function (): void {
 
         // The JSON payload is serialised in UTC; read it back and compare the
         // instant, so the assertion is not hostage to the app timezone.
-        expect(Carbon::parse($stored->data['achieved_at'])->setTimezone(config('app.timezone'))->toDateTimeString())
+        expect(notificationStoredInstant($stored, 'achieved_at')->setTimezone(config()->string('app.timezone'))->toDateTimeString())
             ->toBe('2026-03-04 09:30:00')
-            ->and(Carbon::parse($stored->data['achieved_at'])->toDateTimeString())
+            ->and(notificationStoredInstant($stored, 'achieved_at')->toDateTimeString())
             ->not->toBe(now()->utc()->toDateTimeString());
 
         expect($user->unreadNotifications()->count())->toBe(1);
@@ -162,7 +175,7 @@ describe('AchievementUnlocked::toArray', function (): void {
             ->and($stored->data['message'])->toBe('Félicitations ! Tu as débloqué le badge : Première Séance.')
             ->and($stored->data['achievement_id'])->toBe($achievement->id);
 
-        expect(Carbon::parse($stored->data['achieved_at'])->setTimezone(config('app.timezone'))->toDateTimeString())
+        expect(notificationStoredInstant($stored, 'achieved_at')->setTimezone(config()->string('app.timezone'))->toDateTimeString())
             ->toBe('2026-08-12 18:00:00');
     });
 });
@@ -210,7 +223,7 @@ describe('TrainingReminder::toArray', function (): void {
             ->and($stored->data['title'])->toBe("Rappel d'entraînement")
             ->and($stored->data['message'])->toBe('4 jours sans séance !');
 
-        expect(Carbon::parse($stored->data['sent_at'])->setTimezone(config('app.timezone'))->toDateTimeString())
+        expect(notificationStoredInstant($stored, 'sent_at')->setTimezone(config()->string('app.timezone'))->toDateTimeString())
             ->toBe('2026-08-12 18:00:00');
     });
 });

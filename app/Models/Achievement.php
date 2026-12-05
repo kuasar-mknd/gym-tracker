@@ -6,7 +6,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -19,7 +18,6 @@ use Illuminate\Support\Facades\Cache;
  * @property string $type
  * @property float $threshold
  * @property string $category
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\User> $users
  */
 class Achievement extends Model
 {
@@ -49,16 +47,6 @@ class Achievement extends Model
     public static function enCachePourTous(): Collection
     {
         return Cache::rememberForever('achievements_all', fn (): Collection => self::all());
-    }
-
-    /**
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<\App\Models\User, $this, \Illuminate\Database\Eloquent\Relations\Pivot, 'pivot'>
-     */
-    public function users(): BelongsToMany
-    {
-        return $this->belongsToMany(User::class, 'user_achievements')
-            ->withPivot('achieved_at')
-            ->withTimestamps();
     }
 
     #[\Override]

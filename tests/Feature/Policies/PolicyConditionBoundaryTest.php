@@ -33,6 +33,9 @@ use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
+/**
+ * @param  list<string>  $abilities
+ */
 function adminGranted(array $abilities): Admin
 {
     $admin = Admin::factory()->create();
@@ -47,7 +50,7 @@ function adminGranted(array $abilities): Admin
 
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-    return $admin->fresh();
+    return Admin::query()->whereKey($admin->getKey())->firstOrFail();
 }
 
 describe('a finished workout is frozen', function (): void {

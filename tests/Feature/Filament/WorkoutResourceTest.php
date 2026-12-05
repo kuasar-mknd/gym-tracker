@@ -133,7 +133,7 @@ it("charge la séance existante dans le formulaire d'édition", function (): voi
         ->assertFormFieldExists('ended_at')
         ->assertFormFieldExists('notes')
         ->assertFormSet([
-            'user_id' => (string) $owner->getKey(),
+            'user_id' => (string) $owner->id,
             'name' => 'Nom initial',
             'started_at' => '2026-02-10 07:30:00',
             'ended_at' => '2026-02-10 08:45:00',

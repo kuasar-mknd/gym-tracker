@@ -134,7 +134,7 @@ it('charge le supplément existant dans le formulaire et enregistre la modificat
         ->assertFormFieldExists('servings_remaining')
         ->assertFormFieldExists('low_stock_threshold')
         ->assertFormSet([
-            'user_id' => (string) $owner->getKey(),
+            'user_id' => (string) $owner->id,
             'name' => 'Ancien nom',
             'brand' => 'AncienneMarque',
             'dosage' => '2g',

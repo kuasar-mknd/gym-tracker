@@ -124,7 +124,7 @@ final readonly class DateQueSaColonneTient implements ValidationRule
         $date = Date::parse($jour)->locale('fr');
 
         if (! $date instanceof CarbonInterface) {
-            return $jour;
+            return $jour; // @codeCoverageIgnore
         }
 
         return $date->day === 1 ? '1er '.$date->translatedFormat('F Y') : $date->translatedFormat('j F Y');

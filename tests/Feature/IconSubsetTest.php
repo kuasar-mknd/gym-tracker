@@ -6,6 +6,8 @@ use App\Console\Commands\SyncIconFont;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\Finder\Finder;
 
+use function PHPUnit\Framework\assertIsArray;
+
 /**
  * The self-hosted Material Symbols face carries only the icons this app draws
  * — 9.7 KiB against the 1,099 KiB variable face it used to fetch from Google.
@@ -133,7 +135,7 @@ function iconNamesInSource(): array
         }
 
         // The habit picker is a bare array of names with no `icon` on the lines.
-        if (preg_match('/const icons = \[(.*?)\]/s', $source, $picker)) {
+        if (preg_match('/const icons = \[(.*?)\]/s', $source, $picker) === 1) {
             preg_match_all('/(?<![a-zA-Z])[\'"]([a-z][a-z0-9_]{2,30})[\'"]/', $picker[1], $chosen);
             $names = [...$names, ...$chosen[1]];
         }
@@ -170,12 +172,24 @@ const NOT_ICONS = [
     'weight', 'frequency', 'volume', 'measurement',
 ];
 
-it('ships every icon the interface can render', function (): void {
-    $subset = collect(file(resource_path('fonts/material-symbols.txt'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES))
+/**
+ * @return array<int, string>
+ */
+function iconSubsetEntries(): array
+{
+    $lines = file(resource_path('fonts/material-symbols.txt'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+
+    assertIsArray($lines);
+
+    return collect($lines)
         ->reject(fn (string $line): bool => str_starts_with($line, '#'))
         ->map(fn (string $line): string => trim($line))
         ->filter()
         ->all();
+}
+
+it('ships every icon the interface can render', function (): void {
+    $subset = iconSubsetEntries();
 
     expect($subset)->not->toBeEmpty();
 
@@ -196,11 +210,7 @@ it('ships every icon the interface can render', function (): void {
  * is one nobody can tell from a needed one.
  */
 it('does not carry icons nothing renders', function (): void {
-    $subset = collect(file(resource_path('fonts/material-symbols.txt'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES))
-        ->reject(fn (string $line): bool => str_starts_with($line, '#'))
-        ->map(fn (string $line): string => trim($line))
-        ->filter()
-        ->all();
+    $subset = iconSubsetEntries();
 
     $unused = array_values(array_diff($subset, iconNamesInSource()));
 

@@ -98,7 +98,7 @@ it("charge l'exercice existant dans le formulaire d'édition", function (): void
             'type' => 'strength',
             'category' => 'Dos',
             'default_rest_time' => '210',
-            'user_id' => (string) $owner->getKey(),
+            'user_id' => (string) $owner->id,
         ]);
 });
 

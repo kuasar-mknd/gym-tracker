@@ -32,6 +32,13 @@ it('passe à l’orange en production avec la liste par défaut', function (): v
     expect(proxysDeConfianceEnProduction($defaut['proxies']))->toBe('warning');
 });
 
+it('compte zéro entrée quand la liste n’est pas une liste', function (): void {
+    app()->detectEnvironment(fn (): string => 'production');
+    Config::set('trustedproxy.proxies', '*');
+
+    expect(ProxysDeConfianceCheck::new()->run()->meta['entrees'])->toBe(0);
+});
+
 it('reste verte en production avec des adresses précises', function (array $proxys): void {
     expect(proxysDeConfianceEnProduction($proxys))->toBe('ok');
 })->with([

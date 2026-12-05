@@ -113,7 +113,7 @@ class WorkoutSyncRaceTest extends DuskTestCase
 
             // The write is debounced: wait for the outcome this test asserts below
             // rather than for a duration guessed to be long enough.
-            $this->waitForDatabase(fn (): bool => (float) ($workout->workoutLines()->first()?->sets()->first()?->weight ?? 0) === 92.5);
+            $this->waitForDatabase(fn (): bool => (float) ($workout->workoutLines()->first()?->sets()->first()->weight ?? 0) === 92.5);
 
             $browser->assertNoConsoleExceptions();
         });

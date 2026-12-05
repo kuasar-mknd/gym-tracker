@@ -556,8 +556,8 @@ it("charge l'objectif existant dans le formulaire d'édition", function (): void
         ->assertFormFieldExists('measurement_type')
         ->assertFormFieldExists('deadline')
         ->assertFormSet([
-            'user_id' => (string) $owner->getKey(),
-            'exercise_id' => (string) $exercise->getKey(),
+            'user_id' => (string) $owner->id,
+            'exercise_id' => (string) $exercise->id,
             'title' => 'Titre initial',
             'type' => 'volume',
             'measurement_type' => 'tour_de_taille',

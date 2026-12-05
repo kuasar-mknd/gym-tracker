@@ -46,6 +46,7 @@ class ModalSemanticsTest extends DuskTestCase
                 .'};'
             )[0];
 
+            $this->assertIsArray($state);
             $this->assertTrue($state['open'], 'Opening the modal must open a native <dialog>.');
             $this->assertTrue($state['modal'], 'The dialog must be opened modally, which is what traps focus.');
             $this->assertSame('delete-account-title', $state['labelledby']);
@@ -123,6 +124,7 @@ class ModalSemanticsTest extends DuskTestCase
                 .'return {modal: dialog.matches(":modal"), labelledby: dialog.getAttribute("aria-labelledby")};'
             )[0];
 
+            $this->assertIsArray($state);
             $this->assertTrue($state['modal'], 'The habit form must be opened modally so Tab stays inside it.');
             $this->assertSame('habit-form-title', $state['labelledby']);
         });
@@ -160,6 +162,7 @@ class ModalSemanticsTest extends DuskTestCase
                 .'};'
             )[0];
 
+            $this->assertIsArray($state);
             $this->assertTrue($state['modal'], 'The picker must be opened modally, which is what traps Tab.');
             $this->assertSame('add-exercise-title', $state['labelledby']);
             $this->assertTrue($state['titled'], 'aria-labelledby must point at an element that exists.');

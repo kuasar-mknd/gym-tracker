@@ -45,7 +45,8 @@ class WorkoutControllerSecurityTest extends TestCase
         // 5. Assert that the secret exercise is NOT in the exercises list
         $response->assertOk();
 
-        $exercises = $response->inertiaProps()['exercises'];
+        $exercises = $response->inertiaProps('exercises');
+        $this->assertIsArray($exercises);
         $names = collect($exercises)->pluck('name')->toArray();
 
         $this->assertContains('Public Pushup', $names);
@@ -76,7 +77,8 @@ class WorkoutControllerSecurityTest extends TestCase
         // Attacker loads page
         $response = $this->actingAs($attacker)->get(route('workouts.show', $workoutAttacker));
 
-        $exercises = $response->inertiaProps()['exercises'];
+        $exercises = $response->inertiaProps('exercises');
+        $this->assertIsArray($exercises);
         $names = collect($exercises)->pluck('name')->toArray();
 
         $this->assertNotContains('Victim Private Move', $names, 'User should not see cached private exercises from other users');

@@ -10,6 +10,21 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
+use function PHPUnit\Framework\assertIsArray;
+
+/**
+ * @return array<array-key, mixed>
+ */
+function calendrierPropDeLaPage(User $user, string $cle): array
+{
+    $page = actingAs($user)->get(route('habits.index'))->viewData('page');
+
+    assertIsArray($page);
+    assertIsArray($page['props']);
+    assertIsArray($page['props'][$cle]);
+
+    return $page['props'][$cle];
+}
 
 /**
  * Three models cast a calendar column with a bare `date`, which serialises
@@ -28,10 +43,8 @@ it('sends habit log dates in the format the week grid compares against', functio
         'date' => now()->startOfWeek()->format('Y-m-d'),
     ]);
 
-    $props = actingAs($user)->get(route('habits.index'))->viewData('page')['props'];
-
-    $columnDates = collect($props['weekDates'])->pluck('date')->all();
-    $logDates = collect($props['habits'])->flatMap(fn (mixed $habit): array => collect(
+    $columnDates = collect(calendrierPropDeLaPage($user, 'weekDates'))->pluck('date')->all();
+    $logDates = collect(calendrierPropDeLaPage($user, 'habits'))->flatMap(fn (mixed $habit): array => collect(
         (array) data_get($habit, 'logs', [])
     )->pluck('date')->all())->all();
 
@@ -56,8 +69,7 @@ it('marks the day a habit was actually logged, not the day before', function ():
         'date' => $loggedOn,
     ]);
 
-    $props = actingAs($user)->get(route('habits.index'))->viewData('page')['props'];
-    $logDates = collect($props['habits'])->flatMap(fn (mixed $habit): array => collect(
+    $logDates = collect(calendrierPropDeLaPage($user, 'habits'))->flatMap(fn (mixed $habit): array => collect(
         (array) data_get($habit, 'logs', [])
     )->pluck('date')->all())->all();
 

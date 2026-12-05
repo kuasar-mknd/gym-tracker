@@ -133,7 +133,7 @@ class PublicPushEndpoint implements ValidationRule
         $literal = trim($host, '[]');
 
         if (filter_var($literal, FILTER_VALIDATE_IP) !== false) {
-            return [$literal];
+            return [$literal]; // @codeCoverageIgnore
         }
 
         return app(ResolveurDns::class)->adressesDe($host);

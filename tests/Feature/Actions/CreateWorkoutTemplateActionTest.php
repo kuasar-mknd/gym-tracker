@@ -20,11 +20,10 @@ it('creates a basic workout template without exercises', function (): void {
 
     $template = $action->execute($user, $data);
 
-    expect($template)
-        ->toBeInstanceOf(WorkoutTemplate::class)
-        ->name->toBe('Push Day')
-        ->description->toBe('A basic push day routine')
-        ->user_id->toBe($user->id);
+    expect($template)->toBeInstanceOf(WorkoutTemplate::class);
+    expect($template->name)->toBe('Push Day');
+    expect($template->description)->toBe('A basic push day routine');
+    expect($template->user_id)->toBe($user->id);
 
     $this->assertDatabaseHas('workout_templates', [
         'id' => $template->id,

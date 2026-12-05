@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FilamentAdminPanel;
 
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
+
 /**
  * Every GET route of the 'admin' Filament panel (path 'backoffice'), keyed by route name,
  * with the route parameters filled in so the URL can actually be requested.
@@ -29,7 +32,7 @@ function backofficeGuardedRoutes(): array
 {
     $urls = [];
 
-    foreach (Route::getRoutes() as $route) {
+    foreach (Route::getRoutes()->getRoutes() as $route) {
         $uri = $route->uri();
 
         if ($uri !== 'backoffice' && ! str_starts_with($uri, 'backoffice/')) {
@@ -93,7 +96,7 @@ it('renvoie un visiteur anonyme vers la connexion du panel sur chacune de ces ro
     foreach (backofficeGuardedRoutes() as $name => $url) {
         forgetBackofficeThrottle();
 
-        $response = $this->get($url);
+        $response = get($url);
 
         if ($response->headers->get('Location') !== $login) {
             $notRedirected[$name] = $response->getStatusCode().' -> '.($response->headers->get('Location') ?? 'aucune redirection');
@@ -132,7 +135,7 @@ it("interdit a un utilisateur du guard web l'integralite des routes du backoffic
     foreach (backofficeGuardedRoutes() as $name => $url) {
         forgetBackofficeThrottle();
 
-        $response = $this->actingAs($intruder, 'web')->get($url);
+        $response = actingAs($intruder, 'web')->get($url);
 
         if ($response->headers->get('Location') !== $login) {
             $reached[$name] = $response->getStatusCode().' -> '.($response->headers->get('Location') ?? 'aucune redirection');

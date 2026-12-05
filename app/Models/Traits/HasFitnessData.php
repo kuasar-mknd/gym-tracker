@@ -12,11 +12,9 @@ use App\Models\Goal;
 use App\Models\Habit;
 use App\Models\PersonalRecord;
 use App\Models\Workout;
-use App\Models\WorkoutLine;
 use App\Models\WorkoutTemplate;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 trait HasFitnessData
 {
@@ -62,12 +60,6 @@ trait HasFitnessData
         return $this->hasMany(Workout::class)
             ->whereNotNull('workouts.ended_at')
             ->avecUneSerieDeTravailCochee();
-    }
-
-    /** @return HasManyThrough<WorkoutLine, Workout, $this> */
-    public function workoutLines(): HasManyThrough
-    {
-        return $this->hasManyThrough(WorkoutLine::class, Workout::class);
     }
 
     /** @return HasMany<WorkoutTemplate, $this> */

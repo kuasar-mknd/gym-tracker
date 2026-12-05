@@ -44,14 +44,14 @@ class SocialAuthTest extends TestCase
     {
         $response = $this->get(route('social.redirect', 'github'));
 
-        $this->assertStringContainsString('github.com/login/oauth/authorize', $response->getTargetUrl());
+        $response->assertRedirectContains('github.com/login/oauth/authorize');
     }
 
     public function test_google_redirect_works(): void
     {
         $response = $this->get(route('social.redirect', 'google'));
 
-        $this->assertStringContainsString('accounts.google.com/o/oauth2/auth', $response->getTargetUrl());
+        $response->assertRedirectContains('accounts.google.com/o/oauth2/auth');
     }
 
     public function test_social_callback_creates_new_user(): void

@@ -225,7 +225,7 @@ class WorkoutSetEntryRegressionTest extends DuskTestCase
                 ->click('#main-content');
 
             // Debounced write: wait for the row this test asserts on below.
-            $this->waitForDatabase(fn (): bool => (int) ($workout->workoutLines()->first()?->sets()->first()?->duration_seconds ?? 0) === 600);
+            $this->waitForDatabase(fn (): bool => (int) ($workout->workoutLines()->first()?->sets()->first()->duration_seconds ?? 0) === 600);
 
             $browser->assertNoConsoleExceptions();
         });
@@ -266,7 +266,7 @@ class WorkoutSetEntryRegressionTest extends DuskTestCase
                 ->click('#main-content');
 
             // Debounced write: wait for the row this test asserts on below.
-            $this->waitForDatabase(fn (): bool => (int) ($workout->workoutLines()->first()?->sets()->first()?->duration_seconds ?? 0) === 600);
+            $this->waitForDatabase(fn (): bool => (int) ($workout->workoutLines()->first()?->sets()->first()->duration_seconds ?? 0) === 600);
 
             $browser->assertNoConsoleExceptions();
         });
@@ -402,7 +402,7 @@ class WorkoutSetEntryRegressionTest extends DuskTestCase
 
             // Wait for the correction to have overtaken the value it replaces —
             // exactly what is asserted below — instead of a duration sized to hope.
-            $this->waitForDatabase(fn (): bool => (float) ($workout->workoutLines()->first()?->sets()->first()?->weight ?? 0) === 110.0);
+            $this->waitForDatabase(fn (): bool => (float) ($workout->workoutLines()->first()?->sets()->first()->weight ?? 0) === 110.0);
 
             $browser->assertNoConsoleExceptions()
                 ->assertInputValue('@weight-input-0-0', '110');

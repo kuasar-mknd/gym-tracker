@@ -50,6 +50,7 @@ use App\Policies\WorkoutTemplateLinePolicy;
 use App\Policies\WorkoutTemplatePolicy;
 use App\Policies\WorkoutTemplateSetPolicy;
 use Illuminate\Database\Eloquent\Model;
+use PHPUnit\Framework\Assert;
 
 /**
  * Every record-scoped policy whose whole job is "this row belongs to this user",
@@ -119,15 +120,29 @@ const OWNERSHIP_SWEEP_EXCLUSIONS = [
     'UserPolicy',
 ];
 
+/**
+ * Asks one policy, as the Gate would, whether `$user` may `$ability` the record.
+ *
+ * @param  class-string  $policyClass
+ */
+function ownedRecordPolicyAnswers(string $policyClass, string $ability, User $user, Model $record): bool
+{
+    $policy = new $policyClass();
+
+    $answer = $policy->{$ability}($user, $record);
+    Assert::assertIsBool($answer);
+
+    return $answer;
+}
+
 dataset('owned records', array_keys(ownedRecordRecipes()));
 
 it('lets the owner read their own record', function (string $recipe): void {
     [$policyClass, $make] = ownedRecordRecipes()[$recipe];
     $owner = User::factory()->create();
     $record = $make($owner);
-    $policy = new $policyClass();
 
-    expect($policy->view($owner, $record))->toBeTrue();
+    expect(ownedRecordPolicyAnswers($policyClass, 'view', $owner, $record))->toBeTrue();
 })->with('owned records');
 
 it('hides a record from every user but its owner', function (string $recipe): void {
@@ -135,20 +150,18 @@ it('hides a record from every user but its owner', function (string $recipe): vo
     $owner = User::factory()->create();
     $intruder = User::factory()->create();
     $record = $make($owner);
-    $policy = new $policyClass();
 
     expect($intruder->id)->not->toBe($owner->id)
-        ->and($policy->view($intruder, $record))->toBeFalse();
+        ->and(ownedRecordPolicyAnswers($policyClass, 'view', $intruder, $record))->toBeFalse();
 })->with('owned records');
 
 it('lets the owner write to their own record', function (string $recipe): void {
     [$policyClass, $make] = ownedRecordRecipes()[$recipe];
     $owner = User::factory()->create();
     $record = $make($owner);
-    $policy = new $policyClass();
 
-    expect($policy->update($owner, $record))->toBeTrue()
-        ->and($policy->delete($owner, $record))->toBeTrue();
+    expect(ownedRecordPolicyAnswers($policyClass, 'update', $owner, $record))->toBeTrue()
+        ->and(ownedRecordPolicyAnswers($policyClass, 'delete', $owner, $record))->toBeTrue();
 })->with('owned records');
 
 it('stops every user but the owner writing to or deleting a record', function (string $recipe): void {
@@ -156,10 +169,9 @@ it('stops every user but the owner writing to or deleting a record', function (s
     $owner = User::factory()->create();
     $intruder = User::factory()->create();
     $record = $make($owner);
-    $policy = new $policyClass();
 
-    expect($policy->update($intruder, $record))->toBeFalse()
-        ->and($policy->delete($intruder, $record))->toBeFalse();
+    expect(ownedRecordPolicyAnswers($policyClass, 'update', $intruder, $record))->toBeFalse()
+        ->and(ownedRecordPolicyAnswers($policyClass, 'delete', $intruder, $record))->toBeFalse();
 })->with('owned records');
 
 /**
@@ -168,7 +180,10 @@ it('stops every user but the owner writing to or deleting a record', function (s
  * excused, so a new owned model cannot slip through uncovered.
  */
 it('sweeps every record scoped policy in app/Policies', function (): void {
-    $recordScoped = collect(glob(app_path('Policies/*.php')))
+    $fichiers = glob(app_path('Policies/*.php'));
+    Assert::assertIsArray($fichiers);
+
+    $recordScoped = collect($fichiers)
         ->map(fn (string $path): string => 'App\\Policies\\'.basename($path, '.php'))
         ->filter(function (string $class): bool {
             if (! method_exists($class, 'view')) {
@@ -192,6 +207,7 @@ it('sweeps every record scoped policy in app/Policies', function (): void {
 
     $accountedFor = collect(ownedRecordRecipes())
         ->map(fn (array $recipe): string => class_basename($recipe[0]))
+        ->values()
         ->merge(OWNERSHIP_SWEEP_EXCLUSIONS)
         ->sort()
         ->values()

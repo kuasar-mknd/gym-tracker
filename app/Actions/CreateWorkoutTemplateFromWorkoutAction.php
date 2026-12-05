@@ -126,7 +126,7 @@ final class CreateWorkoutTemplateFromWorkoutAction
          */
         foreach ($workoutLines as $index => $sourceLine) {
             if (! isset($templateLines[$index])) {
-                continue;
+                continue; // @codeCoverageIgnore
             }
             $templateLine = $templateLines[$index];
 

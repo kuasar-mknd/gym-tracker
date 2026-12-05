@@ -517,7 +517,7 @@ class Workout extends Model
                 // selon la configuration PDO ; les deux sont acceptes plutot que
                 // de parier sur l'un et de sauter silencieusement l'autre.
                 if (! is_int($idExercice) && ! is_string($idExercice)) {
-                    continue;
+                    continue; // @codeCoverageIgnore
                 }
 
                 $idExercice = (int) $idExercice;

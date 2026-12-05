@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Assert;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -23,9 +25,12 @@ it('records a model change in the column v5 reads', function (): void {
     // en nommant ce qui manque, pas planter sur un acces de propriete sur null.
     $activity = Activity::query()->latest('id')->firstOrFail();
 
+    $changes = $activity->attribute_changes;
+    Assert::assertInstanceOf(Collection::class, $changes);
+
     expect($activity->event)->toBe('updated')
-        ->and($activity->attribute_changes['attributes']['name'])->toBe('Front squat')
-        ->and($activity->attribute_changes['old']['name'])->toBe('Squat');
+        ->and($changes->get('attributes'))->toHaveKey('name', 'Front squat')
+        ->and($changes->get('old'))->toHaveKey('name', 'Squat');
 });
 
 /**
@@ -64,20 +69,21 @@ it('moves v4 rows into the split columns', function (): void {
         'updated_at' => now(),
     ]);
 
-    migrationUnderTest()->splitProperties();
+    activityLogSplitProperties();
 
-    $row = DB::table('activity_log')->where('id', $id)->sole();
+    $changes = activityLogColumnDecoded($id, 'attribute_changes');
+    Assert::assertIsArray($changes);
 
     // Compared key by key rather than whole: MySQL reorders the keys of a json
     // column on write, so asserting the array as a unit tests the storage
     // engine's ordering rules instead of what the migration moved.
-    expect(json_decode((string) $row->attribute_changes, true))
+    expect($changes)
         ->toHaveKeys(['attributes', 'old'])
-        ->and(json_decode((string) $row->attribute_changes, true)['attributes'])->toBe(['name' => 'Front squat'])
-        ->and(json_decode((string) $row->attribute_changes, true)['old'])->toBe(['name' => 'Squat'])
+        ->and($changes['attributes'])->toBe(['name' => 'Front squat'])
+        ->and($changes['old'])->toBe(['name' => 'Squat'])
         // Custom data set through withProperties() stays where it was; only the
         // package's own two keys move.
-        ->and(json_decode((string) $row->properties, true))->toBe(['ip' => '203.0.113.4']);
+        ->and(activityLogColumnDecoded($id, 'properties'))->toBe(['ip' => '203.0.113.4']);
 });
 
 it('leaves a row that only ever held custom properties alone', function (): void {
@@ -89,12 +95,10 @@ it('leaves a row that only ever held custom properties alone', function (): void
         'updated_at' => now(),
     ]);
 
-    migrationUnderTest()->splitProperties();
+    activityLogSplitProperties();
 
-    $row = DB::table('activity_log')->where('id', $id)->sole();
-
-    expect($row->attribute_changes)->toBeNull()
-        ->and(json_decode((string) $row->properties, true))->toBe(['ip' => '203.0.113.4']);
+    expect(activityLogColumnDecoded($id, 'attribute_changes'))->toBeNull()
+        ->and(activityLogColumnDecoded($id, 'properties'))->toBe(['ip' => '203.0.113.4']);
 });
 
 /**
@@ -110,14 +114,32 @@ it('empties properties when the changes were all it held', function (): void {
         'updated_at' => now(),
     ]);
 
-    migrationUnderTest()->splitProperties();
+    activityLogSplitProperties();
 
-    $row = DB::table('activity_log')->where('id', $id)->sole();
-
-    expect($row->properties)->toBeNull()
-        ->and(json_decode((string) $row->attribute_changes, true))
+    expect(activityLogColumnDecoded($id, 'properties'))->toBeNull()
+        ->and(activityLogColumnDecoded($id, 'attribute_changes'))
         ->toBe(['attributes' => ['name' => 'Front squat']]);
 });
+
+/**
+ * Reads a json column of one activity_log row, decoded; null when the column is null.
+ *
+ * @return array<array-key, mixed>|null
+ */
+function activityLogColumnDecoded(int $id, string $column): ?array
+{
+    $raw = DB::table('activity_log')->where('id', $id)->sole()->{$column};
+
+    if ($raw === null) {
+        return null;
+    }
+
+    Assert::assertIsString($raw);
+    $decoded = json_decode($raw, true);
+    Assert::assertIsArray($decoded);
+
+    return $decoded;
+}
 
 /**
  * Reaches the migration's backfill without re-running its DDL. The methods are
@@ -125,21 +147,12 @@ it('empties properties when the changes were all it held', function (): void {
  * leaving them untested because of that would mean shipping a data move over
  * every historical row on nothing but inspection.
  */
-function migrationUnderTest(): object
+function activityLogSplitProperties(): void
 {
     $migration = require dirname(__DIR__, 2)
         .'/database/migrations/2026_08_11_092854_move_activity_log_changes_out_of_properties.php';
+    Assert::assertIsObject($migration);
 
-    return new readonly class($migration)
-    {
-        public function __construct(private object $migration)
-        {
-        }
-
-        public function splitProperties(): void
-        {
-            $method = new ReflectionMethod($this->migration, 'splitProperties');
-            $method->invoke($this->migration);
-        }
-    };
+    $method = new ReflectionMethod($migration, 'splitProperties');
+    $method->invoke($migration);
 }

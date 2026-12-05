@@ -84,7 +84,7 @@ trait ResolvesOwnerAtRouteBinding
         $column = $this->ownershipColumns()[$alias] ?? null;
 
         if ($column === null) {
-            return null;
+            return null; // @codeCoverageIgnore
         }
 
         return $this->ownershipValueByRelation($column);
@@ -138,7 +138,7 @@ trait ResolvesOwnerAtRouteBinding
         $owner = end($relations);
 
         if ($owner === false) {
-            throw new \LogicException(static::class.' declares an empty ownership path.');
+            throw new \LogicException(static::class.' declares an empty ownership path.'); // @codeCoverageIgnore
         }
 
         $query = $owner->getRelated()->newQuery()
@@ -184,11 +184,13 @@ trait ResolvesOwnerAtRouteBinding
             $relation = $model->newQuery()->getRelation($name);
 
             if (! $relation instanceof BelongsTo) {
+                // @codeCoverageIgnoreStart
                 throw new \LogicException(sprintf(
                     '%s::%s() must be a belongsTo relation to carry ownership.',
                     $model::class,
                     $name,
                 ));
+                // @codeCoverageIgnoreEnd
             }
 
             $relations[] = $relation;

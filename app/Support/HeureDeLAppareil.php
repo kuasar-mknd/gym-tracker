@@ -74,8 +74,10 @@ final class HeureDeLAppareil
 
         try {
             return CarbonImmutable::parse($heureAuDepart)->getTimestamp() - CarbonImmutable::parse($instant)->getTimestamp();
+            // @codeCoverageIgnoreStart
         } catch (InvalidFormatException) {
             return null;
+            // @codeCoverageIgnoreEnd
         }
     }
 

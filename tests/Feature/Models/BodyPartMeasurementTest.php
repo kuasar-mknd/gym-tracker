@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Models\BodyPartMeasurement;
 use App\Models\User;
 
+use function PHPUnit\Framework\assertIsArray;
+
 test('body parts index page is displayed', function (): void {
     $user = User::factory()->create();
 
@@ -113,16 +115,17 @@ test('index page correctly calculates latest and diff for parts', function (): v
 
     $measurements = $response->inertiaProps('latestMeasurements');
 
+    assertIsArray($measurements);
     expect($measurements)->toHaveCount(2);
 
     $chest = collect($measurements)->firstWhere('part', 'Chest');
-    expect($chest)->not->toBeNull();
+    assertIsArray($chest);
     expect($chest['current'])->toEqual(100.0);
     expect($chest['diff'])->toEqual(5.0);
     expect($chest['date'])->toBe('2023-01-03');
 
     $biceps = collect($measurements)->firstWhere('part', 'Biceps');
-    expect($biceps)->not->toBeNull();
+    assertIsArray($biceps);
     expect($biceps['current'])->toEqual(40.0);
     expect($biceps['diff'])->toEqual(0);
 });

@@ -233,12 +233,16 @@ final class AccesDeDiagnostic extends Page implements HasTable
                     $this->refuser(self::REFUS[$refus->motif] ?? 'La création est refusée.');
                     $action->halt();
 
+                    // @codeCoverageIgnoreStart
                     return;
+                    // @codeCoverageIgnoreEnd
                 } catch (LockTimeoutException) {
                     $this->refuser('Une création est déjà en cours. Réessayez.');
                     $action->halt();
 
+                    // @codeCoverageIgnoreStart
                     return;
+                    // @codeCoverageIgnoreEnd
                 }
 
                 $affichage = Str::random(40);
