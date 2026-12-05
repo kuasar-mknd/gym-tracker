@@ -171,6 +171,7 @@ function auPointeurPose(evenement) {
         stylet: evenement.pointerType === 'pen',
         origine: 0,
         xDeDepart: x,
+        /* v8 ignore next -- une rangée n'est ouverte que sur un côté qui a son action : depart est toujours un cran */
         cranDeDepart: crans().includes(depart) ? depart : 0,
         echantillons: [],
     }

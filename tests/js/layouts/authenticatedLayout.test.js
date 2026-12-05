@@ -4,9 +4,12 @@ import { h, nextTick, reactive, ref } from 'vue'
 
 const page = reactive({ props: {}, url: '/dashboard' })
 
+const visiter = vi.hoisted(() => vi.fn())
+
 vi.mock('@inertiajs/vue3', () => ({
     Link: { props: ['href'], template: '<a :href="href"><slot /></a>' },
     usePage: () => page,
+    router: { visit: visiter },
 }))
 
 /** Le rapprochement se teste dans useAbonnementPush.test.js ; ici, seulement l'appel. */
@@ -902,6 +905,18 @@ describe('AuthenticatedLayout — les écritures abandonnées après trente jour
         expect(toasts(ecranSuivant)).toHaveLength(0)
     })
 
+    it('le dit aussi quand la page ne portait aucun message', async () => {
+        localStorage.setItem('offline_sync_queue', JSON.stringify([ecriture(1, '42', 31 * JOUR)]))
+        await chargerSyncService({ compte: 42 })
+
+        const wrapper = mountLayout({ flash: null, auth: { user: user({ id: 42 }) } })
+        await wrapper.vm.$nextTick()
+
+        expect(toasts(wrapper).map(messageOf)).toEqual([
+            expect.stringMatching(/^Une modification faite hors ligne le 15\/09\/2026/),
+        ])
+    })
+
     it('le dit sur l’écran déjà ouvert quand l’application reprise après des semaines les abandonne', async () => {
         localStorage.setItem('offline_sync_queue', JSON.stringify([ecriture(1, '42', 20 * JOUR)]))
         const service = await chargerSyncService({ compte: 42 })
@@ -1001,6 +1016,16 @@ describe('AuthenticatedLayout — la session finie dans un autre onglet', () => 
         expect(toasts(wrapper).map(messageOf)).toEqual([SESSION_FINIE])
     })
 
+    it('le dit aussi quand la page ne portait aucun message', async () => {
+        await chargerSyncService({ compte: 42 })
+        const wrapper = mountLayout({ flash: null, auth: { user: user({ id: 42 }) } })
+
+        avisDUnAutreOnglet('42')
+        await wrapper.vm.$nextTick()
+
+        expect(toasts(wrapper).map(messageOf)).toEqual([SESSION_FINIE])
+    })
+
     it('n’écoute plus une fois la page partie', async () => {
         await chargerSyncService({ compte: 42 })
         const wrapper = mountLayout({ auth: { user: user({ id: 42 }) } })
@@ -1009,6 +1034,52 @@ describe('AuthenticatedLayout — la session finie dans un autre onglet', () => 
         avisDUnAutreOnglet('42')
 
         expect(page.props.flash.error).toBeUndefined()
+    })
+})
+
+describe('AuthenticatedLayout — le raccourci « ? »', () => {
+    beforeEach(() => visiter.mockClear())
+
+    const taper = (key, cible = window) =>
+        cible.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+
+    it('ouvre la liste des raccourcis, d’où qu’on soit', () => {
+        mountLayout()
+
+        taper('?')
+
+        expect(visiter).toHaveBeenCalledWith('/resolved/shortcuts.index')
+    })
+
+    it('ne fait rien pour une autre touche, ni pendant qu’on écrit', () => {
+        mountLayout()
+        const champ = document.createElement('input')
+
+        document.body.append(champ)
+        taper('a')
+        taper('?', champ)
+        champ.remove()
+
+        expect(visiter).not.toHaveBeenCalled()
+    })
+})
+
+describe('AuthenticatedLayout — les migrations en attente', () => {
+    it('le dit en haut de page, avec ce qu’il faut lancer', async () => {
+        const wrapper = mountLayout()
+
+        page.props.pending_migrations = 2
+        await wrapper.vm.$nextTick()
+
+        const bandeau = wrapper.get('[data-testid="pending-migrations-banner"]')
+
+        expect(bandeau.attributes('role')).toBe('alert')
+        expect(bandeau.text()).toContain('2 migration(s) en attente')
+        expect(bandeau.text()).toContain('sail artisan migrate')
+    })
+
+    it('ne dit rien quand la base est à jour', () => {
+        expect(mountLayout().find('[data-testid="pending-migrations-banner"]').exists()).toBe(false)
     })
 })
 

@@ -134,6 +134,18 @@ describe('Workouts/Show — offline draft replay', () => {
         wrapper.unmount()
     })
 
+    it('laisse un brouillon dont la série n’est plus dans la séance, sans l’envoyer ni l’effacer', async () => {
+        localStorage.setItem('draft_set_999', JSON.stringify({ weight: 95 }))
+
+        const wrapper = await mountPage()
+
+        expect(patch).not.toHaveBeenCalled()
+        expect(localStorage.getItem('draft_set_999')).not.toBeNull()
+        expect(marker(wrapper).exists()).toBe(false)
+
+        localStorage.removeItem('draft_set_999')
+    })
+
     it('keeps the value and marks the set when the server refuses it', async () => {
         localStorage.setItem(DRAFT_KEY, JSON.stringify({ weight: 95 }))
         patch.mockRejectedValue({ response: { status: 422 } })

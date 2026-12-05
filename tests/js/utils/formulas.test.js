@@ -152,6 +152,24 @@ describe('basalMetabolicRate — Mifflin-St Jeor', () => {
     })
 })
 
+describe('macroTargets, graisses rognées', () => {
+    it('rogne les graisses avant les protéines quand les calories ne couvrent pas les deux', () => {
+        const lourde = macroTargets({
+            weight: 150,
+            height: 160,
+            age: 60,
+            gender: 'female',
+            activityLevel: 'sedentary',
+            goal: 'cut',
+        })
+
+        expect(lourde.targetCalories).toBe(1947)
+        expect(lourde.protein).toBe(300)
+        expect(lourde.fat).toBe(83)
+        expect(lourde.carbs).toBe(0)
+    })
+})
+
 describe('macroTargets', () => {
     const profile = {
         weight: 80,

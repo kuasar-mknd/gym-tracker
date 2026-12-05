@@ -36,6 +36,11 @@ describe('la clé d’une copie', () => {
         expect(cleDeLaCopie('/exercises?b=1&a=1')).toBe(cleDeLaCopie('/exercises?a=1&b=1'))
     })
 
+    it('garde ensemble les paramètres de même nom et de même valeur, dans l’ordre des valeurs', () => {
+        expect(cleDeLaCopie('/exercises?a=2&a=1&a=1&a=3')).toBe('/exercises?a=1&a=1&a=2&a=3')
+        expect(cleDeLaCopie('/exercises?a=1&a=3&a=2')).toBe('/exercises?a=1&a=2&a=3')
+    })
+
     it('retire la barre finale et le fragment', () => {
         expect(cleDeLaCopie('/workouts/4/')).toBe('/workouts/4')
         expect(cleDeLaCopie('/tools#minuteur')).toBe('/tools')

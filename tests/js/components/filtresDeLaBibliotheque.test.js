@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 
 import FiltresDeLaBibliotheque from '@/Components/Exercises/FiltresDeLaBibliotheque.vue'
+import { CATEGORY_COLORS, EXERCISE_CATEGORIES } from '@/Utils/constants'
 
 const monter = (props = {}) =>
     mount(FiltresDeLaBibliotheque, {
@@ -25,6 +26,17 @@ describe('FiltresDeLaBibliotheque', () => {
 
         expect(wrapper.emitted('update:recherche')).toEqual([['tractions']])
         wrapper.unmount()
+    })
+
+    it('donne à chaque catégorie active la couleur de sa catégorie, jamais celle de « Autres »', () => {
+        for (const categorie of EXERCISE_CATEGORIES) {
+            const wrapper = monter({ categorie })
+            const classes = wrapper.get(`[dusk="category-pill-${categorie}"]`).classes()
+
+            expect(classes).toContain(CATEGORY_COLORS[categorie])
+            expect(classes).not.toContain('category-fill-other')
+            wrapper.unmount()
+        }
     })
 
     it('propose « Tous » et chaque catégorie, en marquant seulement celle qui est active', async () => {

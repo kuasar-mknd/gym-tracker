@@ -263,6 +263,12 @@ describe('BaseChart pour un lecteur d’écran', () => {
         expect(resumeDe(wrapper).text()).toBe('Charge (kg) — Développé couché : 78,4.')
     })
 
+    it('tait une série sans données plutôt que d’échouer', () => {
+        const wrapper = monter({ datasets: [{ label: 'Vide' }, { label: 'Reps', data: [5] }], labels: ['lun.'] })
+
+        expect(resumeDe(wrapper).text()).toBe('Reps — lun. : 5.')
+    })
+
     it('écrit une série sans nom ni étiquettes par ses seules valeurs', () => {
         expect(resumeDe(monter({ labels: [], datasets: [{ data: [3, 4] }] })).text()).toBe('3 ; 4.')
     })

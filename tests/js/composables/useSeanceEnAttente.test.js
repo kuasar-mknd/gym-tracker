@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { h, ref } from 'vue'
+import { createApp, getCurrentInstance, h, ref, watch } from 'vue'
 
 import { chargerSyncService, poserLaPage, retirerLesEcouteursDuService } from '../utils/fileHorsLigne'
 import { suivreLesPagesMontees } from '../pages/pagesMontees'
@@ -56,7 +56,7 @@ const mettreLaSeanceEnFile = () =>
  * @param {object} seance
  * @param {{ occupee?: import('vue').Ref<boolean> }} options
  */
-const monter = async (seance, { occupee = ref(false) } = {}) => {
+const monter = async (seance, { occupee = ref(false), adresse, valeursDeRepli } = {}) => {
     const { PendingIds } = await import('@/Utils/pendingIds')
     const pendingIds = new PendingIds()
     let suivi
@@ -64,7 +64,14 @@ const monter = async (seance, { occupee = ref(false) } = {}) => {
     const wrapper = mount(
         {
             setup() {
-                suivi = module.useSeanceEnAttente({ seance, pendingIds, occupee: () => occupee.value, routeur })
+                suivi = module.useSeanceEnAttente({
+                    seance,
+                    adresse,
+                    pendingIds,
+                    occupee: () => occupee.value,
+                    valeursDeRepli,
+                    routeur,
+                })
 
                 return () => h('input', { id: 'champ' })
             },
@@ -330,5 +337,230 @@ describe('une entrée d’historique dont la création n’est plus en file', ()
         expect(etatDeLaSeance.value).toBe(module.ETAT_A_RETROUVER)
         expect(routeur.visit).not.toHaveBeenCalled()
         await expect(pendingIds.reference('temp-qpartie')).resolves.toBeNull()
+    })
+})
+
+describe('une séance reçue du serveur, ouverte sous l’adresse de sa clé', () => {
+    const ADRESSE = `/workouts/en-attente/${CLE}`
+    const RECUE = { id: 42, idempotency_key: CLE }
+
+    it('passe à sa propre page quand le serveur répond, et ne le fait qu’une fois', async () => {
+        const { seanceEnLectureSeule } = await monter(RECUE, { adresse: ADRESSE })
+        await uneTache()
+
+        expect(routeur.visit).toHaveBeenCalledTimes(1)
+        expect(routeur.visit).toHaveBeenCalledWith('/workouts/42', expect.objectContaining({ replace: true }))
+        expect(seanceEnLectureSeule.value).toBe(true)
+
+        window.dispatchEvent(new CustomEvent('sync:queued'))
+        await uneTache()
+
+        expect(routeur.visit).toHaveBeenCalledTimes(1)
+    })
+
+    it('rend la page à la personne quand la visite n’aboutit pas', async () => {
+        const { seanceEnLectureSeule } = await monter(RECUE, { adresse: ADRESSE })
+        await uneTache()
+
+        routeur.visit.mock.calls[0][1].onNetworkError()
+
+        expect(seanceEnLectureSeule.value).toBe(false)
+    })
+
+    it('attend que le serveur réponde, puis y passe à l’annonce suivante', async () => {
+        etatDuReseau.noterQueLeServeurNeRepondPas()
+        await monter(RECUE, { adresse: ADRESSE })
+        await uneTache()
+
+        expect(routeur.visit).not.toHaveBeenCalled()
+
+        etatDuReseau.noterQueLeServeurRepond()
+        window.dispatchEvent(new CustomEvent('sync:replayed'))
+        await uneTache()
+
+        expect(routeur.visit).toHaveBeenCalledTimes(1)
+    })
+
+    it('attend que la personne ne soit plus occupée, puis y passe', async () => {
+        const occupee = ref(true)
+        await monter(RECUE, { adresse: ADRESSE, occupee })
+        await uneTache()
+
+        expect(routeur.visit).not.toHaveBeenCalled()
+
+        occupee.value = false
+        await flushPromises()
+        await uneTache()
+
+        expect(routeur.visit).toHaveBeenCalledTimes(1)
+    })
+
+    it('ne passe pas à sa propre page quand la personne se met à être occupée', async () => {
+        etatDuReseau.noterQueLeServeurNeRepondPas()
+        const occupee = ref(false)
+        await monter(RECUE, { adresse: ADRESSE, occupee })
+        etatDuReseau.noterQueLeServeurRepond()
+
+        occupee.value = true
+        await flushPromises()
+        await uneTache()
+
+        expect(routeur.visit).not.toHaveBeenCalled()
+    })
+
+    it('attend une valeur qui attend encore son envoi', async () => {
+        const valeurs = ref([1])
+        await monter(RECUE, { adresse: ADRESSE, valeursDeRepli: () => valeurs.value })
+        await uneTache()
+
+        expect(routeur.visit).not.toHaveBeenCalled()
+
+        valeurs.value = []
+        document.dispatchEvent(new Event('focusout'))
+        await uneTache()
+
+        expect(routeur.visit).toHaveBeenCalledTimes(1)
+    })
+
+    it('attend les écritures en vol, puis y passe après leur réponse', async () => {
+        let repondre = () => {}
+        vi.spyOn(sync, 'ecrituresEnCours').mockReturnValueOnce(1)
+        vi.spyOn(sync, 'attendreLesEcritures').mockReturnValue(new Promise((resolve) => (repondre = resolve)))
+        await monter(RECUE, { adresse: ADRESSE })
+        await uneTache()
+
+        expect(routeur.visit).not.toHaveBeenCalled()
+
+        repondre()
+        await flushPromises()
+        await uneTache()
+
+        expect(routeur.visit).toHaveBeenCalledTimes(1)
+    })
+
+    it('ne passe plus nulle part une fois la page partie', async () => {
+        const wrapper = mount({
+            setup() {
+                module.useSeanceEnAttente({ seance: RECUE, adresse: ADRESSE, pendingIds: {}, routeur })
+
+                return () => h('div')
+            },
+        })
+        wrapper.unmount()
+        await uneTache()
+
+        expect(routeur.visit).not.toHaveBeenCalled()
+    })
+
+    it('se démonte sans erreur quand la page part avant d’être montée', async () => {
+        const erreurs = []
+        const affichee = ref(false)
+        const Suivi = {
+            setup() {
+                module.useSeanceEnAttente({ seance: RECUE, adresse: ADRESSE, pendingIds: {}, routeur })
+
+                return () => h('div')
+            },
+        }
+        const Parent = {
+            setup() {
+                const { app } = getCurrentInstance().appContext
+
+                // Un observateur « post » passe avant les hooks de montage de l'enfant qui vient d'être posé.
+                watch(affichee, () => app.unmount(), { flush: 'post' })
+
+                return () => (affichee.value ? h(Suivi) : h('span'))
+            },
+        }
+
+        const application = createApp(Parent)
+        application.config.errorHandler = (erreur) => erreurs.push(erreur)
+        application.mount(document.createElement('div'))
+        affichee.value = true
+        await uneTache()
+
+        expect(erreurs).toEqual([])
+        expect(routeur.visit).not.toHaveBeenCalled()
+    })
+
+    it('ne suit rien hors d’un composant', () => {
+        const suivi = module.useSeanceEnAttente({ seance: RECUE, adresse: ADRESSE, pendingIds: {}, routeur })
+
+        expect(suivi.seanceProvisoire).toBe(false)
+        expect(routeur.visit).not.toHaveBeenCalled()
+    })
+
+    it('n’est pas une séance en attente sans identifiant ni adresse de clé', async () => {
+        const { seanceEnLectureSeule } = await monter({}, { adresse: '/workouts/5' })
+
+        expect(seanceEnLectureSeule.value).toBe(false)
+    })
+})
+
+describe('les annonces de la file, vues d’une séance en attente', () => {
+    it('ignore une annonce sans détail et un retrait sans liste', async () => {
+        const queueId = mettreLaSeanceEnFile()
+        const { etatDeLaSeance } = await monter({ id: `temp-q${queueId}`, idempotency_key: CLE })
+
+        window.dispatchEvent(new CustomEvent('sync:failed'))
+        window.dispatchEvent(new CustomEvent('sync:retired', { detail: {} }))
+        await flushPromises()
+
+        expect(etatDeLaSeance.value).toBe(module.ETAT_EN_ATTENTE)
+    })
+
+    it('ne suit pas la file hors d’un composant, et fait le suivi d’une entrée perdue sans clé en détail', () => {
+        const queueId = mettreLaSeanceEnFile()
+        const suivi = module.useSeanceEnAttente({
+            seance: { id: `temp-q${queueId}`, idempotency_key: CLE },
+            pendingIds: { noterEnFile: vi.fn(), track: vi.fn() },
+            routeur,
+        })
+
+        expect(suivi.etatDeLaSeance.value).toBe(module.ETAT_EN_ATTENTE)
+    })
+
+    it('ne passe pas à la séance réelle quand la personne se met à être occupée', async () => {
+        const queueId = mettreLaSeanceEnFile()
+        const occupee = ref(false)
+        await monter({ id: `temp-q${queueId}`, idempotency_key: CLE }, { occupee })
+
+        occupee.value = true
+        await flushPromises()
+        await uneTache()
+
+        expect(routeur.visit).not.toHaveBeenCalled()
+    })
+
+    it('retrouve la séance d’une entrée d’historique par l’adresse de sa clé quand elle n’en porte pas', async () => {
+        const { etatDeLaSeance } = await monter({ id: 'temp-qpartie' }, { adresse: `/workouts/en-attente/${CLE}` })
+
+        expect(routeur.visit).toHaveBeenCalledWith(
+            `/workouts/en-attente/${CLE}`,
+            expect.objectContaining({ replace: true }),
+        )
+        expect(etatDeLaSeance.value).toBeNull()
+    })
+
+    it('ne sait où retrouver une entrée perdue sans clé ni adresse que par son état', async () => {
+        const { etatDeLaSeance } = await monter({ id: 'temp-qpartie' })
+
+        expect(routeur.visit).not.toHaveBeenCalled()
+        expect(etatDeLaSeance.value).toBe(module.ETAT_A_RETROUVER)
+    })
+
+    it('laisse la page de la séance se recharger après la visite quand la file porte encore une écriture', async () => {
+        sync.mettreEnFile({
+            method: 'post',
+            url: '/api/v1/workout-lines',
+            data: { exercise_id: 7 },
+            headers: { 'Idempotency-Key': 'cle-de-la-ligne' },
+        })
+        const apres = vi.spyOn(sync, 'visiteApresLeVidage')
+
+        await monter({ id: 'temp-qpartie', idempotency_key: CLE })
+
+        expect(routeur.visit).toHaveBeenCalledTimes(1)
+        expect(apres).not.toHaveBeenCalled()
     })
 })

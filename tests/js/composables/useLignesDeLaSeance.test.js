@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 
-const sync = vi.hoisted(() => ({ post: vi.fn(), delete: vi.fn(), retirerDeLaFile: vi.fn() }))
+const sync = vi.hoisted(() => ({ post: vi.fn(), delete: vi.fn(), retirerDeLaFile: vi.fn(), mettreEnFile: vi.fn() }))
 vi.mock('@/Utils/SyncService', () => ({ default: sync }))
 
 import { useLignesDeLaSeance } from '@/composables/useLignesDeLaSeance'
@@ -10,7 +10,7 @@ import { PendingIds } from '@/Utils/pendingIds'
 
 const reponse = (data) => ({ data: { data } })
 
-const monter = ({ lignes = [] } = {}) => {
+const monter = ({ lignes = [], idDeLaSeance = 5 } = {}) => {
     const pendingIds = new PendingIds()
     const queuedLineIds = new Set()
     const oublierLesEcrituresDeLaLigne = vi.fn()
@@ -22,7 +22,7 @@ const monter = ({ lignes = [] } = {}) => {
 
     const composant = defineComponent({
         setup() {
-            const localWorkout = ref({ id: 5, workout_lines: lignes })
+            const localWorkout = ref({ id: idDeLaSeance, workout_lines: lignes })
             lignesRef = localWorkout
             showAddExercise = ref(true)
 
@@ -278,5 +278,103 @@ describe('retirer un exercice', () => {
 
         expect(page.lignes()[0]).toBe(ligne)
         expect(ligne).toMatchObject({ id: 8, _rowKey: 'row-1', recommended_values: { reps: 5 } })
+    })
+})
+
+describe('ajouter un exercice sous une séance démarrée sans réseau', () => {
+    const MESSAGE = 'L’exercice n’a pas pu être ajouté à la séance. Réessaie.'
+
+    it('renonce à la ligne quand la séance n’a aucune création en file à laquelle se ranger', async () => {
+        const page = monter({ idDeLaSeance: 'temp-s' })
+
+        page.addExercise(3)
+        await flushPromises()
+
+        expect(page.lignes()).toEqual([])
+        expect(page.reportSyncFailure).toHaveBeenCalledWith(MESSAGE)
+        expect(sync.post).not.toHaveBeenCalled()
+    })
+
+    it('envoie la création comme sous toute séance une fois celle-ci rejouée, sous son identifiant réel', async () => {
+        sync.post.mockResolvedValue(reponse({ id: 7, order: 0, notes: null, recommended_values: null, sets: [] }))
+        const page = monter({ idDeLaSeance: 'temp-s' })
+        page.pendingIds.track('temp-s', Promise.resolve(42))
+
+        page.addExercise(3)
+        await flushPromises()
+
+        expect(sync.post).toHaveBeenCalledWith('/api.v1.workout-lines.store/', { workout_id: 42, exercise_id: 3 })
+        expect(page.lignes()[0].id).toBe(7)
+    })
+
+    it('range la ligne derrière la création de la séance quand celle-ci attend en file', async () => {
+        sync.mettreEnFile.mockReturnValue('q-ligne')
+        const page = monter({ idDeLaSeance: 'temp-s' })
+        page.pendingIds.track('temp-s', new Promise(() => {}))
+        page.pendingIds.noterEnFile('temp-s', 'q-seance')
+
+        page.addExercise(3)
+        await flushPromises()
+
+        expect(sync.mettreEnFile).toHaveBeenCalledWith({
+            method: 'post',
+            url: '/api.v1.workout-lines.store/',
+            data: { workout_id: { enAttenteDe: 'q-seance' }, exercise_id: 3 },
+        })
+        expect(page.lignes()).toHaveLength(1)
+        expect(page.queuedLineIds.has('temp-1')).toBe(true)
+    })
+
+    it('renonce à la ligne quand la file refuse de la ranger', async () => {
+        sync.mettreEnFile.mockReturnValue(null)
+        const page = monter({ idDeLaSeance: 'temp-s' })
+        page.pendingIds.track('temp-s', new Promise(() => {}))
+        page.pendingIds.noterEnFile('temp-s', 'q-seance')
+
+        page.addExercise(3)
+        await flushPromises()
+
+        expect(page.lignes()).toEqual([])
+        expect(page.reportSyncFailure).toHaveBeenCalledWith(MESSAGE)
+    })
+})
+
+describe('les cas où la ligne a déjà quitté l’écran', () => {
+    it('rend l’identifiant réel d’une ligne créée alors qu’elle n’est plus à l’écran', async () => {
+        sync.post.mockResolvedValue(reponse({ id: 7, order: 0, notes: null, recommended_values: null, sets: [] }))
+        const page = monter()
+
+        page.addExercise(3)
+        page.remplacerLesLignes([])
+        await flushPromises()
+
+        expect(page.lignes()).toEqual([])
+        await expect(page.pendingIds.resolve('temp-1')).resolves.toBe(7)
+    })
+
+    it('dit le refus d’une création même quand la ligne n’est plus à l’écran', async () => {
+        sync.post.mockRejectedValue({ isOffline: false })
+        const page = monter()
+
+        page.addExercise(3)
+        page.remplacerLesLignes([])
+        await flushPromises()
+
+        expect(page.lignes()).toEqual([])
+        expect(page.reportSyncFailure).toHaveBeenCalledTimes(1)
+    })
+
+    it('ne pose aucune question pour une ligne que la séance n’a pas', () => {
+        const page = monter({ lignes: [ligneDeSquat()] })
+
+        page.removeLine(999)
+
+        expect(page.retraitDemande.value).toBe(false)
+    })
+
+    it('se monte sur une séance dont les lignes ne sont pas une liste', () => {
+        const page = monter({ lignes: null })
+
+        expect(page.lignes()).toBeNull()
     })
 })

@@ -6,6 +6,8 @@ import { poserLeFuseau } from '../utils/fuseauDeLAppareil'
 const formPost = vi.fn()
 const succes = { differe: false, rappel: null }
 const routerDelete = vi.fn()
+/** Les prop différées ne sont pas venues, faute de réseau : `<Deferred>` montre son créneau `#rescue`. */
+const sansReseau = vi.hoisted(() => ({ value: false }))
 
 vi.mock('@inertiajs/vue3', async () => {
     const { reactive } = await vi.importActual('vue')
@@ -16,7 +18,11 @@ vi.mock('@inertiajs/vue3', async () => {
         // Inertia swaps the fallback for the real slot once the deferred prop
         // lands. Rendering both at once lets one mount cover the two branches,
         // and proves the placeholder markup survives having no data at all.
-        Deferred: { template: '<div><slot name="fallback" /><slot /></div>' },
+        Deferred: {
+            setup: () => ({ rescued: () => sansReseau.value }),
+            template:
+                '<div><slot v-if="rescued()" name="rescue" /><template v-else><slot name="fallback" /><slot /></template></div>',
+        },
         router: { delete: (...args) => routerDelete(...args) },
         /**
          * The real form is reactive: the pages read `form.part` back out of it
@@ -158,6 +164,7 @@ const occurrences = (wrapper, needle) => wrapper.text().split(needle).length - 1
 
 beforeEach(() => {
     formPost.mockReset()
+    sansReseau.value = false
     succes.differe = false
     succes.rappel = null
     routerDelete.mockReset()
@@ -361,6 +368,14 @@ describe('Measurements/Index charts', () => {
         expect(occurrences(wrapper, 'Aucune donnée')).toBe(1)
     })
 
+    it('dit « Indisponible hors ligne » à la place des deux cartes quand les statistiques manquent sans réseau', async () => {
+        sansReseau.value = true
+        const wrapper = await mountPage(MeasurementsIndex, { measurements: MEASUREMENTS })
+
+        expect(wrapper.find('[data-indisponible-hors-ligne]').exists()).toBe(true)
+        expect(wrapper.text()).not.toContain('Évolution poids')
+    })
+
     it('holds both cards while the deferred stats are still on their way', async () => {
         // No bodyStats prop at all: the page falls back to two empty series.
         const wrapper = await mountPage(MeasurementsIndex, { measurements: MEASUREMENTS })
@@ -499,6 +514,27 @@ describe('Measurements/Index add form', () => {
 
             expect(wrapper.find('form').exists()).toBe(false)
             expect(document.activeElement).toBe(wrapper.get('button[aria-label="Ajouter une mesure"]').element)
+        })
+
+        it('envoie ce qui est tapé dans chacun des quatre champs, un par un', async () => {
+            const { wrapper } = await monterAvecLesVraisChamps(MEASUREMENTS)
+
+            await wrapper.get('button[aria-label="Ajouter une mesure"]').trigger('click')
+            await flushPromises()
+
+            const [poids, gras] = wrapper.findAll('input[type="number"]')
+            await poids.setValue('74.1')
+            await gras.setValue('17.9')
+            await wrapper.get('input[type="date"]').setValue('2026-08-01')
+            await wrapper.get('input[type="text"]').setValue('Après la séance')
+            await wrapper.find('form').trigger('submit')
+
+            expect(formPost).toHaveBeenCalledWith('/body-measurements.store', {
+                weight: '74.1',
+                body_fat: '17.9',
+                measured_at: '2026-08-01',
+                notes: 'Après la séance',
+            })
         })
 
         it('laisse le focus où l’utilisateur l’a mis pendant que la requête était en vol', async () => {
@@ -731,6 +767,53 @@ describe('Measurements/Parts/Index add form', () => {
         await flushPromises()
 
         expect(wrapper.get('[dusk="unite"]').text()).toBe('L’unité choisie est invalide.')
+    })
+
+    it('envoie ce qui est tapé dans chacun des cinq champs, un par un', async () => {
+        const wrapper = mount(BodyPartsIndex, {
+            props: structuredClone({ latestMeasurements: PARTS, commonParts: COMMON_PARTS }),
+            global: {
+                mocks: { route: globalThis.route },
+                directives: { press: {} },
+                stubs: { ...stubs, GlassInput: false, GlassSelect: false },
+            },
+        })
+        await flushPromises()
+        await click(wrapper, 'Ajouter')
+
+        await wrapper.get('#mesure-partie-du-corps').setValue('Taille')
+        await wrapper.get('input[type="number"]').setValue('82.5')
+        await wrapper.get('select').setValue('in')
+        await wrapper.get('input[type="date"]').setValue('2026-08-01')
+        await wrapper.findAll('input[type="text"]').at(-1).setValue('Le matin')
+        await wrapper.find('form').trigger('submit')
+
+        expect(formPost).toHaveBeenCalledWith('/body-parts.store', {
+            part: 'Taille',
+            value: '82.5',
+            unit: 'in',
+            measured_at: '2026-08-01',
+            notes: 'Le matin',
+        })
+    })
+
+    it('ouvre et referme le formulaire depuis le « + » de l’en-tête mobile', async () => {
+        const wrapper = await mountPage(BodyPartsIndex, { latestMeasurements: PARTS, commonParts: COMMON_PARTS })
+
+        await wrapper.get('button[aria-label="Ajouter une mesure"]').trigger('click')
+        expect(wrapper.find('form').exists()).toBe(true)
+
+        await wrapper.get('button[aria-label="Annuler la saisie"]').trigger('click')
+        expect(wrapper.find('form').exists()).toBe(false)
+    })
+
+    it('écrit la partie sur la carte d’une mesure sans libellé', async () => {
+        const wrapper = await mountPage(BodyPartsIndex, {
+            latestMeasurements: [{ ...PARTS[0], label: null, part: 'Hips' }],
+            commonParts: COMMON_PARTS,
+        })
+
+        expect(wrapper.get('h3.titre-plat').text()).toBe('Hips')
     })
 
     const fillAndSubmit = async (wrapper) => {

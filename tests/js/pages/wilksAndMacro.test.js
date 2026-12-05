@@ -121,6 +121,43 @@ describe('the Wilks page', () => {
         // reachable — and used to do nothing at all.
         expect(haptic).toHaveBeenCalledWith('error')
     })
+
+    it('choisit le sexe sur la tuile touchée, dans les deux sens', async () => {
+        const wrapper = mountPage(WilksCalculator, props)
+        const tuile = (libelle) => wrapper.findAll('button').find((bouton) => bouton.text().startsWith(libelle))
+
+        await tuile('Femme').trigger('click')
+        expect(form.gender).toBe('female')
+
+        await tuile('Homme').trigger('click')
+        expect(form.gender).toBe('male')
+    })
+
+    it('écrit la première erreur du serveur sous le bouton, et rien tant qu’il n’y en a pas', async () => {
+        const wrapper = mountPage(WilksCalculator, props)
+
+        form.body_weight = 80
+        form.lifted_weight = 500
+        await wrapper.vm.$nextTick()
+
+        expect(wrapper.find('[dusk="wilks-error"]').exists()).toBe(false)
+
+        form.errors = { lifted_weight: 'Le poids soulevé est invalide.' }
+        await wrapper.vm.$nextTick()
+
+        expect(wrapper.get('[dusk="wilks-error"]').text()).toBe('Le poids soulevé est invalide.')
+    })
+
+    it('ne vibre pas quand l’enregistrement aboutit', async () => {
+        const wrapper = mountPage(WilksCalculator, props)
+
+        form.body_weight = 80
+        form.lifted_weight = 500
+        wrapper.vm.saveScore()
+        post.mock.calls[0][1].onSuccess()
+
+        expect(haptic).not.toHaveBeenCalled()
+    })
 })
 
 describe('the macro page', () => {
@@ -157,6 +194,45 @@ describe('the macro page', () => {
         wrapper.vm.saveCalculation()
 
         expect(post).toHaveBeenCalledTimes(1)
+    })
+
+    it('choisit le sexe sur la tuile touchée, dans les deux sens', async () => {
+        const wrapper = mountPage(MacroCalculator, props)
+        const tuile = (libelle) => wrapper.findAll('button').find((bouton) => bouton.text().startsWith(libelle))
+
+        await tuile('Femme').trigger('click')
+        expect(form.gender).toBe('female')
+
+        await tuile('Homme').trigger('click')
+        expect(form.gender).toBe('male')
+    })
+
+    it('écrit la première erreur du serveur sous le bouton, et rien tant qu’il n’y en a pas', async () => {
+        const wrapper = mountPage(MacroCalculator, props)
+
+        form.age = 30
+        form.height = 180
+        form.weight = 75
+        await wrapper.vm.$nextTick()
+
+        expect(wrapper.find('[dusk="macro-error"]').exists()).toBe(false)
+
+        form.errors = { age: 'L’âge est invalide.' }
+        await wrapper.vm.$nextTick()
+
+        expect(wrapper.get('[dusk="macro-error"]').text()).toBe('L’âge est invalide.')
+    })
+
+    it('ne vibre pas quand l’enregistrement aboutit', async () => {
+        const wrapper = mountPage(MacroCalculator, props)
+
+        form.age = 30
+        form.height = 180
+        form.weight = 75
+        wrapper.vm.saveCalculation()
+        post.mock.calls[0][1].onSuccess()
+
+        expect(haptic).not.toHaveBeenCalled()
     })
 
     it('demande avant de supprimer un calcul enregistré', async () => {

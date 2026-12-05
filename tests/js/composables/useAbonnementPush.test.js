@@ -692,3 +692,67 @@ describe('la connexion qui suit une session fermée', () => {
         expect(window.localStorage.getItem('gym-tracker:abonnement-push-transmis')).toBeNull()
     })
 })
+
+describe('les pannes secondaires de l’abonnement', () => {
+    it('termine le rapprochement même quand l’oubli de l’ancienne adresse échoue', async () => {
+        const gestionnaire = await dejaTransmis('https://push.example/ancien')
+        gestionnaire.getSubscription.mockResolvedValue(abonnement('https://push.example/nouveau'))
+        reseau.post.mockImplementation((url) =>
+            url.endsWith('push-subscriptions.destroy') ? Promise.reject(new Error('réseau')) : Promise.resolve({}),
+        )
+
+        await expect(rapprocherLAbonnementPush(UTILISATEUR)).resolves.toBe(true)
+
+        expect(ecritures()[0]).toEqual(['push-subscriptions.update', 'https://push.example/nouveau'])
+    })
+
+    it('nomme l’échec sans détail quand la panne ne dit rien', async () => {
+        navigateur()
+        globalThis.Notification.requestPermission.mockRejectedValue({})
+        const push = monter()
+
+        expect(await push.enablePush()).toBe('echoue')
+
+        expect(push.pushError.value).toBe('L’activation a échoué à l’étape « Permission ». Réessaie.')
+    })
+
+    it('abonne avec une clé vide quand le serveur n’en a pas donné', async () => {
+        const gestionnaire = navigateur()
+        const push = monter({ vapidPublicKey: '' })
+
+        await push.enablePush()
+
+        const { applicationServerKey } = gestionnaire.subscribe.mock.calls[0][0]
+        expect(applicationServerKey).toHaveLength(0)
+    })
+
+    it('abandonne quand même un abonnement que le navigateur ne se laisse pas retirer', async () => {
+        const neuf = abonnement()
+        neuf.unsubscribe.mockRejectedValue(new Error('refusé'))
+        navigateur({ souscrire: neuf })
+        reseau.post.mockImplementation((url) =>
+            url.endsWith('push-subscriptions.update') ? Promise.reject(new Error('réseau')) : Promise.resolve({}),
+        )
+        const push = monter()
+
+        expect(await push.enablePush()).toBe('echoue')
+
+        expect(reseau.post).toHaveBeenCalledWith(
+            '/push-subscriptions.destroy',
+            { endpoint: neuf.endpoint },
+            expect.any(Object),
+        )
+    })
+
+    it('ne vérifie rien sur un navigateur sans notifications', async () => {
+        const gestionnaire = navigateur()
+        const notification = window.Notification
+        delete window.Notification
+        await chargementSuivant()
+        const push = monter()
+
+        expect(push.pushSupported).toBe(false)
+        expect(gestionnaire.getSubscription).not.toHaveBeenCalled()
+        window.Notification = notification
+    })
+})

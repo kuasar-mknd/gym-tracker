@@ -307,3 +307,235 @@ describe('le préchauffage, seul', () => {
         expect(appels).toEqual([])
     })
 })
+
+/** Une réponse d'Inertia, telle que le serveur la rend. */
+const reponseInertia = (page) =>
+    new Response(JSON.stringify(page), {
+        status: 200,
+        headers: { 'x-inertia': 'true', 'content-type': 'application/json' },
+    })
+
+/** Une page d'accueil, qu'une demande du noyau rend complète, avec ses props différées si `differees`. */
+const accueil = ({ differees = true, version = 'v1' } = {}) => ({
+    ...pageDe('/dashboard', { props: { stats: undefined } }),
+    component: 'Dashboard',
+    version,
+    ...(differees ? { deferredProps: { default: ['stats'] } } : {}),
+})
+
+const attendre = (ms) => new Promise((resoudre) => setTimeout(resoudre, ms))
+
+describe('le préchauffage, demande par demande', () => {
+    it('demande sans version quand la page n’en porte pas, et se passe des props différées qu’elle n’annonce pas', async () => {
+        const demandes = []
+        const prechauffage = installer({
+            demander: async (chemin, options) => {
+                demandes.push({ chemin, options })
+
+                return chemin === '/dashboard'
+                    ? reponseInertia(accueil({ differees: false }))
+                    : new Response(null, { status: 404 })
+            },
+        })
+
+        succes({ ...pageDe(), version: undefined })
+        await prechauffage.fini()
+
+        expect(demandes[0].chemin).toBe('/dashboard')
+        expect(demandes[0].options.headers).not.toHaveProperty('X-Inertia-Version')
+        expect(ecriture.garder).toHaveBeenCalledOnce()
+        expect(ecriture.completer).not.toHaveBeenCalled()
+    })
+
+    it('s’arrête quand la demande des props différées échoue, et continue quand le serveur l’ignore', async () => {
+        const reponses = []
+        const demander = (reponsePartielle) => async (chemin, options) => {
+            reponses.push({ chemin, partielle: options.headers['X-Inertia-Partial-Component'] })
+
+            if (options.headers['X-Inertia-Partial-Component'] !== undefined) {
+                return reponsePartielle()
+            }
+
+            return chemin === '/dashboard' ? reponseInertia(accueil()) : new Response(null, { status: 404 })
+        }
+
+        const quiEchoue = installer({ demander: demander(() => Promise.reject(new TypeError('réseau perdu'))) })
+
+        succes(pageDe())
+        await quiEchoue.fini()
+
+        expect(reponses.filter(({ partielle }) => partielle === undefined)).toHaveLength(1)
+        expect(reponses).toHaveLength(2)
+        expect(ecriture.completer).not.toHaveBeenCalled()
+
+        installes.pop().desinstaller()
+        localStorage.clear()
+        reponses.length = 0
+
+        const quiIgnore = installer({ demander: demander(async () => new Response(null, { status: 404 })) })
+
+        succes(pageDe())
+        await quiIgnore.fini()
+
+        expect(reponses.length).toBeGreaterThan(2)
+        expect(ecriture.completer).not.toHaveBeenCalled()
+    })
+
+    it('demande par le fetch de sa fenêtre quand on ne lui en donne pas', async () => {
+        const fetchDeLaFenetre = vi.fn(() => new Promise(() => {}))
+
+        installer({ demander: undefined, fenetre: { ...fenetreDe(), fetch: fetchDeLaFenetre } })
+        succes(pageDe())
+        await unTour()
+
+        expect(fetchDeLaFenetre).toHaveBeenCalledWith('/dashboard', expect.objectContaining({ method: 'GET' }))
+    })
+
+    it('part quand la fenêtre n’a pas de stockage, ou quand l’y accéder lève', async () => {
+        const { localStorage: _stockage, ...sansStockage } = fenetreDe()
+
+        installer({ fenetre: sansStockage })
+        succes(pageDe())
+        await unTour()
+        expect(appels.map((appel) => appel.chemin)).toEqual(['/dashboard'])
+
+        installes.pop().desinstaller()
+        appels.length = 0
+
+        const quiRefuse = {
+            ...sansStockage,
+            get localStorage() {
+                throw new DOMException('refusé', 'SecurityError')
+            },
+        }
+
+        installer({ fenetre: quiRefuse })
+        succes(pageDe())
+        await unTour()
+        expect(appels.map((appel) => appel.chemin)).toEqual(['/dashboard'])
+    })
+
+    it('ne demande rien quand il est interrompu avant l’inventaire', async () => {
+        let finir
+        const finies = new Promise((resoudre) => {
+            finir = resoudre
+        })
+
+        ecriture.ecrituresFinies = () => finies
+        const prechauffage = installer()
+
+        succes(pageDe())
+        await unTour()
+        prechauffage.interrompre()
+        finir()
+        await prechauffage.fini()
+
+        expect(magasin.inventaire).not.toHaveBeenCalled()
+        expect(appels).toEqual([])
+    })
+})
+
+describe('la redemande de la séance en cours après un rejeu', () => {
+    const SEANCE = { ...pageDe('/tools'), props: { auth: { user: { id: 7, active_workout: { id: 12 } } } } }
+
+    const fenetreEcoutee = () => Object.assign(new EventTarget(), fenetreDe())
+
+    const rejouer = (fenetre) =>
+        fenetre.dispatchEvent(new CustomEvent('sync:replayed', { detail: { url: '/api/v1/sets/3' } }))
+
+    it('ne demande rien quand le magasin ne peut rien écrire pour ce compte', async () => {
+        magasin.inventaire.mockResolvedValue({ possible: false, raison: 'sans-cle', empreinte: null, copies: [] })
+        const fenetre = fenetreEcoutee()
+        const prechauffage = installer({ fenetre, delaiDeLaRedemande: 1 })
+
+        succes(SEANCE)
+        await prechauffage.fini()
+        magasin.inventaire.mockClear()
+        rejouer(fenetre)
+        await attendre(30)
+        await prechauffage.fini()
+
+        expect(magasin.inventaire).toHaveBeenCalledOnce()
+        expect(appels).toEqual([])
+    })
+
+    it('ne demande rien quand elle est interrompue avant l’inventaire', async () => {
+        let finir
+        const finies = new Promise((resoudre) => {
+            finir = resoudre
+        })
+
+        ecriture.ecrituresFinies = () => finies
+        const fenetre = fenetreEcoutee()
+        const prechauffage = installer({ fenetre, delaiDeLaRedemande: 1 })
+
+        succes(SEANCE)
+        rejouer(fenetre)
+        await attendre(30)
+        prechauffage.interrompre()
+        finir()
+        await attendre(10)
+        await prechauffage.fini()
+
+        expect(magasin.inventaire).not.toHaveBeenCalled()
+        expect(appels).toEqual([])
+    })
+
+    it('ne lève jamais vers la page quand la redemande échoue', async () => {
+        const rejets = []
+        const relais = (raison) => rejets.push(raison)
+        process.on('unhandledRejection', relais)
+
+        magasin.inventaire.mockRejectedValue(new Error('IndexedDB refusé'))
+        const fenetre = fenetreEcoutee()
+        const prechauffage = installer({ fenetre, delaiDeLaRedemande: 1 })
+
+        succes(SEANCE)
+        await prechauffage.fini()
+        rejouer(fenetre)
+        await attendre(30)
+        await prechauffage.fini()
+        process.off('unhandledRejection', relais)
+
+        expect(rejets).toEqual([])
+    })
+
+    it('ne la redemande pas tant que la page affichée est celle de la séance, même après une navigation sans page', async () => {
+        const fenetre = fenetreEcoutee()
+        const prechauffage = installer({
+            fenetre,
+            delaiDeLaRedemande: 1,
+            demander: async () => new Response(null, { status: 404 }),
+        })
+
+        succes(SEANCE)
+        await prechauffage.fini()
+        magasin.inventaire.mockClear()
+
+        ecouteurs.get('navigate')({ detail: { page: { url: '/workouts/12' } } })
+        ecouteurs.get('navigate')({ detail: {} })
+        rejouer(fenetre)
+        await attendre(30)
+        await prechauffage.fini()
+
+        expect(magasin.inventaire).not.toHaveBeenCalled()
+    })
+})
+
+describe('le débranchement du préchauffage', () => {
+    it('se désinstalle deux fois sans erreur, et quand rien ne rend d’arrêt', () => {
+        magasin.surUnePurge = () => undefined
+        const prechauffage = installerLePrechauffage({
+            routeur: { on: () => undefined },
+            ecriture,
+            magasin,
+            fenetre: fenetreDe(),
+            pageInitiale: null,
+            demander,
+        })
+
+        prechauffage.desinstaller()
+
+        expect(() => prechauffage.desinstaller()).not.toThrow()
+    })
+})

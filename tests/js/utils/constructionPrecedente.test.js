@@ -52,6 +52,28 @@ const manifesteDeLaSuivante = [
 const mettreDeCote = (caches, manifeste = manifesteDeLaSuivante) =>
     mettreDeCoteLaConstructionPrecedente({ magasin: caches, nomDuPrecache: PRECACHE, manifeste, origine: ORIGINE })
 
+/**
+ * Le navigateur peut évincer une entrée entre `keys()` et `match()` : le cache
+ * nommé rend alors `undefined` pour cette adresse, et rien d'autre ne change.
+ */
+const perdreUneEntree = (caches, nomDuCache, adresse) => {
+    const ouvrir = caches.open.bind(caches)
+
+    caches.open = async (nom) => {
+        const cache = await ouvrir(nom)
+
+        if (nom !== nomDuCache) {
+            return cache
+        }
+
+        return {
+            ...cache,
+            match: async (cle, options) =>
+                new URL(cle.url ?? cle).href === adresse ? undefined : cache.match(cle, options),
+        }
+    }
+}
+
 describe('à l’installation', () => {
     it('met de côté les actifs du precache que le nouveau manifeste n’a plus, et eux seuls', async () => {
         const caches = creerDesCachesEnMemoire(`${ORIGINE}/sw.js`)
@@ -150,6 +172,18 @@ describe('à l’installation', () => {
         expect(caches.adresses(CACHE_DE_LA_CONSTRUCTION_MISE_DE_COTE)).toEqual([])
     })
 
+    it('passe sur un actif que le navigateur a évincé du precache entre-temps, et garde les autres', async () => {
+        const caches = creerDesCachesEnMemoire(`${ORIGINE}/sw.js`)
+        await precacheDeLaPremiereConstruction(caches)
+        perdreUneEntree(caches, PRECACHE, `${ORIGINE}/build/assets/main-Ancien.js`)
+
+        await mettreDeCote(caches)
+
+        expect(caches.adresses(CACHE_DE_LA_CONSTRUCTION_MISE_DE_COTE)).toEqual([
+            `${ORIGINE}/build/assets/Show-Ancien.js`,
+        ])
+    })
+
     it('ne met de côté aucun actif d’une autre origine', async () => {
         const caches = creerDesCachesEnMemoire(`${ORIGINE}/sw.js`)
         const precache = await caches.open(PRECACHE)
@@ -212,5 +246,28 @@ describe('les noms des caches', () => {
         }
 
         expect(CACHE_DE_LA_CONSTRUCTION_PRECEDENTE).toBe('construction-precedente')
+    })
+
+    it('passe sur une entrée mise de côté que le navigateur a évincée entre-temps, et garde les autres', async () => {
+        const caches = creerDesCachesEnMemoire(`${ORIGINE}/sw.js`)
+        await precacheDeLaPremiereConstruction(caches)
+        await mettreDeCote(caches)
+        perdreUneEntree(caches, CACHE_DE_LA_CONSTRUCTION_MISE_DE_COTE, `${ORIGINE}/build/assets/main-Ancien.js`)
+
+        await basculerLaConstructionPrecedente(caches)
+
+        expect(caches.adresses(CACHE_DE_LA_CONSTRUCTION_PRECEDENTE)).toEqual([`${ORIGINE}/build/assets/Show-Ancien.js`])
+    })
+
+    it('ne rejette pas quand le stockage refuse de jeter ce qui reste de côté', async () => {
+        const caches = creerDesCachesEnMemoire(`${ORIGINE}/sw.js`)
+        await precacheDeLaPremiereConstruction(caches)
+        await mettreDeCote(caches)
+        const jeter = caches.delete.bind(caches)
+        caches.delete = (nom) =>
+            nom === CACHE_DE_LA_CONSTRUCTION_MISE_DE_COTE ? Promise.reject(new Error('refusé')) : jeter(nom)
+
+        await expect(basculerLaConstructionPrecedente(caches)).resolves.toBeUndefined()
+        expect(caches.adresses(CACHE_DE_LA_CONSTRUCTION_PRECEDENTE)).toHaveLength(2)
     })
 })

@@ -47,6 +47,26 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
+describe('refuser de terminer', () => {
+    it('rend la main à la page par « Reprendre » comme par la fermeture de la feuille', async () => {
+        const wrapper = mount(WorkoutFinishModal, {
+            props: { show: true, seance: { started_at: '2026-10-19T00:30:00.000Z', workout_lines: [] } },
+            global: {
+                stubs: { Modal: { name: 'Modal', props: ['show'], emits: ['close'], template: '<div><slot /></div>' } },
+            },
+        })
+
+        await wrapper
+            .findAll('button')
+            .find((bouton) => bouton.text() === 'Reprendre')
+            .trigger('click')
+        wrapper.findComponent({ name: 'Modal' }).vm.$emit('close')
+
+        expect(wrapper.emitted('close')).toHaveLength(2)
+        expect(wrapper.emitted('confirm')).toBeUndefined()
+    })
+})
+
 describe('une séance de moins de douze heures', () => {
     it('ne propose aucune heure, et confirme sans rien porter', async () => {
         const wrapper = monter({ seance: { started_at: '2026-10-19T00:30:00.000Z', workout_lines: [] } })

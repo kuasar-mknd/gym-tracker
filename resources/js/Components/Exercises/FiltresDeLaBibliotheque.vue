@@ -86,7 +86,7 @@ onUnmounted(() => {
                 v-press="{ haptic: 'selection' }"
                 :dusk="`category-pill-${cat}`"
                 :active="categorie === cat"
-                :classe-active="CATEGORY_COLORS[cat] ?? 'category-fill-other'"
+                :classe-active="CATEGORY_COLORS[cat]"
                 @click="$emit('update:categorie', cat)"
             >
                 {{ cat }}

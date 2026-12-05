@@ -155,4 +155,21 @@ describe('Utils/suppressionAnnulable (#2355)', () => {
         matches.mockRestore()
         bouton.remove()
     })
+
+    it('ne le tient pas pour un geste au clavier quand aucun élément n’a le focus, ou que le navigateur ignore `:focus-visible`', () => {
+        const actif = vi.spyOn(document, 'activeElement', 'get').mockReturnValue(null)
+
+        proposerUneAnnulation(suppression())
+        expect(suppressionAnnulable.value.auClavier).toBe(false)
+
+        actif.mockRestore()
+        vi.spyOn(Element.prototype, 'matches').mockImplementation(() => {
+            throw new DOMException(':focus-visible', 'SyntaxError')
+        })
+
+        proposerUneAnnulation(suppression())
+        expect(suppressionAnnulable.value.auClavier).toBe(false)
+
+        vi.restoreAllMocks()
+    })
 })

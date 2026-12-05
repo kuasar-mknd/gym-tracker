@@ -45,6 +45,14 @@ describe('finProposeeDUneSeance', () => {
         expect(finProposeeDUneSeance(seance, MAINTENANT)).toEqual({ instant: ilYA(26 * 3600), serie: true })
     })
 
+    it('passe une ligne sans séries', () => {
+        const debut = '2026-08-26T10:00:00.000Z'
+
+        expect(
+            finProposeeDUneSeance({ started_at: debut, workout_lines: [{}] }, new Date('2026-08-26T12:00:00Z')),
+        ).toEqual({ instant: debut, serie: false })
+    })
+
     it('est le début d’une séance sans série', () => {
         expect(finProposeeDUneSeance({ started_at: debut, workout_lines: [] }, MAINTENANT)).toEqual({
             instant: debut,

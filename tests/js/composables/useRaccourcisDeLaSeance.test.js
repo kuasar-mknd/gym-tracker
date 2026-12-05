@@ -50,4 +50,14 @@ describe('useRaccourcisDeLaSeance', () => {
         expect(addSet).not.toHaveBeenCalled()
         wrapper.unmount()
     })
+
+    it('ne fait rien tant que la séance n’est pas chargée', () => {
+        const addSet = vi.fn()
+        const wrapper = monter(null, false, addSet)
+
+        commande()
+
+        expect(addSet).not.toHaveBeenCalled()
+        wrapper.unmount()
+    })
 })

@@ -503,3 +503,125 @@ describe('l’installation', () => {
         ).toBeNull()
     })
 })
+
+describe('les cas limites de la mesure', () => {
+    it('envoie sans jeton CSRF quand la page n’en porte pas', async () => {
+        const fetchSimule = vi.fn().mockResolvedValue({ ok: true })
+
+        document.head.innerHTML = ''
+        vi.stubGlobal('fetch', fetchSimule)
+        await envoyerParFetch({ type: 'visite' })
+
+        expect(fetchSimule.mock.calls[0][1].headers['X-CSRF-TOKEN']).toBe('')
+
+        vi.unstubAllGlobals()
+    })
+
+    it('rapporte une visite dont l’adresse ne se lit pas, sans entrée de requête', async () => {
+        const { routeur, envoyer, avancer } = monter()
+
+        visiter(routeur, { avancer }, { id: 'a', duree: 3000, visite: {} })
+        await laisserPartir()
+        envoyer.mockClear()
+
+        routeur.emettre('before', { visit: { id: 'b', url: 'http://[adresse' } })
+        avancer(3000)
+        routeur.emettre('navigate', { page: { component: 'Autre/Page', props: {} }, type: 'visit', visitId: 'b' })
+        await laisserPartir()
+
+        expect(envoyer).toHaveBeenCalledTimes(1)
+        expect(envoyer.mock.calls[0][0]).toMatchObject({ attente_du_worker_ms: null, reponse_du_serveur_ms: null })
+    })
+
+    it('laisse vides les phases qu’une entrée de requête ne renseigne pas, et ignore un fichier sans adresse lisible', async () => {
+        const { routeur, envoyer, avancer, etat } = monter()
+
+        avancer(5000)
+        routeur.emettre('before', { visit: { id: 'a', url: new URL('/stats', ORIGINE) } })
+        etat.ressources = [
+            {
+                name: `${ORIGINE}/stats`,
+                initiatorType: 'xmlhttprequest',
+                startTime: 5000,
+                workerStart: 0,
+                connectStart: 0,
+                connectEnd: 0,
+                requestStart: 0,
+                responseStart: 0,
+                responseEnd: 0,
+                serverTiming: [],
+            },
+            { name: 'pas une adresse', initiatorType: 'script', startTime: 5100, responseEnd: 5200 },
+        ]
+        avancer(3000)
+        routeur.emettre('navigate', { page: { component: 'Stats/Index', props: {} }, type: 'visit', visitId: 'a' })
+        await laisserPartir()
+
+        expect(envoyer.mock.calls[0][0]).toMatchObject({
+            attente_du_worker_ms: null,
+            connexion_ms: null,
+            reponse_du_serveur_ms: null,
+            avant_affichage_ms: null,
+            fichiers: 0,
+            fichiers_ms: null,
+        })
+    })
+
+    it('laisse la visibilité sans effet quand la page n’est pas masquée', async () => {
+        const { routeur, envoyer, avancer, ecouteursDuDocument } = monter()
+
+        ecouteursDuDocument.get('visibilitychange')()
+        visiter(routeur, { avancer }, { id: 'a', duree: 3000 })
+        await laisserPartir()
+
+        expect(envoyer).toHaveBeenCalledTimes(1)
+    })
+
+    it('attend la peinture par une minuterie quand la fenêtre n’a pas requestAnimationFrame', async () => {
+        const { routeur, envoyer, avancer, fenetre } = monter()
+
+        fenetre.requestAnimationFrame = undefined
+        visiter(routeur, { avancer }, { id: 'a', duree: 3000 })
+        await laisserPartir()
+
+        expect(envoyer).toHaveBeenCalledTimes(1)
+    })
+
+    it('ne mesure pas une navigation sans page, et n’en fait pas la page d’origine de la suivante', async () => {
+        const { routeur, envoyer, avancer } = monter()
+
+        visiter(routeur, { avancer }, { id: 'a', duree: 3000, composant: 'Stats/Index' })
+        await laisserPartir()
+        envoyer.mockClear()
+
+        routeur.emettre('navigate', { type: 'visit', visitId: 'x' })
+        await laisserPartir()
+        expect(envoyer).not.toHaveBeenCalled()
+
+        visiter(routeur, { avancer }, { id: 'b', duree: 3000, composant: 'Journal/Index' })
+        await laisserPartir()
+
+        expect(envoyer.mock.calls[0][0]).toMatchObject({ origine: null })
+    })
+
+    it('oublie la visite qui finit sans avoir navigué, et laisse celle d’un autre identifiant', async () => {
+        const { routeur, envoyer, avancer } = monter()
+
+        routeur.emettre('before', { visit: { id: 'a', url: new URL('/stats', ORIGINE) } })
+        routeur.emettre('finish', { visit: { id: 'autre' } })
+        routeur.emettre('finish', {})
+        avancer(3000)
+        routeur.emettre('navigate', { page: { component: 'Stats/Index', props: {} }, type: 'visit', visitId: 'a' })
+        await laisserPartir()
+        expect(envoyer).toHaveBeenCalledTimes(1)
+        envoyer.mockClear()
+
+        routeur.emettre('before', { visit: { id: 'b', url: new URL('/journal', ORIGINE) } })
+        routeur.emettre('finish', { visit: { id: 'b' } })
+        avancer(3000)
+        routeur.emettre('navigate', { page: { component: 'Journal/Index', props: {} }, type: 'visit', visitId: 'b' })
+        await laisserPartir()
+
+        expect(envoyer).not.toHaveBeenCalled()
+    })
+})

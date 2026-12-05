@@ -305,7 +305,7 @@ const {
     annuler: annulerSuppression,
     confirmer: confirmerSuppression,
 } = useConfirmation((plate, termine) => {
-    router.delete(route('plates.destroy', { plate: plate.id ?? plate }), { onFinish: termine })
+    router.delete(route('plates.destroy', { plate: plate.id }), { onFinish: termine })
 })
 
 const calculatedPlates = computed(() => calculatePlates(targetWeight.value, barWeight.value, props.plates))

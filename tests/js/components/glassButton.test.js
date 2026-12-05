@@ -27,6 +27,22 @@ describe('GlassButton', () => {
         }
     })
 
+    it.each([
+        ['sm', '18px'],
+        ['md', '24px'],
+        ['lg', '28px'],
+    ])('grandit l’icône avec la taille %s du bouton', (size, corps) => {
+        const icone = monter({ size, icon: 'add' }).get('.material-symbols-outlined')
+
+        expect(icone.text()).toBe('add')
+        expect(icone.element.style.fontSize).toBe(corps)
+        expect(icone.attributes('aria-hidden')).toBe('true')
+    })
+
+    it('retire l’icône pendant le chargement', () => {
+        expect(monter({ icon: 'add', loading: true }).find('.material-symbols-outlined').exists()).toBe(false)
+    })
+
     it('laisse la taille moyenne sur le jeton de la charte', () => {
         expect(classes(monter())).toContain('min-h-touch')
     })

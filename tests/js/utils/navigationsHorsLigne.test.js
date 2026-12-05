@@ -388,6 +388,59 @@ describe('naviguerAvecUnDelai', () => {
         expect(prevenirLaPage).not.toHaveBeenCalled()
     })
 
+    it('prévient la page d’une réponse réussie tardive même sans levée du délai à appeler', async () => {
+        let repondre
+        const e = evenement(new Promise((resoudre) => (repondre = resoudre)))
+        const prevenirLaPage = vi.fn()
+        naviguerAvecUnDelai(e, {
+            trouverLaPageHorsLigne: async (raison) => ({ raison }),
+            allerChercher: vi.fn(),
+            prevenirLaPage,
+            delai: 10,
+        })
+
+        await vi.advanceTimersByTimeAsync(10)
+        repondre(new Response('accueil', { status: 200 }))
+        await Promise.all(e.attentes)
+
+        expect(prevenirLaPage).toHaveBeenCalledExactlyOnceWith('page-ouverte', MESSAGE_REPONSE_TARDIVE_ARRIVEE)
+    })
+
+    it('prévient la page même quand le corps de la réponse tardive ne se laisse pas annuler', async () => {
+        let repondre
+        const e = evenement(new Promise((resoudre) => (repondre = resoudre)))
+        const prevenirLaPage = vi.fn()
+        const annuler = vi.fn(() => Promise.reject(new Error('flux verrouillé')))
+        naviguerAvecUnDelai(e, {
+            trouverLaPageHorsLigne: async (raison) => ({ raison }),
+            allerChercher: vi.fn(),
+            prevenirLaPage,
+            leverLeDelai: vi.fn(),
+            delai: 10,
+        })
+
+        await vi.advanceTimersByTimeAsync(10)
+        repondre({ ok: true, status: 200, body: { cancel: annuler } })
+        await Promise.all(e.attentes)
+
+        expect(annuler).toHaveBeenCalledOnce()
+        expect(prevenirLaPage).toHaveBeenCalledExactlyOnceWith('page-ouverte', MESSAGE_REPONSE_TARDIVE_ARRIVEE)
+    })
+
+    it('rend une erreur réseau quand le délai passe sans page hors ligne à servir', async () => {
+        const e = evenement(new Promise(() => {}))
+        const servie = naviguerAvecUnDelai(e, {
+            trouverLaPageHorsLigne: async () => null,
+            allerChercher: vi.fn(),
+            prevenirLaPage: vi.fn(),
+            delai: 10,
+        })
+
+        await vi.advanceTimersByTimeAsync(10)
+
+        expect((await servie).type).toBe('error')
+    })
+
     it('ne prévient de rien quand le réseau tombe après le délai', async () => {
         let couper
         const e = evenement(new Promise((_, rejeter) => (couper = rejeter)))

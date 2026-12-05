@@ -220,4 +220,78 @@ describe('un repos qui quitte la page avec elle', () => {
 
         expect(reposDuCompte(7)).toBeNull()
     })
+
+    it('garde la carte ouverte quand la séance n’est pas close, et quand on l’ouvre à la main', () => {
+        const { minuteur, estClose } = monterLaPage()
+
+        minuteur().showTimer.value = true
+        estClose.value = false
+
+        expect(minuteur().showTimer.value).toBe(true)
+    })
+
+    it('ne referme pas la carte quand la séance cesse d’être close', async () => {
+        const { minuteur, estClose } = monterLaPage()
+
+        estClose.value = true
+        await nextTick()
+        minuteur().openRestTimer()
+        estClose.value = false
+        await nextTick()
+
+        expect(minuteur().showTimer.value).toBe(true)
+    })
+
+    it('reprend un repos sans échéance déposée sur ce qu’il lui reste, à partir de maintenant', () => {
+        const { minuteur } = monterLaPage()
+
+        minuteur().reprendreUnRepos({ duree: 90, restant: 30, enPause: false })
+
+        expect(minuteur().instantane()).toEqual({
+            duree: 90,
+            echeance: MAINTENANT.getTime() + 30_000,
+            restantEnPause: null,
+        })
+    })
+
+    it('se monte hors d’une page sans rien déposer au départ : il n’y a pas de démontage à attendre', () => {
+        const page = { url: '/workouts/5', props: { auth: { user: inertia.utilisateur } } }
+        const minuteur = useMinuteurDeRepos({
+            sortieAudio: useSortieAudio(),
+            memoire: memoireDeLaPage({ page, localWorkout: ref({ id: 5, name: 'Pousser' }), estClose: ref(false) }),
+        })
+
+        minuteur.openRestTimer()
+        page.url = '/dashboard'
+
+        expect(reposDuCompte(7)).toBeNull()
+    })
+})
+
+describe('la mémoire d’une page de séance', () => {
+    const estClose = ref(false)
+
+    it('ne nomme pas de séance pour une séance encore provisoire, et la titre « Séance » sans nom', () => {
+        const memoire = memoireDeLaPage({
+            page: { url: '/workouts/en-attente/x', props: { auth: { user: { id: 7 } } } },
+            localWorkout: ref({ id: 'temp-1', name: '' }),
+            estClose,
+        })
+
+        expect(memoire.seance()).toBeNull()
+        expect(memoire.intitule()).toBe('Séance')
+        expect(memoire.compte).toBe(7)
+    })
+
+    it('n’a pas de compte quand la page n’en porte pas, et nomme la séance telle qu’elle est', () => {
+        const memoire = memoireDeLaPage({
+            page: { url: '/workouts/5', props: {} },
+            localWorkout: ref({ id: 5, name: 'Pousser' }),
+            estClose,
+        })
+
+        expect(memoire.compte).toBeNull()
+        expect(memoire.seance()).toBe(5)
+        expect(memoire.intitule()).toBe('Pousser')
+    })
 })

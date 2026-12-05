@@ -6,6 +6,7 @@ import {
     dateSansJour,
     demainEnJourCalendaire,
     heureCourte,
+    jourEtMois,
     parseCalendarDate,
     todayAsCalendarDate,
 } from '@/Utils/date'
@@ -96,7 +97,7 @@ describe('dateCourte, dateAvecJour, heureCourte', () => {
     })
 
     it('rendent une chaîne vide pour une date absente ou illisible', () => {
-        for (const formateur of [dateCourte, dateAvecJour, dateSansJour, heureCourte]) {
+        for (const formateur of [dateCourte, dateAvecJour, dateSansJour, heureCourte, jourEtMois]) {
             expect(formateur(null)).toBe('')
             expect(formateur(undefined)).toBe('')
             expect(formateur(new Date('pas une date'))).toBe('')

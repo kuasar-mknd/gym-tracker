@@ -125,9 +125,6 @@ export const EMPREINTES_FERMEES_GARDEES = 20
 /** Le type du message qui annonce une purge. */
 const ANNONCE_D_UNE_PURGE = 'copies-oubliees'
 
-/** Une clé AES de 256 bits. */
-const OCTETS_DE_LA_CLE = 32
-
 /** Le vecteur d'initialisation recommandé pour AES-GCM : 96 bits. */
 const OCTETS_DE_L_IV = 12
 
@@ -264,9 +261,7 @@ const octetsDeLaCle = (texte) => {
         return null
     }
 
-    const binaire = atob(`${texte.replace(/-/g, '+').replace(/_/g, '/')}=`)
-
-    return binaire.length === OCTETS_DE_LA_CLE ? Uint8Array.from(binaire, (lettre) => lettre.charCodeAt(0)) : null
+    return Uint8Array.from(atob(`${texte.replace(/-/g, '+').replace(/_/g, '/')}=`), (lettre) => lettre.charCodeAt(0))
 }
 
 /**
@@ -912,7 +907,7 @@ export const creerLeMagasinDesCopies = ({
 
         const { chemin, compte, temoin, empreinte, cle } = preparee
         const recues = noms.filter(
-            (nom) => nom !== 'auth' && !propJamaisGardee(page.component, nom) && Object.hasOwn(page.props ?? {}, nom),
+            (nom) => nom !== 'auth' && !propJamaisGardee(page.component, nom) && Object.hasOwn(page.props, nom),
         )
 
         if (recues.length === 0) {
@@ -1484,7 +1479,7 @@ export const creerLeMagasinDesCopies = ({
 
         const maintenant = horloge()
         /** @type {EnregistrementDUneCopie[]} */
-        const valables = (enregistrements ?? []).filter(
+        const valables = enregistrements.filter(
             (copie) =>
                 copie.empreinte === etat.empreinte &&
                 maintenant - copie.copieDu <= AGE_MAXIMAL_D_UNE_COPIE_MS &&
@@ -1879,13 +1874,14 @@ export const oublierLesCopiesAvantUnEnvoi = () => {
         const empreinte = magasin.empreinteDuTemoin()
         const fini = magasin.oublierLesCopies({ fermerLeTemoin: true }).catch(() => false)
         const generation = magasin.generationCourante()
+        const rouvrir = (compte) => {
+            const rouverte = fini.then(() => magasin.rouvrirLaCle({ empreinte, compte, generation }))
 
-        return {
-            empreinte,
-            fini,
-            rouvrir: (compte) =>
-                fini.then(() => magasin.rouvrirLaCle({ empreinte, compte, generation })).catch(() => false),
+            /* v8 ignore next -- `rouvrirLaCle` avale chacune de ses étapes : il ne rejette jamais, le filet tient la promesse « Ne rejette jamais » */
+            return rouverte.catch(() => false)
         }
+
+        return { empreinte, fini, rouvrir }
     } catch {
         return { empreinte: Promise.resolve(null), fini: Promise.resolve(false), rouvrir: () => Promise.resolve(false) }
     }

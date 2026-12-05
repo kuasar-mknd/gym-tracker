@@ -241,7 +241,7 @@ onMounted(() => {
 
     rejouerLesBrouillons({
         trouverLaSerie: (setId) => {
-            for (const line of localWorkout.value.workout_lines ?? []) {
+            for (const line of localWorkout.value.workout_lines) {
                 const set = line.sets?.find((s) => String(s.id) === String(setId))
                 if (set) {
                     return set

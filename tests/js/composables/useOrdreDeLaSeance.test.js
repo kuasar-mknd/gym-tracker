@@ -20,7 +20,7 @@ const seance = () => ({
     ],
 })
 
-const monter = ({ finie = false } = {}) => {
+const monter = ({ finie = false, resoudre = (id) => Promise.resolve(id) } = {}) => {
     const reportSyncFailure = vi.fn()
     let ordre
 
@@ -33,7 +33,7 @@ const monter = ({ finie = false } = {}) => {
             ordre = useOrdreDeLaSeance({
                 localWorkout,
                 isFinished,
-                pendingIds: { resolve: (id) => Promise.resolve(id) },
+                pendingIds: { resolve: resoudre },
                 nextWrite,
                 isLatestWrite,
                 fieldWrites: createWriteQueue(),
@@ -200,5 +200,82 @@ describe('les commandes de la rangée', () => {
         ordre.poserLeConteneurDeSeries(1)(null)
 
         expect(ordre.generationDesSeries.value.get(1)).toBeUndefined()
+    })
+})
+
+describe('l’ordre quand un identifiant du serveur manque', () => {
+    it.each([
+        ['la séance', (id) => Promise.resolve(id === 5 ? null : id)],
+        ['une ligne', (id) => Promise.resolve(id === 2 ? null : id)],
+    ])('rétablit l’ordre des exercices et le dit quand %s n’a pas d’identifiant', async (_cas, resoudre) => {
+        const { ordre, lignes, reportSyncFailure } = monter({ resoudre })
+
+        ordre.deplacerExercice(0, 1)
+        await flushPromises()
+
+        expect(sync.patch).not.toHaveBeenCalled()
+        expect(lignes().map((l) => l.id)).toEqual([1, 2])
+        expect(reportSyncFailure).toHaveBeenCalledWith('L’ordre des exercices n’a pas pu être enregistré. Réessaie.')
+    })
+
+    it.each([
+        ['la ligne', (id) => Promise.resolve(id === 1 ? null : id)],
+        ['une série', (id) => Promise.resolve(id === 12 ? null : id)],
+    ])('rétablit l’ordre des séries et le dit quand %s n’a pas d’identifiant', async (_cas, resoudre) => {
+        const { ordre, lignes, reportSyncFailure } = monter({ resoudre })
+
+        ordre.deplacerSerie(lignes()[0], 0, 1)
+        await flushPromises()
+
+        expect(sync.patch).not.toHaveBeenCalled()
+        expect(lignes()[0].sets.map((s) => s.id)).toEqual([11, 12])
+        expect(reportSyncFailure).toHaveBeenCalledWith('L’ordre des séries n’a pas pu être enregistré. Réessaie.')
+    })
+
+    it('n’écrit rien pour les séries d’une ligne que la séance n’a plus', async () => {
+        const { ordre } = monter()
+
+        ordre.deplacerSerie({ id: 99, sets: [{ id: 1 }, { id: 2 }] }, 0, 1)
+        await flushPromises()
+
+        expect(sync.patch).not.toHaveBeenCalled()
+    })
+})
+
+describe('un déplacement dépassé par le suivant', () => {
+    it('n’envoie que le dernier ordre des exercices', async () => {
+        sync.patch.mockResolvedValue({})
+        const { ordre, lignes } = monter()
+
+        ordre.deplacerExercice(0, 1)
+        ordre.deplacerExercice(0, 1)
+        await flushPromises()
+
+        expect(lignes().map((l) => l.id)).toEqual([1, 2])
+        expect(sync.patch).toHaveBeenCalledTimes(1)
+        expect(sync.patch).toHaveBeenCalledWith('/api.v1.workouts.line-order/5', { lines: [1, 2] })
+    })
+
+    it('n’envoie que le dernier ordre des séries', async () => {
+        sync.patch.mockResolvedValue({})
+        const { ordre, lignes } = monter()
+
+        ordre.deplacerSerie(lignes()[0], 0, 1)
+        ordre.deplacerSerie(lignes()[0], 0, 1)
+        await flushPromises()
+
+        expect(sync.patch).toHaveBeenCalledTimes(1)
+        expect(sync.patch).toHaveBeenCalledWith('/api.v1.workout-lines.set-order/1', { sets: [11, 12] })
+    })
+
+    it('dit le refus de l’ordre des séries d’une ligne dont aucun ordre n’était encore confirmé', async () => {
+        sync.patch.mockRejectedValue({ isOffline: false })
+        const { ordre, lignes, reportSyncFailure } = monter()
+        lignes().push({ id: 3, exercise: { name: 'Squat' }, sets: [{ id: 31 }, { id: 32 }] })
+
+        ordre.deplacerSerie(lignes()[2], 0, 1)
+        await flushPromises()
+
+        expect(reportSyncFailure).toHaveBeenCalledWith('L’ordre des séries n’a pas pu être enregistré. Réessaie.')
     })
 })

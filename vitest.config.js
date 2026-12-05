@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [vue()],
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./resources/js', import.meta.url))
+      '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
+      'virtual:pwa-register': fileURLToPath(new URL('./tests/js/support/pwaRegister.js', import.meta.url))
     }
   },
   test: {
@@ -42,20 +43,15 @@ export default defineConfig({
       exclude: ['resources/js/ziggy*.js'],
       reporter: ['text-summary', 'html'],
       /*
-       * Pinned a point under what the suite actually covers, not to an
-       * ambition. This is a ratchet: raise it whenever coverage climbs, never
-       * lower it. A point of slack absorbs the rounding, so a legitimate
-       * refactor that shifts one statement does not turn CI red.
-       *
-       * The frontend was the least-tested half of this app — 120 of 161 source
-       * files sat at 0% and the floor was 24%. Raising it in step with each
-       * batch is what stops the next one from quietly giving the ground back.
+       * Pinned to what the suite measures: 100 %. This is a ratchet and there
+       * is no slack left to spend. A line nothing can reach carries a
+       * `v8 ignore` hint that says why; any other new line needs a test.
        */
       thresholds: {
-        statements: 95,
-        branches: 92,
-        functions: 92,
-        lines: 95
+        statements: 100,
+        branches: 100,
+        functions: 100,
+        lines: 100
       }
     }
   }

@@ -54,6 +54,16 @@ describe('the one-rep-max table', () => {
         expect(rows(wrapper)).toHaveLength(0)
     })
 
+    it('prévient que l’estimation est moins précise au-delà de dix répétitions, et pas avant', async () => {
+        const wrapper = mountPage()
+
+        await enter(wrapper, 100, 10)
+        expect(wrapper.text()).not.toContain('moins précis')
+
+        await enter(wrapper, 100, 11)
+        expect(wrapper.text()).toContain('moins précis')
+    })
+
     it('puts the estimate itself on the 100 % row', async () => {
         const wrapper = mountPage()
 

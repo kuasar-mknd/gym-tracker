@@ -24,6 +24,19 @@ describe('l’aide pour obtenir un mot de passe', () => {
         expect(paragraphe.text()).toContain('une-adresse-tres-longue-sans-tiret-ni-point@exemple.org')
     })
 
+    it('n’écrit pas « undefined » quand la page ne porte pas d’utilisateur', () => {
+        const avant = page.props
+
+        page.props = {}
+
+        try {
+            expect(monter().get('p').text()).not.toContain('undefined')
+            expect(monter().get('p').text()).toContain('à ton adresse actuelle, .')
+        } finally {
+            page.props = avant
+        }
+    })
+
     it('est une carte calme de la charte', () => {
         const carte = monter().get('[data-testid="profile-social-password-help"]')
 

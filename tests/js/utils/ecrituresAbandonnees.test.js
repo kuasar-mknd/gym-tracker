@@ -45,6 +45,16 @@ describe('l’avis des écritures abandonnées', () => {
         expect(localStorage.getItem(CLEF)).toBeNull()
     })
 
+    it('garde la date déjà notée quand le nouvel abandon n’en a pas, et ne note rien d’un abandon vide', () => {
+        noterLesEcrituresAbandonnees(new Map())
+        expect(localStorage.getItem(CLEF)).toBeNull()
+
+        noterLesEcrituresAbandonnees(new Map([['42', { nombre: 2, depuis: MAINTENANT - 31 * JOUR }]]))
+        noterLesEcrituresAbandonnees(new Map([['42', { nombre: 1, depuis: null }]]))
+
+        expect(reprendreLesEcrituresAbandonnees(42)).toEqual({ nombre: 3, depuis: MAINTENANT - 31 * JOUR })
+    })
+
     it('ne garde qu’un nombre et des dates', () => {
         noterLesEcrituresAbandonnees(new Map([['42', { nombre: 2, depuis: MAINTENANT - 31 * JOUR }]]))
 

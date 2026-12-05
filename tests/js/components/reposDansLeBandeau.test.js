@@ -123,6 +123,24 @@ describe('le repos dans le bandeau de la séance', () => {
         expect(duree(wrapper)).toContain('Repos terminé')
     })
 
+    it('fait vibrer une fois au passage à zéro, mais pas pour un repos déjà fini au montage', async () => {
+        const vibrer = vi.fn(() => true)
+
+        Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrer })
+
+        try {
+            monter(depot({ echeance: MAINTENANT.getTime() - 5_000 }))
+            expect(vibrer).not.toHaveBeenCalled()
+
+            monter(depot({ echeance: MAINTENANT.getTime() + 1_000 }))
+            await vi.advanceTimersByTimeAsync(1_000)
+            expect(vibrer).toHaveBeenCalledTimes(1)
+            expect(vibrer).toHaveBeenCalledWith([200, 100, 200])
+        } finally {
+            delete navigator.vibrate
+        }
+    })
+
     /*
      * Le bandeau reçoit son repos du layout (`reposAMontrer`), réactif : l'annonce
      * ne doit pas le faire disparaître elle-même (le dépôt change quand elle part).

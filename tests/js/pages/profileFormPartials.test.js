@@ -620,6 +620,23 @@ describe('UpdateProfileInformationForm', () => {
         expect(focusedFieldLabel(wrapper)).toBe(`${currentPasswordLabel} *`)
     })
 
+    it('sur un refus qui ne vise pas le mot de passe, garde ce qui a été saisi', async () => {
+        signedInAs(sam)
+
+        const wrapper = mountPartial(UpdateProfileInformationForm)
+
+        await typeInto(wrapper, 'Email', 'nouveau@example.com')
+        await typeInto(wrapper, currentPasswordLabel, 'bon-mot-de-passe')
+        wrapper.vm.form.errors = { email: 'Cette adresse est invalide.' }
+
+        await submit(wrapper)
+        formPatch.mock.calls[0][1].onError()
+        await nextTick()
+
+        expect(wrapper.vm.form.current_password).toBe('bon-mot-de-passe')
+        expect(wrapper.vm.form.email).toBe('nouveau@example.com')
+    })
+
     it('referme le champ une fois la demande envoyée, l’adresse du compte n’ayant pas changé', async () => {
         currentPage = reactive({ props: { auth: { user: { ...sam } } } })
 

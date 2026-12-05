@@ -39,6 +39,13 @@ describe('WaterHistoryChart', () => {
         expect(tooltipLabelOf(wrapper, 'Bar', { raw: 1800 })).toBe('1800 ml')
     })
 
+    it('titre l’infobulle du jour survolé par son libellé', () => {
+        const wrapper = mountChart({ data: week })
+        const { title } = chartOptionsOf(wrapper, 'Bar').plugins.tooltip.callbacks
+
+        expect(title([{ label: 'Lun' }])).toBe('Lun')
+    })
+
     it('garde un axe utilisable sur une semaine vide', () => {
         // Math.max() over nothing is -Infinity; the goal has to hold the axis up
         // on a week with no entry at all.

@@ -207,4 +207,17 @@ describe('usePullToRefresh composable', () => {
 
         container.remove()
     })
+
+    it('ignores a touch that ends without having started at the top of the page', async () => {
+        const { state } = mountWithPullToRefresh({ threshold: 150 })
+        setScrollTop(40)
+
+        emitTouch(window, 'touchstart', 0)
+        emitTouch(window, 'touchend', 0)
+        await nextTick()
+
+        expect(state.isPulling.value).toBe(false)
+        expect(state.isRefreshing.value).toBe(false)
+        expect(router.reload).not.toHaveBeenCalled()
+    })
 })

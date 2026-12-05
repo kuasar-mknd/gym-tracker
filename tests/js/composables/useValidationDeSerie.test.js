@@ -14,7 +14,7 @@ const differee = () => {
     return { promesse, resoudre }
 }
 
-const monter = (patchSet) => {
+const monter = (patchSet, { sansRappels = false } = {}) => {
     const { next: nextWrite, isLatest: isLatestWrite } = createWriteSequencer()
     const flushPendingUpdates = vi.fn(() => Promise.resolve())
     const reportSyncFailure = vi.fn()
@@ -28,8 +28,7 @@ const monter = (patchSet) => {
         flushPendingUpdates,
         reportSyncFailure,
         apresValidation,
-        noterUneEcritureNonConfirmee,
-        oublierLEcritureNonConfirmee,
+        ...(sansRappels ? {} : { noterUneEcritureNonConfirmee, oublierLEcritureNonConfirmee }),
     })
 
     return { validation, flushPendingUpdates, reportSyncFailure, apresValidation, valeursDeRepli }
@@ -137,5 +136,18 @@ describe('la coche d’avant, tant que le serveur n’a pas répondu', () => {
 
         expect(apresValidation).toHaveBeenCalledTimes(1)
         expect(apresValidation).toHaveBeenCalledWith(90, posee)
+    })
+
+    it('valide aussi quand l’appelant ne tient pas le registre des écritures non confirmées', async () => {
+        const { validation, apresValidation } = monter(
+            () => Promise.resolve({ data: { data: { is_completed: true, personal_record: null, updated_at: 'now' } } }),
+            { sansRappels: true },
+        )
+        const set = { id: 4, _rowKey: 'row-4', is_completed: false }
+
+        await validation.toggleSetCompletion(set, 60)
+
+        expect(set).toMatchObject({ is_completed: true, updated_at: 'now' })
+        expect(apresValidation).toHaveBeenCalledTimes(1)
     })
 })

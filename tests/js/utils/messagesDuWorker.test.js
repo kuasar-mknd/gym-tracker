@@ -302,6 +302,62 @@ describe('« Attendre la réponse »', () => {
     })
 })
 
+describe('les valeurs par défaut du navigateur', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals()
+        delete navigator.serviceWorker
+    })
+
+    it('n’écoute rien, et se désinstalle sans bruit, quand le navigateur n’a pas de worker', () => {
+        expect(navigator.serviceWorker).toBeUndefined()
+
+        expect(installerLesMessagesDuWorker()()).toBeUndefined()
+    })
+
+    it('recharge par la valeur par défaut quand le navigateur n’a pas de worker aux commandes', async () => {
+        const recharger = vi.fn()
+
+        await attendreLaReponse({ recharger })
+
+        expect(recharger).toHaveBeenCalledOnce()
+    })
+
+    it('recharge le document par `location` quand une réponse arrive sur une coquille statique', async () => {
+        const conteneur = new EventTarget()
+        const location = { href: 'http://localhost/dashboard', reload: vi.fn() }
+        Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: conteneur })
+        vi.stubGlobal('location', location)
+        document.head.innerHTML = ''
+        document.body.innerHTML = ''
+
+        installerLesMessagesDuWorker()
+        conteneur.dispatchEvent(
+            Object.assign(new Event('message'), { data: { type: MESSAGE_REPONSE_TARDIVE_ARRIVEE } }),
+        )
+        await Promise.resolve()
+
+        expect(location.reload).toHaveBeenCalledOnce()
+    })
+
+    it('demande au worker du navigateur de lever le délai de l’adresse courante, puis recharge par `location`', async () => {
+        const postMessage = vi.fn((message, [port]) => port.postMessage('levé'))
+        const location = { href: 'http://localhost/dashboard', reload: vi.fn() }
+        Object.defineProperty(navigator, 'serviceWorker', {
+            configurable: true,
+            value: { controller: { postMessage } },
+        })
+        vi.stubGlobal('location', location)
+
+        await attendreLaReponse()
+
+        expect(postMessage).toHaveBeenCalledWith(
+            { type: MESSAGE_ATTENDRE_LA_REPONSE, adresse: 'http://localhost/dashboard' },
+            [expect.anything()],
+        )
+        expect(location.reload).toHaveBeenCalledOnce()
+    })
+})
+
 describe('le branchement', () => {
     /*
      * Le navigateur délivre les messages du worker dès la fin de l'analyse du

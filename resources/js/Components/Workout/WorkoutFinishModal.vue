@@ -158,6 +158,7 @@ const confirmer = () => {
         return
     }
 
+    /* v8 ignore next 3 -- « Enregistrer » est désactivé tant que l'heure est refusée : aucun clic n'arrive ici */
     if (erreurDeLHeure.value !== '') {
         return
     }

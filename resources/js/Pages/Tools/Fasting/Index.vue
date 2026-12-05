@@ -71,11 +71,13 @@ const formatDuration = (seconds) => {
 }
 
 const formattedElapsedTime = computed(() => {
+    /* v8 ignore next -- le gabarit ne lit ce compteur que sous `v-if="activeFast"` */
     if (!props.activeFast) return '00:00:00'
     return formatDuration(elapsedSeconds.value)
 })
 
 const remainingTime = computed(() => {
+    /* v8 ignore next -- même gabarit : lu seulement sous `v-if="activeFast"` */
     if (!props.activeFast) return ''
     const targetSeconds = props.activeFast.target_duration_minutes * 60
     const remaining = targetSeconds - elapsedSeconds.value
@@ -90,6 +92,7 @@ const remainingTime = computed(() => {
 const secondesEntre = (debut, fin) => Math.max(0, Math.trunc((new Date(fin) - new Date(debut)) / 1000))
 
 const updateTimer = () => {
+    /* v8 ignore next -- appelée par la montre quand il y a un jeûne, et son minuteur s'arrête avec lui */
     if (!props.activeFast) return
     const diff = secondesEntre(props.activeFast.start_time, new Date())
     elapsedSeconds.value = diff
@@ -162,6 +165,7 @@ const endFast = () => {
 const refus = computed(() => Object.values({ ...startForm.errors, start_time: null, type: null }).find(Boolean))
 
 const goToPage = (url) => {
+    /* v8 ignore else -- le bouton sans adresse est désactivé : il n'émet aucun clic */
     if (url) {
         router.visit(url)
     }

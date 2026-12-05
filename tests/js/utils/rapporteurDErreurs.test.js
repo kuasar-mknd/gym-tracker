@@ -87,6 +87,17 @@ describe('ce que la page rapporte d’elle-même', () => {
         expect(envoyer.mock.calls[0][0].pile).toContain('boum')
     })
 
+    it('rapporte une erreur de script externe, sans fichier ni position', async () => {
+        const { envoyer } = monter()
+
+        window.dispatchEvent(new ErrorEvent('error', { message: 'Script error.' }))
+        await Promise.resolve()
+
+        expect(envoyer).toHaveBeenCalledWith(
+            expect.objectContaining({ message: 'Script error.', source: null, ligne: null, colonne: null, pile: null }),
+        )
+    })
+
     it('écoute les promesses rejetées, avec ou sans objet Error', async () => {
         const { envoyer } = monter()
 
@@ -143,5 +154,14 @@ describe('l’envoi', () => {
             body: JSON.stringify({ type: 'error', message: 'boum' }),
             keepalive: true,
         })
+    })
+
+    it('part avec un jeton vide quand la page n’en porte pas', async () => {
+        document.body.innerHTML = ''
+        const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true })
+
+        await envoyerParFetch({ type: 'error', message: 'boum' })
+
+        expect(fetch.mock.calls[0][1].headers['X-CSRF-TOKEN']).toBe('')
     })
 })

@@ -358,6 +358,7 @@ export const detacherLAppareil = ({ prevenirLeServeur = true } = {}) => {
         minuteur = setTimeout(resolve, DELAI_DE_DETACHEMENT_MS)
     })
 
+    /* v8 ignore next -- `detacher` avale chacune de ses étapes : il ne rejette jamais, le filet tient la promesse « Ne rejette jamais » */
     const detachement = detacher(arret.signal, prevenirLeServeur).catch(() => {})
 
     return Promise.race([detachement, echeance]).finally(() => {
@@ -393,7 +394,7 @@ export const useAbonnementPush = ({ vapidPublicKey, dejaAbonne, apresAbonnement,
     const etapeEnCours = ref(null)
 
     const messageDEchec = (err) => {
-        const etape = etapeEnCours.value ?? 'activation'
+        const etape = etapeEnCours.value
         const statut = err?.response?.status
 
         if (statut) {

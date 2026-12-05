@@ -78,6 +78,16 @@ describe('la page HorsLigne', () => {
         expect(noms).toContain('Progrès')
     })
 
+    it('garde le nom du composant pour une page que la liste des noms ne connaît pas encore', () => {
+        page.props = reactive({ horsLigne: { copieDu: COPIE_DU, raison: 'reseau', datesDesProps: {} } })
+        const wrapper = mount(HorsLigne, {
+            props: { pagesSansReseau: [{ chemin: '/nouveau', composant: 'Nouveau/Index', copieDu: COPIE_DU }] },
+            global: { stubs: { AuthenticatedLayout: passesSlot, GlassCard: passesSlot } },
+        })
+
+        expect(wrapper.find('[dusk="page-sans-reseau"] span:first-child').text()).toBe('Nouveau/Index')
+    })
+
     it('dit que la page n’est pas disponible, et liste ce qui s’ouvre sans réseau, nommé et daté', () => {
         const wrapper = monter('reseau')
         const date = new Date(COPIE_DU)

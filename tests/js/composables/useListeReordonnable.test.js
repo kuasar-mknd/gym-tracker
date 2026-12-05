@@ -243,4 +243,12 @@ describe('des sous-listes réordonnables', () => {
         expect(auBout).toHaveBeenCalledWith(11)
         expect(auBout).toHaveBeenCalledOnce()
     })
+
+    it('ne lie jamais deux fois une liste, même quand deux rendus demandent avant que la bibliothèque ne charge', async () => {
+        const wrapper = monterLesSousListes()
+
+        await Promise.all([wrapper.vm.outils.rafraichir(), wrapper.vm.outils.rafraichir()])
+
+        expect(configurations).toHaveLength(2)
+    })
 })

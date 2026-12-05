@@ -56,7 +56,7 @@ export const useCopieHorsLigne = () => {
      * @param {string} nom
      * @returns {boolean}
      */
-    const indisponibleSurLaCopie = (nom) => surUneCopie.value && propAbsente(page.props ?? {}, nom)
+    const indisponibleSurLaCopie = (nom) => surUneCopie.value && propAbsente(page.props, nom)
 
     return { marque, surUneCopie, raisonDUneEcriture, indisponibleSurLaCopie }
 }

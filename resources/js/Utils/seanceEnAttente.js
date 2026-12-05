@@ -129,6 +129,7 @@ export const messageDuRefusDeLaSeance = (raison, emportees = 0) => {
 }
 
 /** Le chemin de la bibliothèque d'exercices, celle que la liste blanche garde. */
+/* v8 ignore next -- constante : PAGES_GARDEES porte toujours Exercises/Index, le repli n'existe que pour le typage */
 const CHEMIN_DE_LA_BIBLIOTHEQUE = PAGES_GARDEES.find((page) => page.composant === 'Exercises/Index')?.chemin ?? null
 
 export { estUneCreationDeSeance }

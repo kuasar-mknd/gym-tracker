@@ -55,8 +55,10 @@ const estUneForce = computed(() => props.exercise.type === 'strength')
  */
 const compteCommeTravail = (serie) => !estUneForce.value || Number(serie.reps) > 0
 
+const historiqueOuVide = computed(() => props.history ?? [])
+
 const aDesSeriesDeTravail = computed(() =>
-    (props.history ?? []).some((session) => seriesDeTravail(session.sets).some(compteCommeTravail)),
+    historiqueOuVide.value.some((session) => seriesDeTravail(session.sets).some(compteCommeTravail)),
 )
 
 /*
@@ -66,7 +68,7 @@ const aDesSeriesDeTravail = computed(() =>
  * charge max, ni nuage, ni 1RM : seules ses répétitions disent quelque chose.
  * Dès qu'une série porte une charge, les cinq cartes reviennent.
  */
-const aDesCharges = computed(() => (props.history ?? []).some((session) => session.sets.some(peutEtablirUnRecord)))
+const aDesCharges = computed(() => historiqueOuVide.value.some((session) => session.sets.some(peutEtablirUnRecord)))
 
 const afficheLesCharges = computed(() => estUneForce.value && aDesCharges.value)
 

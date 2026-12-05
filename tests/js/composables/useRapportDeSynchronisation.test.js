@@ -482,3 +482,60 @@ describe('les refus survenus pendant l’absence de la page', () => {
         expect(sync.clearFailedRequests).not.toHaveBeenCalled()
     })
 })
+
+describe('les cas limites de ce que dit le rapport', () => {
+    const generique = "Un élément de la séance n'a pas pu être enregistré."
+
+    it('prend pour vide une charge mise en file sous la forme d’un null sérialisé', () => {
+        const { describeFailedCreate } = monter()
+
+        expect(describeFailedCreate('/api/v1/sets', 'null')).toBe(generique)
+    })
+
+    it('retombe sur la formule vague quand la page n’a aucune ligne à nommer', () => {
+        const { describeFailedCreate } = monter({ lignes: () => null })
+
+        expect(describeFailedCreate('/api/v1/sets', { workout_line_id: 7 })).toBe(generique)
+    })
+
+    it('compte la première série d’une ligne dont la liste de séries manque', () => {
+        const { describeFailedCreate } = monter({ lignes: () => [{ id: 7, exercise: { name: 'Squat' } }] })
+
+        expect(describeFailedCreate('/api/v1/sets', { workout_line_id: 7 })).toBe(
+            "La série 1 de « Squat » n'a pas pu être enregistrée.",
+        )
+    })
+
+    it('dit que les modifications restantes repartiront, quand la porte fermée en a écarté plusieurs', () => {
+        const { editError, handleSyncAuthRequired } = monter()
+
+        handleSyncAuthRequired({ detail: { pending: 3, refusee: true } })
+        handleSyncAuthRequired({ detail: { pending: 3, refusee: true } })
+
+        expect(editError.value).toBe(
+            "Ta session a expiré : reconnecte-toi. 2 modifications n'ont pas pu être envoyées et ont été écartées ; les 2 modifications restantes repartiront ensuite.",
+        )
+    })
+
+    it('ne promet aucun renvoi quand l’annonce de session expirée ne dit pas combien attendent', () => {
+        const { editError, handleSyncAuthRequired } = monter()
+
+        handleSyncAuthRequired({})
+
+        expect(editError.value).toBe('Ta session a expiré : reconnecte-toi.')
+    })
+
+    it('rend le focus à la page quand le message fermé le tenait', () => {
+        const { handleSyncAuthRequired, handleSyncReplayed } = monter()
+        document.body.innerHTML =
+            '<main id="main-content" tabindex="-1"><div dusk="set-edit-error"><button id="fermer">Fermer</button></div></main>'
+        document.getElementById('fermer').focus()
+
+        handleSyncAuthRequired({ detail: { pending: 1 } })
+        sync.enAttente.mockReturnValue(0)
+        handleSyncReplayed()
+
+        expect(document.activeElement).toBe(document.getElementById('main-content'))
+        document.body.innerHTML = ''
+    })
+})

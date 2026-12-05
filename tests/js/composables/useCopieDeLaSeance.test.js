@@ -344,4 +344,70 @@ describe('la copie de la séance, seule', () => {
 
         expect(ecriture.completer).toHaveBeenCalledTimes(1)
     })
+
+    it('ne presse rien quand la page redevient visible : seule la page qui se cache verse tout de suite', () => {
+        monter()
+
+        document.dispatchEvent(new Event('visibilitychange'))
+
+        expect(document.visibilityState).toBe('visible')
+        expect(ecriture.presser).not.toHaveBeenCalled()
+    })
+
+    it('presse l’instantané quand la page se cache', () => {
+        monter()
+        const etat = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+
+        document.dispatchEvent(new Event('visibilitychange'))
+
+        expect(ecriture.presser).toHaveBeenCalledTimes(1)
+        etat.mockRestore()
+    })
+
+    it('verse une séance dont les lignes manquent, ou une ligne dont les séries manquent, comme sans rangée provisoire', async () => {
+        const sansLignes = monter({ depart: { id: 5, ended_at: null } })
+        const sansSeries = monter({ depart: { id: 5, ended_at: null, workout_lines: [{ id: 1 }] } })
+
+        sansLignes.value.ended_at = '2026-11-19T10:00:00Z'
+        sansSeries.value.ended_at = '2026-11-19T10:00:00Z'
+        await vi.advanceTimersByTimeAsync(DELAI_DE_L_INSTANTANE_MS)
+
+        expect(ecriture.completer).toHaveBeenCalledTimes(2)
+    })
+
+    it('rendue par l’historique, reste sans copie quand la lecture de la copie échoue', async () => {
+        ecriture.lireLaCopie.mockRejectedValueOnce(new Error('stockage illisible'))
+        const locale = monter({ origine: 'historique' })
+
+        locale.value.workout_lines[0].sets[0].weight = 85
+        await vi.advanceTimersByTimeAsync(DELAI_DE_L_INSTANTANE_MS * 3)
+
+        expect(ecriture.completer).not.toHaveBeenCalled()
+    })
+
+    it('devenue une copie en route, cesse de verser, sans rien reprogrammer', async () => {
+        const page = reactive(pageDeLaSeance())
+        const locale = monter({ page })
+
+        page.props.horsLigne = { copieDu: 1, raison: 'reseau' }
+        await nextTick()
+        locale.value.workout_lines[0].sets[0].weight = 85
+        await vi.advanceTimersByTimeAsync(DELAI_DE_L_INSTANTANE_MS * 3)
+
+        expect(ecriture.completer).not.toHaveBeenCalled()
+    })
+
+    it('ignore la marque d’une copie que porte une autre page que la sienne, et continue de verser', async () => {
+        const page = reactive(pageDeLaSeance())
+        const locale = monter({ page })
+
+        page.component = 'Dashboard'
+        page.url = '/dashboard'
+        page.props.horsLigne = { copieDu: 1, raison: 'reseau' }
+        await nextTick()
+        locale.value.workout_lines[0].sets[0].weight = 85
+        await vi.advanceTimersByTimeAsync(DELAI_DE_L_INSTANTANE_MS * 3)
+
+        expect(ecriture.completer).toHaveBeenCalledTimes(1)
+    })
 })

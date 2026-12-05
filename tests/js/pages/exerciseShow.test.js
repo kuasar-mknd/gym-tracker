@@ -31,7 +31,7 @@ import { mount, flushPromises } from '@vue/test-utils'
  * arrivée, puis son contenu : `historique.arrive` joue ces deux temps sans
  * réseau (le vrai composant lit la page d'Inertia).
  */
-const historique = vi.hoisted(() => ({ arrive: true }))
+const historique = vi.hoisted(() => ({ arrive: true, sansReseau: false }))
 
 vi.mock('@inertiajs/vue3', async () => {
     const { h } = await import('vue')
@@ -47,7 +47,11 @@ vi.mock('@inertiajs/vue3', async () => {
                     h(
                         'div',
                         { 'data-deferred': props.data },
-                        historique.arrive ? slots.default?.() : slots.fallback?.(),
+                        historique.sansReseau
+                            ? slots.rescue?.()
+                            : historique.arrive
+                              ? slots.default?.()
+                              : slots.fallback?.(),
                     ),
         },
     }
@@ -120,6 +124,16 @@ const mountPage = async (history = []) => {
 describe('l’historique différé (#2351)', () => {
     afterEach(() => {
         historique.arrive = true
+        historique.sansReseau = false
+    })
+
+    it('dit « Indisponible hors ligne » à la place des graphiques quand l’historique manque sans réseau', async () => {
+        historique.sansReseau = true
+        const wrapper = await mountPage(null)
+
+        expect(wrapper.find('[data-indisponible-hors-ligne]').exists()).toBe(true)
+        expect(wrapper.find('[data-historique-en-attente]').exists()).toBe(false)
+        expect(wrapper.text()).not.toContain('Pas assez de données pour afficher les statistiques')
     })
 
     it('montre un squelette, sans graphique ni état vide, tant que l’historique n’est pas arrivé', async () => {
@@ -141,6 +155,14 @@ describe('l’historique différé (#2351)', () => {
 
         expect(wrapper.find('[data-historique-en-attente]').exists()).toBe(false)
         expect(wrapper.text()).toContain('Volume total par séance')
+    })
+
+    // `<Deferred>` ouvre son contenu dès que la prop n'est plus `undefined` : un `null` passe.
+    it('traite un historique arrivé à `null` comme un historique vide', async () => {
+        const wrapper = await mountPage(null)
+
+        expect(wrapper.find('[data-historique-en-attente]').exists()).toBe(false)
+        expect(wrapper.text()).toContain('Pas assez de données pour afficher les statistiques')
     })
 
     it('dit que les statistiques manquent quand l’historique arrivé est vide', async () => {

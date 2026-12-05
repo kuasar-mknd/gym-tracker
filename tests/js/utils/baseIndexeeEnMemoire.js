@@ -64,12 +64,29 @@ class MagasinSimule {
         return this.transaction.base.magasins.get(this.nom)
     }
 
+    /**
+     * Une requête de ce magasin : elle échoue d'abord quand la panne déclarée
+     * (`declarerUnePanne`) la désigne, comme un quota atteint ou un disque
+     * qui refuse.
+     */
+    demander(methode, operation) {
+        return this.transaction.requete(() => {
+            const panne = this.transaction.base.panne?.(this.nom, methode, this.transaction.mode)
+
+            if (panne) {
+                throw panne
+            }
+
+            return operation()
+        })
+    }
+
     get(cle) {
-        return this.transaction.requete(() => structuredClone(this.donnees.enregistrements.get(cle)))
+        return this.demander('get', () => structuredClone(this.donnees.enregistrements.get(cle)))
     }
 
     getAll() {
-        return this.transaction.requete(() =>
+        return this.demander('getAll', () =>
             [...this.donnees.enregistrements.entries()]
                 .sort(([premiere], [seconde]) => (premiere < seconde ? -1 : 1))
                 .map(([, valeur]) => structuredClone(valeur)),
@@ -88,7 +105,7 @@ class MagasinSimule {
 
         const copie = structuredClone(valeur)
 
-        return this.transaction.requete(() => {
+        return this.demander('put', () => {
             this.donnees.enregistrements.set(cleRangee, copie)
 
             return cleRangee
@@ -98,7 +115,7 @@ class MagasinSimule {
     delete(cle) {
         this.transaction.exigerLEcriture()
 
-        return this.transaction.requete(() => {
+        return this.demander('delete', () => {
             this.donnees.enregistrements.delete(cle)
         })
     }
@@ -106,7 +123,7 @@ class MagasinSimule {
     clear() {
         this.transaction.exigerLEcriture()
 
-        return this.transaction.requete(() => {
+        return this.demander('clear', () => {
             this.donnees.enregistrements.clear()
         })
     }
@@ -209,6 +226,9 @@ class TransactionSimulee {
                 demande.reussir(resultat)
             } else {
                 demande.echouer(erreur)
+                // L'évènement `error` remonte de la requête à la transaction, avant qu'elle ne s'annule :
+                // son `error` est encore nul.
+                this.onerror?.({ type: 'error', target: demande })
                 this.annuler(erreur)
             }
 
@@ -237,7 +257,8 @@ class TransactionSimulee {
             throw new DOMException('Transaction déjà finie', 'InvalidStateError')
         }
 
-        this.annuler(new DOMException('Transaction annulée', 'AbortError'))
+        // Annulée par le script, une transaction garde `error` nul, comme dans un navigateur.
+        this.annuler(null)
     }
 
     annuler(erreur) {
@@ -332,13 +353,16 @@ class ConnexionSimulee {
  * `perdreLesConnexions` ferme chaque connexion ouverte comme le navigateur
  * la ferme de lui-même (`close`), ou sans rien dire (`{ muette: true }`) ;
  * `connexions` les rend toutes, chacune avec le nombre de transactions
- * qu'elle a refusées une fois fermée.
+ * qu'elle a refusées une fois fermée. `declarerUnePanne` fait échouer les
+ * requêtes qu'on désigne (quota atteint, disque refusé) : l'erreur arrive à
+ * la requête, puis à la transaction, qui s'annule.
  *
  * @returns {{
  *   open: (nom: string, version?: number) => DemandeSimulee,
  *   bases: Map<string, { version: number, magasins: Map<string, { cheminDeLaCle: string | null, enregistrements: Map<unknown, unknown> }> }>,
  *   ouvertures: () => number,
  *   connexions: () => ConnexionSimulee[],
+ *   declarerUnePanne: (decider: ((magasin: string, methode: string, mode: string) => Error | null | undefined) | null) => void,
  *   perdreLesConnexions: (options?: { muette?: boolean }) => void,
  *   enregistrements: (base: string, magasin: string) => Map<unknown, unknown>,
  *   auRepos: () => Promise<void>,
@@ -348,8 +372,20 @@ export const creerUneFabriqueEnMemoire = () => {
     const bases = new Map()
     const connexions = []
     let ouvertures = 0
+    let panne = null
 
     return {
+        /**
+         * Déclare ce qui échoue : `decider(magasin, methode, mode)` rend
+         * l'erreur d'une requête (un `DOMException`, `QuotaExceededError`
+         * par exemple), ou rien. La transaction s'annule alors, comme dans
+         * un navigateur. `declarerUnePanne(null)` rétablit tout.
+         *
+         * @param {((magasin: string, methode: string, mode: string) => Error | null | undefined) | null} decider
+         */
+        declarerUnePanne: (decider) => {
+            panne = decider
+        },
         open(nom, version = 1) {
             const demande = new DemandeSimulee()
 
@@ -361,6 +397,8 @@ export const creerUneFabriqueEnMemoire = () => {
                 }
 
                 const base = bases.get(nom)
+
+                base.panne = (...arguments_) => panne?.(...arguments_)
 
                 if (version < base.version) {
                     demande.echouer(new DOMException('Version plus ancienne que la base', 'VersionError'))

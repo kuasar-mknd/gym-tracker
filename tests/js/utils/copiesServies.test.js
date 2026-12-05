@@ -121,6 +121,18 @@ describe('la page servie', () => {
         expect(propsDiffereesAbsentes({ props: {} })).toEqual([])
     })
 
+    it('ne trouve aucune prop différée absente pour une page qui manque, ni sans props', () => {
+        expect(propsDiffereesAbsentes(null)).toEqual([])
+        expect(propsDiffereesAbsentes({ deferredProps: { default: ['stats'] } })).toEqual(['stats'])
+    })
+
+    it('laisse la version à null quand ni la page affichée ni la copie n’en ont', () => {
+        const copie = copieDeLAccueil()
+        delete copie.page.version
+
+        expect(pageServie({ copie, pageCourante: null, auth, raison: 'reseau' }).version).toBeNull()
+    })
+
     it('prend la version de la copie quand aucune page n’est encore affichée', () => {
         expect(pageServie({ copie: copieDeLAccueil(), pageCourante: null, auth, raison: 'reseau' }).version).toBe(
             'version-de-la-copie',

@@ -61,6 +61,7 @@ const routerVisit = vi.fn()
  * that does.
  */
 let deferredHasLanded = false
+let deferredRescued = false
 
 /** La page d'Inertia : rendue par le serveur, ou servie depuis sa copie hors ligne (#2048). */
 const pageDInertia = vi.hoisted(() => ({ props: {} }))
@@ -89,8 +90,9 @@ vi.mock('@inertiajs/vue3', async () => {
         // in the default slot. Both halves matter and the page is never seen in
         // either of them otherwise, so the stand-in is switchable.
         Deferred: {
-            setup: () => ({ hasLanded: () => deferredHasLanded }),
-            template: '<div><slot v-if="hasLanded()" /><slot v-else name="fallback" /></div>',
+            setup: () => ({ hasLanded: () => deferredHasLanded, rescued: () => deferredRescued }),
+            template:
+                '<div><slot v-if="rescued()" name="rescue" /><slot v-else-if="hasLanded()" /><slot v-else name="fallback" /></div>',
         },
         router: {
             get: (...args) => routerGet(...args),
@@ -140,6 +142,7 @@ beforeAll(() => {
 beforeEach(() => {
     vi.clearAllMocks()
     deferredHasLanded = false
+    deferredRescued = false
     pageDInertia.props = {}
     demarrage.enCours = ref(false)
     demarrage.demarrer = vi.fn(() => {
@@ -240,6 +243,16 @@ describe('Dashboard', () => {
         expect(wrapper.findAllComponents({ name: 'GlassSkeleton' })).toHaveLength(0)
         expect(wrapper.findComponent({ name: 'WeeklyVolumeSection' }).props('weeklyVolumeStats')).toEqual(stats)
         expect(wrapper.findComponent({ name: 'WeeklyVolumeSection' }).props('weeklyVolumeTrend')).toEqual(trend)
+    })
+
+    it('sans réseau, dit « Indisponible hors ligne » à la place de « Cette semaine », sans squelette', () => {
+        deferredRescued = true
+
+        const wrapper = mountDashboard()
+
+        expect(wrapper.find('[data-indisponible-hors-ligne]').exists()).toBe(true)
+        expect(wrapper.findAllComponents({ name: 'GlassSkeleton' })).toHaveLength(0)
+        expect(wrapper.findComponent({ name: 'WeeklyVolumeSection' }).exists()).toBe(false)
     })
 
     it('ne monte plus les répartitions de durée et d’heure, ni les graphiques des séances récentes', () => {
@@ -557,6 +570,26 @@ describe('Stats/Index', () => {
         await nextTick()
 
         expect(pressedPeriod(wrapper)).toEqual(['1 an'])
+    })
+
+    it('revient aux trente jours quand la visite échoue alors que le serveur n’a rien choisi', async () => {
+        const wrapper = mountStats()
+
+        await periodButton(wrapper, '1 an').trigger('click')
+        routerVisit.mock.calls[0][1].onFinish()
+        await nextTick()
+
+        expect(pressedPeriod(wrapper)).toEqual(['30 jours'])
+    })
+
+    it('suit la période que le serveur renvoie, et retombe sur trente jours quand il n’en renvoie plus', async () => {
+        const wrapper = mountStats({ selectedPeriod: '90j' })
+
+        await wrapper.setProps({ selectedPeriod: '1a' })
+        expect(pressedPeriod(wrapper)).toEqual(['1 an'])
+
+        await wrapper.setProps({ selectedPeriod: undefined })
+        expect(pressedPeriod(wrapper)).toEqual(['30 jours'])
     })
 
     /*

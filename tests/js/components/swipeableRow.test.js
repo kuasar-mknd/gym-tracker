@@ -789,3 +789,185 @@ describe('SwipeableRow, le clic qui suit un geste', () => {
         wrapper.unmount()
     })
 })
+
+describe('SwipeableRow, une rangée qui n’a qu’une action', () => {
+    const mountEditOnlyRow = () =>
+        mount(SwipeableRow, {
+            slots: {
+                'action-left': '<button type="button" data-testid="edit">Modifier</button>',
+                default: '<a href="/workouts/1">Séance</a>',
+            },
+            attachTo: document.body,
+        })
+
+    it('ne suit pas un tirage vers le côté où elle n’a pas d’action', () => {
+        const wrapper = mountEditOnlyRow()
+        const main = doigt(wrapper, 260)
+
+        main.vers(249)
+        main.vers(100)
+
+        expect(positionDe(wrapper)).toBe(0)
+        expect(panneau(wrapper, 'droite').exists()).toBe(false)
+
+        main.leve()
+        wrapper.unmount()
+    })
+
+    it('ne s’ouvre pas du côté sans action, même lancée', async () => {
+        const wrapper = mountEditOnlyRow()
+        const main = doigt(wrapper, 260)
+
+        main.vers(249)
+        main.vers(100, 10)
+        main.leve()
+        await poser()
+
+        expect(wrapper.attributes('data-ouverte')).toBeUndefined()
+        expect(positionDe(wrapper)).toBe(0)
+
+        wrapper.unmount()
+    })
+
+    it('reste ouverte à gauche après un tap qui ne la glisse pas', async () => {
+        const wrapper = mountEditOnlyRow()
+
+        await ouvrirAuFocus(wrapper, 'gauche')
+        doigt(wrapper, 150).leve(40)
+        await poser()
+
+        expect(positionDe(wrapper)).toBe(80)
+        expect(wrapper.attributes('data-ouverte')).toBe('gauche')
+
+        wrapper.unmount()
+    })
+})
+
+describe('SwipeableRow, les évènements qui ne la concernent pas', () => {
+    it('ignore une fin de contact ou une annulation sans contact posé avant', async () => {
+        const wrapper = mountRow()
+        const cible = contenu(wrapper).element
+
+        cible.dispatchEvent(evenementDeDoigt('pointerup', { x: 150, horloge }))
+        cible.dispatchEvent(evenementDeDoigt('pointercancel', { x: 150, horloge }))
+        cible.dispatchEvent(evenementDeDoigt('pointerup', { x: 150, horloge, pointerType: 'pen' }))
+        cible.dispatchEvent(evenementDeDoigt('pointercancel', { x: 150, horloge, pointerType: 'pen' }))
+        await poser()
+
+        expect(positionDe(wrapper)).toBe(0)
+        expect(wrapper.attributes('data-ouverte')).toBeUndefined()
+
+        wrapper.unmount()
+    })
+
+    it('ignore la fin et l’annulation d’un autre contact que celui qu’elle suit', async () => {
+        const wrapper = mountRow()
+        const cible = contenu(wrapper).element
+        const main = doigt(wrapper, 300, { pointerType: 'pen' })
+
+        main.vers(289)
+        main.vers(220)
+        cible.dispatchEvent(evenementDeDoigt('pointerup', { x: 50, horloge, pointerType: 'pen', pointerId: 2 }))
+        cible.dispatchEvent(evenementDeDoigt('pointercancel', { x: 50, horloge, pointerType: 'pen', pointerId: 2 }))
+
+        expect(positionDe(wrapper)).toBeLessThan(-60)
+        expect(wrapper.attributes('data-ouverte')).toBeUndefined()
+
+        main.leve()
+        await poser()
+        expect(wrapper.attributes('data-ouverte')).toBe('droite')
+        wrapper.unmount()
+    })
+
+    it('ne bouge pas pour un évènement tactile sans contact', () => {
+        const wrapper = mountRow()
+
+        contenu(wrapper).element.dispatchEvent(new Event('touchstart', { bubbles: true }))
+        contenu(wrapper).element.dispatchEvent(new Event('touchmove', { bubbles: true, cancelable: true }))
+
+        expect(positionDe(wrapper)).toBe(0)
+
+        wrapper.unmount()
+    })
+
+    it('garde le premier stylet quand un second se pose', () => {
+        const wrapper = mountRow()
+        const premier = doigt(wrapper, 300, { pointerType: 'pen' })
+        const second = doigt(wrapper, 100, { pointerType: 'pen', pointerId: 2 })
+
+        second.vers(111)
+        second.vers(40)
+        expect(positionDe(wrapper)).toBe(0)
+
+        premier.vers(289)
+        premier.vers(260)
+        expect(positionDe(wrapper)).toBe(-29)
+
+        premier.leve()
+        second.leve()
+        wrapper.unmount()
+    })
+
+    it('ne suit aucun geste quand elle est coupée dès la pose du doigt', () => {
+        const wrapper = mountRow({ disabled: true })
+        const main = doigt(wrapper, 300)
+
+        main.vers(289)
+        main.vers(200)
+
+        expect(positionDe(wrapper)).toBe(0)
+
+        main.leve()
+        wrapper.unmount()
+    })
+
+    it('reprend les gestes une fois remise en service', async () => {
+        const wrapper = mountRow()
+
+        await wrapper.setProps({ disabled: true })
+        await wrapper.setProps({ disabled: false })
+        const main = doigt(wrapper, 300)
+
+        main.vers(289)
+        main.vers(260)
+
+        expect(positionDe(wrapper)).toBe(-29)
+
+        main.leve()
+        wrapper.unmount()
+    })
+
+    it('ne s’ouvre pas quand le focus tombe sur la couche, hors de ses actions', async () => {
+        const wrapper = mountRow()
+        const couche = panneau(wrapper, 'gauche').element.parentElement
+
+        couche.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+        await poser()
+
+        expect(positionDe(wrapper)).toBe(0)
+        expect(wrapper.attributes('data-ouverte')).toBeUndefined()
+
+        wrapper.unmount()
+    })
+
+    it('passe d’un côté à l’autre quand le focus change d’action entre deux rendus', async () => {
+        const wrapper = mountRow()
+
+        await ouvrirAuFocus(wrapper, 'gauche')
+        expect(wrapper.attributes('data-ouverte')).toBe('gauche')
+        await ouvrirAuFocus(wrapper, 'droite')
+
+        expect(wrapper.attributes('data-ouverte')).toBe('droite')
+        expect(positionDe(wrapper)).toBe(-80)
+
+        wrapper.unmount()
+    })
+
+    it('reste muette quand on la ferme après son démontage', () => {
+        const wrapper = mountRow()
+
+        wrapper.unmount()
+
+        expect(() => wrapper.vm.close()).not.toThrow()
+    })
+})

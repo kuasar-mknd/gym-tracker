@@ -3,6 +3,7 @@ import {
     cleDeLaCreation,
     entreeDeLaRangee,
     estUneCreationDeSeance,
+    estUneAdresseDEcritureDeLaSeance,
     estUneEcritureDeLaSeance,
     estUneFinDeSeance,
     finDeLaSeanceEnFile,
@@ -692,5 +693,68 @@ describe('la séance que vise une écriture', () => {
         expect(seanceDeLEcriture(entree('patch', '/api/v1/sets/11', { reps: 2 }), 'temp-3')).toBeNull()
         expect(seanceDeLEcriture(entree('post', '/api/v1/workouts', {}), '5')).toBeNull()
         expect(seanceDeLEcriture(entree('patch', '/profile/push-preferences', {}), '5')).toBeNull()
+    })
+})
+
+describe('les cas limites de la file de la séance', () => {
+    it('ne reconnaît aucune adresse dans une valeur absente, ni d’écriture dans une entrée sans adresse', () => {
+        expect(estUneAdresseDEcritureDeLaSeance(undefined)).toBe(false)
+        expect(estUneEcritureDeLaSeance({ method: 'patch' })).toBe(false)
+        expect(estUneEcritureDeLaSeance({ url: '/api/v1/sets' })).toBe(false)
+        expect(ecran(superposerLaFile(seance(), [{ method: 'patch' }]))).toEqual(ecran(seance()))
+    })
+
+    it('ne trouve pas de fin dans une file qui n’est pas une liste, ni quand la charge ou la séance nommée est illisible', () => {
+        const fin = (data) => entree('patch', '/api/v1/workouts/finish', data)
+
+        expect(finDeLaSeanceEnFile(seance(), undefined)).toBeUndefined()
+        expect(finDeLaSeanceEnFile(seance(), [fin('5')])).toBeUndefined()
+        expect(finDeLaSeanceEnFile(seance(), [fin('null')])).toBeUndefined()
+        expect(finDeLaSeanceEnFile(seance(), [fin({ workout_id: { autre: 1 } })])).toBeUndefined()
+    })
+
+    it('ne repère aucune séance dans un contexte qui ne dit pas laquelle', () => {
+        const serie = entree('post', '/api/v1/sets', {}, { contexte: { workout_id: {} } })
+
+        expect(seanceDeLEcriture(serie)).toBeNull()
+    })
+
+    it('date la fin sur le geste quand l’écriture ne porte aucune heure', () => {
+        const fin = entree('patch', '/api/v1/workouts/finish', { workout_id: 5 })
+
+        expect(superposerLaFile(seance(), [fin]).ended_at).toBe(fin.timestamp)
+    })
+
+    it('laisse en l’état un ordre qui n’est pas une liste, et range en dernier ce qu’il ne nomme pas', () => {
+        const sansOrdre = superposerLaFile(seance(), [entree('patch', '/api/v1/workouts/5/line-order', {})])
+
+        expect(ecran(sansOrdre).map(([id]) => id)).toEqual([1, 2])
+
+        const partiel = superposerLaFile(seance(), [entree('patch', '/api/v1/workouts/5/line-order', { lines: [2] })])
+
+        expect(ecran(partiel).map(([id]) => id)).toEqual([2, 1])
+
+        const dernier = superposerLaFile(seance(), [entree('patch', '/api/v1/workouts/5/line-order', { lines: [1] })])
+
+        expect(ecran(dernier).map(([id]) => id)).toEqual([1, 2])
+    })
+
+    it('ajoute une série à une ligne que la séance reçue rend sans séries', () => {
+        const nouvelle = creationDeSerie({ workout_line_id: 1, weight: 90, reps: 1 })
+        const sansSeries = { id: 5, workout_lines: [{ id: 1, exercise_id: 7, exercise: SQUAT }] }
+
+        expect(ecran(superposerLaFile(sansSeries, [nouvelle]))).toEqual([[1, [`temp-q${nouvelle.id}`]]])
+    })
+
+    it('lit une séance sans lignes, des exercices ou des valeurs de repli qui ne sont pas des listes', () => {
+        expect(superposerLaFile({ id: 5 }, [], { exercices: null }).workout_lines).toEqual([])
+        expect(seanceConnueDuServeur({ id: 5 }, null).workout_lines).toEqual([])
+
+        const avecSeries = { id: 5, workout_lines: [{ id: 1, sets: [{ id: 2, reps: 5 }] }, { id: 3 }] }
+
+        expect(seanceConnueDuServeur(avecSeries, null).workout_lines).toEqual([
+            { id: 1, sets: [{ id: 2, reps: 5 }] },
+            { id: 3, sets: [] },
+        ])
     })
 })

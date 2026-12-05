@@ -127,6 +127,15 @@ describe('la carte d’un exercice', () => {
             expect(lue(wrapper).text()).toBe('Dernière fois : 5,2 km en 25:00')
         })
 
+        it('ne cite que ce que le cardio a : la distance seule, ou la durée seule', () => {
+            expect(lue(avec('cardio', { weight: 0, reps: 10, distance_km: 5.2, duration_seconds: 0 })).text()).toBe(
+                'Dernière fois : 5,2 km',
+            )
+            expect(lue(avec('cardio', { weight: 0, reps: 10, distance_km: 0, duration_seconds: 1500 })).text()).toBe(
+                'Dernière fois : 25:00',
+            )
+        })
+
         it('cite la durée d’un exercice chronométré', () => {
             const wrapper = avec('timed', { weight: 0, reps: 10, distance_km: 0, duration_seconds: 75 })
 

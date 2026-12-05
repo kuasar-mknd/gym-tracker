@@ -166,6 +166,39 @@ describe('les réglages de la séance', () => {
         expect(wrapper.emitted('submit')).toBeUndefined()
     })
 
+    it('écrivent ce qui est saisi dans le formulaire du parent', async () => {
+        const form = reactive({ name: 'Jambes', started_at: '', notes: '', errors: {}, processing: false })
+        const wrapper = mount(WorkoutSettingsModal, {
+            props: { show: true, form },
+            global: { ...global, stubs: { Modal: { template: '<div><slot /></div>' } } },
+        })
+
+        await wrapper.get('[dusk="workout-name-input"]').setValue('Dos')
+        await wrapper.get('input[type="datetime-local"]').setValue('2026-11-19T18:00')
+        await wrapper.get('[dusk="workout-notes-input"]').setValue('Bonne séance')
+
+        expect(form.name).toBe('Dos')
+        expect(form.started_at).toBe('2026-11-19T18:00')
+        expect(form.notes).toBe('Bonne séance')
+    })
+
+    it('se ferment quand la feuille le demande', () => {
+        const wrapper = mount(WorkoutSettingsModal, {
+            props: {
+                show: true,
+                form: reactive({ name: '', started_at: '', notes: '', errors: {}, processing: false }),
+            },
+            global: {
+                ...global,
+                stubs: { Modal: { name: 'Modal', emits: ['close'], template: '<div><slot /></div>' } },
+            },
+        })
+
+        wrapper.findComponent({ name: 'Modal' }).vm.$emit('close')
+
+        expect(wrapper.emitted('close')).toHaveLength(1)
+    })
+
     it('sans réseau, gardent leur propre raison', () => {
         servirUneCopie()
         noterQueLeServeurNeRepondPas()

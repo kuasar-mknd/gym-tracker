@@ -66,6 +66,30 @@ describe('ErreurDeSaisie', () => {
         principal.remove()
     })
 
+    it('laisse le focus où il est quand « Fermer » ne le retire à personne', async () => {
+        const principal = document.createElement('main')
+        const champ = document.createElement('input')
+        principal.id = 'main-content'
+        principal.tabIndex = -1
+        document.body.append(principal, champ)
+
+        const wrapper = mount(ErreurDeSaisie, {
+            props: { message: 'Stockage plein', persistant: true },
+            attachTo: document.body,
+            global: { mocks: { route: routeDeTest }, stubs: { Transition: false } },
+        })
+
+        champ.focus()
+        await wrapper.get('[dusk="set-edit-error-fermer"]').trigger('click')
+
+        expect(wrapper.emitted('fermer')).toHaveLength(1)
+        expect(document.activeElement).toBe(champ)
+
+        wrapper.unmount()
+        principal.remove()
+        champ.remove()
+    })
+
     it('session expirée, offre un lien « Se reconnecter » vers la connexion', () => {
         const wrapper = monter({ message: 'Session expirée', persistant: true, reconnexion: true })
         const lien = wrapper.get('[dusk="set-edit-error-reconnexion"]')

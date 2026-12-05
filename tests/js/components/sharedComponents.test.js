@@ -234,6 +234,65 @@ describe('Dropdown', () => {
             wrapper.unmount()
         })
 
+        it('part de la dernière entrée à la flèche haut quand le focus est hors du menu', async () => {
+            const wrapper = mountMenu()
+
+            await wrapper.get('[data-testid="trigger"]').trigger('click')
+            await flushPromises()
+            wrapper.get('[data-testid="trigger"]').element.focus()
+            await touche(wrapper, 'a', 'ArrowUp')
+
+            expect(actif()).toBe('c')
+            wrapper.unmount()
+        })
+
+        it('laisse le focus et la touche tranquilles pour une touche qui ne parcourt rien', async () => {
+            const wrapper = mountMenu()
+
+            await wrapper.get('[data-testid="trigger"]').trigger('click')
+            await flushPromises()
+            const touchePressee = new KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable: true })
+            wrapper.get('[data-testid="a"]').element.dispatchEvent(touchePressee)
+
+            expect(touchePressee.defaultPrevented).toBe(false)
+            expect(actif()).toBe('a')
+            wrapper.unmount()
+        })
+
+        it('n’ouvre pas le menu à une autre touche, ni ne retient la flèche bas d’un menu déjà ouvert', async () => {
+            const wrapper = mountMenu()
+            const declencheur = wrapper.get('[data-testid="trigger"]').element
+            const envoyer = (key) => {
+                const evenement = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+                declencheur.dispatchEvent(evenement)
+
+                return evenement
+            }
+
+            expect(envoyer('Enter').defaultPrevented).toBe(false)
+            expect(panel(wrapper).isVisible()).toBe(false)
+
+            await wrapper.get('[data-testid="trigger"]').trigger('click')
+            await flushPromises()
+
+            expect(envoyer('ArrowDown').defaultPrevented).toBe(false)
+            expect(panel(wrapper).isVisible()).toBe(true)
+            wrapper.unmount()
+        })
+
+        it('ne cherche pas d’entrée si le menu disparaît avant que le focus ne vienne', async () => {
+            const wrapper = mountMenu()
+
+            wrapper.get('[data-testid="trigger"]').element.click()
+            // Le rendu fait, le focus attend encore un tick : le menu part entre les deux.
+            await wrapper.vm.$nextTick()
+            wrapper.unmount()
+
+            await flushPromises()
+
+            expect(document.querySelector('[data-testid="a"]')).toBeNull()
+        })
+
         it('s’ouvre à la flèche bas sur le déclencheur, et rend le focus au déclencheur à Échap', async () => {
             const wrapper = mountMenu()
 
@@ -987,6 +1046,32 @@ describe('GoalForm', () => {
         expect(form.target_value).toBe('120')
         expect(form.start_value).toBe('60')
         expect(form.deadline).toBe('2026-12-25')
+
+        wrapper.unmount()
+    })
+
+    it('mesure le poids de corps en kilogrammes, comme le serveur', async () => {
+        const form = goalForm({ type: 'measurement', target_value: 82.5 })
+        const wrapper = mountGoalForm(form, {
+            autoTitle: true,
+            measurementTypes: [{ value: 'weight', label: 'Poids de corps' }],
+        })
+
+        form.measurement_type = 'weight'
+        await wrapper.vm.$nextTick()
+
+        expect(form.title).toBe('Atteindre 82,5 kg de Poids de corps')
+
+        wrapper.unmount()
+    })
+
+    it('écrit la période choisie dans le formulaire', async () => {
+        const form = goalForm({ type: 'frequency', period: 'total' })
+        const wrapper = mountGoalForm(form)
+
+        await fieldNamed(wrapper, 'Période').setValue('week')
+
+        expect(form.period).toBe('week')
 
         wrapper.unmount()
     })

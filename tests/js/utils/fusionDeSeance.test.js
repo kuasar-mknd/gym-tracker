@@ -123,4 +123,26 @@ describe('fusionner la séance rendue par le serveur avec celle de l’écran', 
             fusionnerLaSeance({ id: 5, ended_at: null }, { ...local, _finEnAttente: undefined }, garde()).ended_at,
         ).toBeNull()
     })
+
+    it('prend une ligne locale sans séries pour une ligne vide', () => {
+        const server = { workout_lines: [{ id: 1, sets: [{ id: 10, reps: 5 }] }] }
+        const local = { workout_lines: [{ id: 1 }] }
+
+        expect(fusionnerLaSeance(server, local, garde()).workout_lines[0].sets).toEqual([{ id: 10, reps: 5 }])
+    })
+
+    it('range en dernier la ligne du serveur que l’écran n’a pas, quand l’ordre local prime', () => {
+        const server = {
+            workout_lines: [
+                { id: 1, sets: [] },
+                { id: 2, sets: [] },
+                { id: 3, sets: [] },
+            ],
+        }
+        const local = { workout_lines: [{ id: 3, sets: [] }] }
+
+        expect(
+            fusionnerLaSeance(server, local, garde({ ordreLocalPrime: true })).workout_lines.map((l) => l.id),
+        ).toEqual([3, 1, 2])
+    })
 })

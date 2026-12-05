@@ -11,7 +11,6 @@ import GlassButton from '@/Components/UI/GlassButton.vue'
 import { Head, useForm, router } from '@inertiajs/vue3'
 import { ref, computed, watch } from 'vue'
 import { graphiqueAsynchrone } from '@/Utils/graphiqueAsynchrone'
-import GlassSkeleton from '@/Components/UI/GlassSkeleton.vue'
 import GlassEmptyState from '@/Components/UI/GlassEmptyState.vue'
 import ExerciseCard from '@/Components/Workout/ExerciseCard.vue'
 import FiltresDeLaBibliotheque from '@/Components/Exercises/FiltresDeLaBibliotheque.vue'
@@ -279,30 +278,8 @@ const typeLabel = (type) => {
                 </GlassEmptyState>
             </div>
 
-            <!-- Skeleton Loading -->
-            <div v-if="!exercises" class="space-y-4">
-                <GlassCard padding="p-4">
-                    <div class="flex gap-4">
-                        <GlassSkeleton width="60px" height="60px" class="rounded-2xl" />
-                        <div class="flex-1 space-y-3 py-1">
-                            <GlassSkeleton width="70%" height="1.2rem" />
-                            <GlassSkeleton width="40%" height="0.8rem" />
-                        </div>
-                    </div>
-                </GlassCard>
-                <GlassCard padding="p-4">
-                    <div class="flex gap-4">
-                        <GlassSkeleton width="60px" height="60px" class="rounded-2xl" />
-                        <div class="flex-1 space-y-3 py-1">
-                            <GlassSkeleton width="60%" height="1.2rem" />
-                            <GlassSkeleton width="50%" height="0.8rem" />
-                        </div>
-                    </div>
-                </GlassCard>
-            </div>
-
             <!-- Exercises List by Category -->
-            <div v-else class="stagger-4 animate-slide-up space-y-6">
+            <div class="stagger-4 animate-slide-up space-y-6">
                 <div v-for="(exercisesInCat, category) in groupedExercises" :key="category">
                     <div class="mb-3 flex items-center gap-2 px-1">
                         <h3 class="etiquette">

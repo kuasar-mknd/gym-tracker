@@ -654,6 +654,7 @@ export const superposerLaFile = (seance, entrees, { exercices = [] } = {}) => {
 }
 
 /** Une rangée sans ce que l'écran y ajoute : les champs `_*`, comme `_rowKey`. */
+/* v8 ignore next -- impossible : les deux appelants écartent les rangées nulles avant (`filter`) */
 const sansLesChampsDeLEcran = (rangee) =>
     Object.fromEntries(Object.entries(rangee ?? {}).filter(([champ]) => !champ.startsWith('_')))
 
