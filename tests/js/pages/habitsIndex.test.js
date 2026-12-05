@@ -13,6 +13,7 @@ import { mount } from '@vue/test-utils'
 const post = vi.fn()
 const routerDelete = vi.fn()
 let form
+const sansReseau = vi.hoisted(() => ({ value: false }))
 
 vi.mock('@inertiajs/vue3', async () => {
     const { reactive } = await vi.importActual('vue')
@@ -23,7 +24,10 @@ vi.mock('@inertiajs/vue3', async () => {
         // The stats block arrives as a deferred prop. Rendering the fallback
         // rather than the default slot keeps the charts — and their canvases,
         // which jsdom does not draw — out of a test about habit bookkeeping.
-        Deferred: { template: '<div><slot name="fallback" /></div>' },
+        Deferred: {
+            setup: () => ({ rescued: () => sansReseau.value }),
+            template: '<div><slot v-if="rescued()" name="rescue" /><slot v-else name="fallback" /></div>',
+        },
         router: { post: (...args) => post(...args), delete: (...args) => routerDelete(...args) },
         useForm: (data) => {
             form = reactive({
@@ -60,6 +64,7 @@ beforeAll(() => {
 
 beforeEach(() => {
     vi.clearAllMocks()
+    sansReseau.value = false
 })
 
 const habit = (overrides = {}) => ({
@@ -78,9 +83,9 @@ const weekDates = [
     { date: '2026-02-10', day_short: 'Mar', day_num: 10, is_today: true },
 ]
 
-const mountPage = (habits = [habit()]) =>
+const mountPage = (habits = [habit()], semaine = weekDates) =>
     mount(HabitsIndex, {
-        props: { habits: structuredClone(habits), weekDates },
+        props: { habits: structuredClone(habits), weekDates: semaine },
         global: {
             mocks: { route: globalThis.route },
             stubs: { AuthenticatedLayout: passesSlot, GlassCard: passesSlot, Modal: passesSlot },
@@ -109,6 +114,35 @@ describe('reading a habit’s week', () => {
         const wrapper = mountPage()
 
         expect(wrapper.vm.getProgressPercent(habit({ goal_times_per_week: 4, logs: [{}] }))).toBe(25)
+    })
+})
+
+describe('les statistiques différées', () => {
+    it('disent « Indisponible hors ligne » à la place des graphiques quand elles manquent sans réseau', () => {
+        sansReseau.value = true
+        const wrapper = mountPage()
+
+        expect(wrapper.find('[data-indisponible-hors-ligne]').exists()).toBe(true)
+        expect(wrapper.findAll('.glass-skeleton')).toHaveLength(0)
+    })
+})
+
+describe('les jours de la semaine', () => {
+    // Le serveur peut ne donner que `day`, sans abréviation : l'en-tête et le bouton le reprennent.
+    it('retombent sur le nom du jour quand le serveur ne donne pas d’abréviation', () => {
+        const wrapper = mountPage([habit()], [{ date: '2026-02-09', day: 'Lundi', day_num: 9, is_today: false }])
+
+        expect(wrapper.text()).toContain('Lundi')
+        expect(wrapper.get('[dusk="habit-1-2026-02-09"]').attributes('aria-label')).toBe('Étirements, Lundi 9')
+    })
+
+    it('préfèrent l’abréviation au nom complet quand les deux existent', () => {
+        const wrapper = mountPage(
+            [habit()],
+            [{ date: '2026-02-09', day_short: 'Lun', day: 'Lundi', day_num: 9, is_today: false }],
+        )
+
+        expect(wrapper.get('[dusk="habit-1-2026-02-09"]').attributes('aria-label')).toBe('Étirements, Lun 9')
     })
 })
 

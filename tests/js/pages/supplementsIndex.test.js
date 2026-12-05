@@ -256,6 +256,34 @@ describe('adding a supplement', () => {
         expect(wrapper.text()).not.toContain('Nouveau complément')
     })
 
+    it('ouvre le formulaire depuis le bouton « Ajouter » de l’en-tête de bureau', async () => {
+        const wrapper = await mountPage({ supplements: [supplement()] })
+
+        await buttonsLabelled(wrapper, 'Ajouter')[0].trigger('click')
+
+        expect(wrapper.text()).toContain('Nouveau complément')
+    })
+
+    it('range ce qui est tapé dans le champ qui porte chaque libellé', async () => {
+        const wrapper = await mountPage({ supplements: [] })
+
+        await wrapper.get('[aria-label="Ajouter un complément"]').trigger('click')
+
+        const champs = [...wrapper.get('form').element.querySelectorAll('input')]
+        const champDe = (libelle) =>
+            wrapper.findAll('form input')[champs.findIndex((c) => c.labels[0]?.textContent.trim() === libelle)]
+
+        await champDe('Marque (facultatif)').setValue('Bulk')
+        await champDe('Dosage (facultatif)').setValue('5 g')
+        await champDe('Doses restantes').setValue('120')
+        await champDe('Alerte stock bas').setValue('10')
+
+        expect(form.brand).toBe('Bulk')
+        expect(form.dosage).toBe('5 g')
+        expect(Number(form.servings_remaining)).toBe(120)
+        expect(Number(form.low_stock_threshold)).toBe(10)
+    })
+
     it('lets the form be dismissed without saving anything', async () => {
         const wrapper = await mountPage({ supplements: [] })
 
@@ -323,6 +351,32 @@ describe('editing a supplement', () => {
             String(supplement().low_stock_threshold),
             '5 g',
         ])
+    })
+
+    it('range ce qui est tapé dans le champ qui porte chaque libellé de la modification', async () => {
+        const wrapper = await mountPage({ supplements: [supplement()] })
+
+        await wrapper.get('[aria-label="Modifier le complément"]').trigger('click')
+
+        const carte = wrapper.findAll('h3').find((titre) => titre.text() === 'Modifier').element.parentElement
+        const champDe = (libelle) =>
+            wrapper
+                .findAll('input')
+                .find(
+                    (champ) => champ.element.labels[0]?.textContent.trim() === libelle && carte.contains(champ.element),
+                )
+
+        await champDe('Nom').setValue('Créatine')
+        await champDe('Marque (facultatif)').setValue('Bulk')
+        await champDe('Dosage (facultatif)').setValue('5 g')
+        await champDe('Doses restantes').setValue('120')
+        await champDe('Alerte stock bas').setValue('10')
+
+        expect(editForm.name).toBe('Créatine')
+        expect(editForm.brand).toBe('Bulk')
+        expect(editForm.dosage).toBe('5 g')
+        expect(Number(editForm.servings_remaining)).toBe(120)
+        expect(Number(editForm.low_stock_threshold)).toBe(10)
     })
 
     it('reads a missing brand or dosage as an empty field, not as “null”', async () => {
