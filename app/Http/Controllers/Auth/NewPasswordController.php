@@ -79,37 +79,6 @@ class NewPasswordController extends Controller
     }
 
     /**
-     * Ce lien de réinitialisation vaut-il ?
-     *
-     * Le courtier cherche le compte puis compare le jeton à l'empreinte de sa
-     * demande, sans l'effacer ni la dater de nouveau (`getUser()`,
-     * `tokenExists()`) : seul `store()` le consomme. Un lien qui vaut rend la
-     * main sans attendre le plancher : sa page, qui ouvre le formulaire, dit
-     * déjà qu'il vaut. L'adresse déchiffrée ne sort pas d'ici : comme dans
-     * `resetPassword()`, elle n'est recopiée ni dans un journal ni dans un
-     * message d'exception, et c'est `zend.exception_ignore_args` qui la tait
-     * dans la pile.
-     */
-    private static function lienDuCourrielVaut(mixed $jeton, mixed $adresseChiffree, Timebox $delai): bool
-    {
-        $adresse = LiensDesCourriels::adresseDuLienDeReinitialisation($adresseChiffree);
-
-        if (! is_string($jeton) || $adresse === null) {
-            return false;
-        }
-
-        $compte = Password::getUser(['email' => $adresse]);
-
-        if (! $compte instanceof CanResetPassword || ! Password::tokenExists($compte, $jeton)) {
-            return false;
-        }
-
-        $delai->returnEarly();
-
-        return true;
-    }
-
-    /**
      * Tout refus parle du jeton, même quand l'adresse n'a pas de compte : le
      * courtier rend alors `passwords.user`, dont le message dirait que
      * l'adresse est inconnue à quiconque essaie un jeton quelconque (#1951).
@@ -146,6 +115,37 @@ class NewPasswordController extends Controller
         throw ValidationException::withMessages([
             'token' => [trans(Password::INVALID_TOKEN)],
         ]);
+    }
+
+    /**
+     * Ce lien de réinitialisation vaut-il ?
+     *
+     * Le courtier cherche le compte puis compare le jeton à l'empreinte de sa
+     * demande, sans l'effacer ni la dater de nouveau (`getUser()`,
+     * `tokenExists()`) : seul `store()` le consomme. Un lien qui vaut rend la
+     * main sans attendre le plancher : sa page, qui ouvre le formulaire, dit
+     * déjà qu'il vaut. L'adresse déchiffrée ne sort pas d'ici : comme dans
+     * `resetPassword()`, elle n'est recopiée ni dans un journal ni dans un
+     * message d'exception, et c'est `zend.exception_ignore_args` qui la tait
+     * dans la pile.
+     */
+    private static function lienDuCourrielVaut(mixed $jeton, mixed $adresseChiffree, Timebox $delai): bool
+    {
+        $adresse = LiensDesCourriels::adresseDuLienDeReinitialisation($adresseChiffree);
+
+        if (! is_string($jeton) || $adresse === null) {
+            return false;
+        }
+
+        $compte = Password::getUser(['email' => $adresse]);
+
+        if (! $compte instanceof CanResetPassword || ! Password::tokenExists($compte, $jeton)) {
+            return false;
+        }
+
+        $delai->returnEarly();
+
+        return true;
     }
 
     /**

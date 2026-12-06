@@ -32,6 +32,14 @@ class HabitLog extends Model
         'notes',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Habit, $this>
+     */
+    public function habit(): BelongsTo
+    {
+        return $this->belongsTo(Habit::class);
+    }
+
     #[\Override]
     protected function ownershipPath(): string
     {
@@ -57,14 +65,6 @@ class HabitLog extends Model
             $proprietaire = Habit::whereKey($journal->habit_id)->value('user_id');
             $journal->user_id = is_numeric($proprietaire) ? (int) $proprietaire : null;
         });
-    }
-
-    /**
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Habit, $this>
-     */
-    public function habit(): BelongsTo
-    {
-        return $this->belongsTo(Habit::class);
     }
 
     /**

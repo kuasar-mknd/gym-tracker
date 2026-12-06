@@ -91,8 +91,6 @@ final class ExceptionEnregistree extends Exception
      * Le budget de chaque colonne longue, en octets (texte, ou JSON tel que
      * Laravel l'écrit). La pile et le Markdown sont les plus utiles à lire,
      * et les plus gros d'ordinaire : ils ont la plus grande part.
-     *
-     * @var array<string, int>
      */
     public const array OCTETS_MAX_PAR_COLONNE = [
         'message' => 8_192,
@@ -109,8 +107,6 @@ final class ExceptionEnregistree extends Exception
      * La longueur des colonnes textuelles courtes, en caractères, celle de
      * leur migration : au-delà, MySQL refusait l'écriture, et l'exception
      * n'était pas gardée du tout.
-     *
-     * @var array<string, int>
      */
     private const array CARACTERES_MAX_PAR_COLONNE = [
         'type' => 255,
@@ -143,8 +139,6 @@ final class ExceptionEnregistree extends Exception
      * `Authorization` (`ServerBag::getHeaders()`) : l'identifiant et le mot
      * de passe d'une authentification Basic, en clair, ou l'en-tête Digest
      * recopié.
-     *
-     * @var list<string>
      */
     private const array CLEFS_MASQUEES = [
         'password',
@@ -177,10 +171,30 @@ final class ExceptionEnregistree extends Exception
      * Les clefs dont la valeur est un document JSON écrit en texte, à lire
      * pour le masquer : l'instantané d'un composant Livewire
      * (`components.*.snapshot`), qui porte tout l'état de son formulaire.
-     *
-     * @var list<string>
      */
     private const array CLEFS_EN_JSON = ['snapshot'];
+
+    /**
+     * L'identifiant du compte que la requête a déjà authentifié, sur la garde
+     * `web`, celle des comptes : les pages et, par Sanctum, l'API.
+     *
+     * Jamais la garde par défaut (`Auth::id()`) : le panneau en fait la garde
+     * `admin`, et un administrateur porte souvent l'identifiant d'un compte,
+     * qui hériterait de ses exceptions et les emporterait. `hasUser()` et non
+     * `user()` : `user()` lirait la session ou le cookie « se souvenir de
+     * moi », connecterait un compte au milieu du rapport d'une exception, et
+     * rattacherait au compte d'une session voisine une exception qu'aucune de
+     * ses requêtes n'a levée. Un compte que la requête vient de supprimer
+     * (`exists` faux) n'en reçoit pas : la clé refuserait la ligne, et le
+     * paquet perdrait l'exception sans rien dire.
+     */
+    public static function compteDeLaRequete(): ?int
+    {
+        $garde = Auth::guard('web');
+        $compte = $garde->hasUser() ? $garde->user() : null;
+
+        return $compte instanceof User && $compte->exists ? $compte->id : null;
+    }
 
     protected static function booted(): void
     {
@@ -248,28 +262,6 @@ final class ExceptionEnregistree extends Exception
                 }
             }
         });
-    }
-
-    /**
-     * L'identifiant du compte que la requête a déjà authentifié, sur la garde
-     * `web`, celle des comptes : les pages et, par Sanctum, l'API.
-     *
-     * Jamais la garde par défaut (`Auth::id()`) : le panneau en fait la garde
-     * `admin`, et un administrateur porte souvent l'identifiant d'un compte,
-     * qui hériterait de ses exceptions et les emporterait. `hasUser()` et non
-     * `user()` : `user()` lirait la session ou le cookie « se souvenir de
-     * moi », connecterait un compte au milieu du rapport d'une exception, et
-     * rattacherait au compte d'une session voisine une exception qu'aucune de
-     * ses requêtes n'a levée. Un compte que la requête vient de supprimer
-     * (`exists` faux) n'en reçoit pas : la clé refuserait la ligne, et le
-     * paquet perdrait l'exception sans rien dire.
-     */
-    public static function compteDeLaRequete(): ?int
-    {
-        $garde = Auth::guard('web');
-        $compte = $garde->hasUser() ? $garde->user() : null;
-
-        return $compte instanceof User && $compte->exists ? $compte->id : null;
     }
 
     /**

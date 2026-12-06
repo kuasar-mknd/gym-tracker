@@ -64,20 +64,6 @@ class WorkoutLine extends Model
         return $this->ownershipValue('owner_ended_at') === null;
     }
 
-    #[\Override]
-    protected function ownershipPath(): string
-    {
-        return 'workout';
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    protected function ownershipColumns(): array
-    {
-        return ['owner_user_id' => 'user_id', 'owner_ended_at' => 'ended_at'];
-    }
-
     /**
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Workout, $this>
      */
@@ -152,6 +138,20 @@ class WorkoutLine extends Model
     public static function batchRecommendedValues(\Illuminate\Database\Eloquent\Collection $lines, int $idUtilisateur, ?Workout $seance = null): array
     {
         return app(RecommendedValuesService::class)->batchRecommendedValues($lines, $idUtilisateur, $seance);
+    }
+
+    #[\Override]
+    protected function ownershipPath(): string
+    {
+        return 'workout';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function ownershipColumns(): array
+    {
+        return ['owner_user_id' => 'user_id', 'owner_ended_at' => 'ended_at'];
     }
 
     #[\Override]

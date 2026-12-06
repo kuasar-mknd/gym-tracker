@@ -52,20 +52,17 @@ final class ReglagesDeLaBaseCheck extends Check
         $rouges = [];
 
         if ($synchronisation === '1') {
-            $rouges[] = 'innodb_flush_log_at_trx_commit vaut 1 : chaque validation se synchronise sur le disque, et chaque écriture '
-                .'repaie 250 à 500 ms sur le disque de production. Remettre --innodb-flush-log-at-trx-commit=2 dans la commande du service db.';
+            $rouges[] = 'innodb_flush_log_at_trx_commit vaut 1 : chaque validation se synchronise sur le disque, et chaque écriture repaie 250 à 500 ms sur le disque de production. Remettre --innodb-flush-log-at-trx-commit=2 dans la commande du service db.';
         }
 
         if ($journalBinaire === 'ON') {
-            $rouges[] = 'log_bin vaut ON : chaque écriture est doublée dans un journal binaire que rien ne lit. '
-                .'Remettre --skip-log-bin dans la commande du service db.';
+            $rouges[] = 'log_bin vaut ON : chaque écriture est doublée dans un journal binaire que rien ne lit. Remettre --skip-log-bin dans la commande du service db.';
         }
 
         $oranges = [];
 
         if ($pulse) {
-            $oranges[] = 'Pulse enregistre : chaque requête et chaque job écrivent leurs agrégats en base, ce qui provoquait un convoi de verrous. '
-                .'Poser PULSE_ENABLED=false dans la pile, ou l\'en retirer : la composition le coupe par défaut.';
+            $oranges[] = 'Pulse enregistre : chaque requête et chaque job écrivent leurs agrégats en base, ce qui provoquait un convoi de verrous. Poser PULSE_ENABLED=false dans la pile, ou l\'en retirer : la composition le coupe par défaut.';
         }
 
         // Un réglage que MySQL n'a pas rendu n'est pas un bon réglage : le vert

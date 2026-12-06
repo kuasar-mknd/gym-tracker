@@ -78,15 +78,12 @@ trait VerifieLesExercicesDuGabarit
     {
         $idUtilisateur = $this->user()?->id;
 
-        /** @var list<int> $autorises */
-        $autorises = Exercise::query()
+        return array_values(Exercise::query()
             ->whereIn('id', array_values(array_unique($identifiants)))
             ->where(fn (Builder $requete): Builder => $requete->whereNull('user_id')->orWhere('user_id', $idUtilisateur))
             ->pluck('id')
             ->map(fn (mixed $id): int => ValeurLue::entier($id) ?? 0)
-            ->all();
-
-        return $autorises;
+            ->all());
     }
 
     /**

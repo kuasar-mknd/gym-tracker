@@ -19,8 +19,6 @@ final class CreerLesPlaquesParDefautAction
 {
     /**
      * Poids en kilos, chacun en paire — une plaque de chaque côté de la barre.
-     *
-     * @var list<float>
      */
     public const array POIDS = [25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25];
 

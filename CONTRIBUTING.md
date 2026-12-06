@@ -98,7 +98,7 @@ vendor/bin/sail artisan test --coverage
 - **Pint** pour le formatage : `vendor/bin/sail bin pint`
 - **Rector** pour la modernisation : `vendor/bin/sail bin rector process`
 - **PHPStan** (Larastan) niveau Max : `vendor/bin/sail bin phpstan analyse --memory-limit=2G`
-- **PHP Insights** aux quatre seuils de 90 : `vendor/bin/sail bin phpinsights analyse --no-interaction --min-quality=90 --min-complexity=90 --min-architecture=90 --min-style=90` (`phpinsights.php` ne déclare aucun seuil : sans ces options, rien n'est imposé)
+- **PHP Insights** aux seuils de la CI (94, 90, 91 et 97) : `vendor/bin/sail bin phpinsights analyse --no-interaction --min-quality=94 --min-complexity=90 --min-architecture=91 --min-style=97` (`phpinsights.php` ne déclare aucun seuil : sans ces options, rien n'est imposé)
 - **Doctor** et **Checkpoint** pour l'environnement et la sécurité : `vendor/bin/sail artisan doctor`, `vendor/bin/sail artisan checkpoint:scan`
 - Suit les conventions Laravel
 - Utilise les type hints PHP 8.5 stricts (`declare(strict_types=1);`)
@@ -138,7 +138,7 @@ La CI rejoue exactement ces portes (`.github/workflows/ci.yml`) ; les passer en 
 - [ ] Code formaté (`vendor/bin/sail npm run format` & `vendor/bin/sail bin pint`)
 - [ ] Rector appliqué (`vendor/bin/sail bin rector process`)
 - [ ] PHPStan propre (`vendor/bin/sail bin phpstan analyse --memory-limit=2G`)
-- [ ] Insights aux seuils de la CI (`vendor/bin/sail bin phpinsights analyse --no-interaction --min-quality=90 --min-complexity=90 --min-architecture=90 --min-style=90`)
+- [ ] Insights aux seuils de la CI (`vendor/bin/sail bin phpinsights analyse --no-interaction --min-quality=94 --min-complexity=90 --min-architecture=91 --min-style=97`)
 - [ ] Dépendances Composer toutes utilisées et sans avis (`vendor/bin/sail bin composer-unused`, `vendor/bin/sail composer audit`)
 - [ ] Diagnostics Doctor et Checkpoint (`vendor/bin/sail artisan doctor`, `vendor/bin/sail artisan checkpoint:scan`)
 - [ ] Tests navigateur si l'interface change. La première fois, dériver `.env.dusk.local` du `.env` comme le dit la section [Parcours navigateur](docs/developpement.md#parcours-navigateur) : sans lui, les parcours viseraient la base de développement, et leur garde refuse la passe avant toute écriture. Puis, `composer dev` arrêté (Selenium ne joint pas le serveur de Vite qu'il lance, et la passe refuse de partir tant que le fichier public/hot existe) : `vendor/bin/sail npm run build`, et `vendor/bin/sail artisan dusk`

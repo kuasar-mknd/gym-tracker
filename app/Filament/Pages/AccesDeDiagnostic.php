@@ -63,8 +63,6 @@ final class AccesDeDiagnostic extends Page implements HasTable
     /**
      * Ce que l'administrateur lit d'un refus : des phrases écrites ici, jamais
      * une valeur saisie ni le message de l'exception.
-     *
-     * @var array<string, string>
      */
     private const array REFUS = [
         CreationDeJetonRefusee::INTERRUPTEUR_COUPE => 'Le diagnostic est coupé.',
@@ -79,7 +77,6 @@ final class AccesDeDiagnostic extends Page implements HasTable
         CreationDeJetonRefusee::NOM_INVALIDE => 'Ce nom n’est pas valide.',
     ];
 
-    /** @var array<string, string> */
     private const array LIBELLES_DES_PORTEES = [
         'sante' => 'Santé, tâches planifiées et versions',
         'exceptions' => 'Exceptions',
@@ -89,8 +86,10 @@ final class AccesDeDiagnostic extends Page implements HasTable
         'texte-brut' => 'Texte brut expurgé, au détail (un jour au plus)',
     ];
 
-    /** @var array<int, string> */
     private const array DUREES = [1 => '1 jour', 7 => '7 jours', 30 => '30 jours', 90 => '90 jours'];
+
+    /** Combien de secondes le jeton en clair reste en cache, chiffré. */
+    private const int VIE_DU_JETON_AFFICHE = 300;
 
     #[\Override]
     protected static ?string $slug = 'acces-de-diagnostic';
@@ -112,9 +111,6 @@ final class AccesDeDiagnostic extends Page implements HasTable
 
     #[\Override]
     protected string $view = 'filament.pages.acces-de-diagnostic';
-
-    /** Combien de secondes le jeton en clair reste en cache, chiffré. */
-    private const int VIE_DU_JETON_AFFICHE = 300;
 
     /**
      * Le super administrateur dont la double authentification est activée et
@@ -171,15 +167,6 @@ final class AccesDeDiagnostic extends Page implements HasTable
                         Notification::make()->success()->title($revoques === [] ? 'Jeton déjà révoqué' : 'Jeton révoqué')->send();
                     }),
             ]);
-    }
-
-    /**
-     * @return array<int, Action>
-     */
-    #[\Override]
-    protected function getHeaderActions(): array
-    {
-        return [$this->creerAction(), $this->toutRevoquerAction()];
     }
 
     public function creerAction(): Action
@@ -298,6 +285,15 @@ final class AccesDeDiagnostic extends Page implements HasTable
         }
 
         parent::unmountAction($cancelParentActions);
+    }
+
+    /**
+     * @return array<int, Action>
+     */
+    #[\Override]
+    protected function getHeaderActions(): array
+    {
+        return [$this->creerAction(), $this->toutRevoquerAction()];
     }
 
     private function jetonAffiche(mixed $affichage): ?string
