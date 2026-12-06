@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\Diagnostic\Expurgation\NormaliseLeTexte;
 use App\Services\Diagnostic\Expurgation\ReduitLesErreursSql;
 use App\Services\Diagnostic\Expurgation\TexteIllisible;
 use App\Services\Diagnostic\ExpurgeLeTexte;
@@ -213,6 +214,34 @@ it('ne masque un hôte d’un seul mot que tel qu’il est écrit, et un hôte p
 
     expect(expurgeLeTexte('driver://BASE-CANARI.EXAMPLE.ORG:3306/gym ; dsn host=base-canari.example.org;dbname=gym')->texte)
         ->toBe('driver://[hôte de la base]:3306/gym ; dsn host=[hôte de la base];dbname=gym');
+});
+
+it('remplace la valeur la plus longue d’abord, quand une autre en est le début', function (): void {
+    Config::set('database.redis.default.host', 'example.org');
+    Config::set('database.connections.mysql.host', 'example.org.interne');
+
+    expect(expurgeLeTexte('vers example.org.interne et example.org')->texte)->toBe('vers [hôte de la base] et [hôte du cache]');
+});
+
+it('marque aussi l’hôte du cache de la configuration nommée « cache »', function (): void {
+    Config::set('database.redis.cache.host', 'cache-bis-canari.example.org');
+
+    expect(expurgeLeTexte('vers cache-bis-canari.example.org et cache-canari.example.org')->texte)->toBe('vers [hôte du cache] et [hôte du cache]');
+});
+
+it('lit les connexions de la configuration même quand elles ne sont pas une liste', function (): void {
+    Config::set('database.connections', 'mysql');
+
+    expect(expurgeLeTexte('vers app-canari.example.org')->texte)->toBe('vers [hôte de l’application]');
+});
+
+it('lève quand l’expression des identifiants d’une URL échoue, au lieu de vider le texte', function (): void {
+    expect(static fn (): string => new NormaliseLeTexte()('connexion à amqp://compte:secret@broker/0'))->not->toThrow(TexteIllisible::class);
+
+    ini_set('pcre.jit', '0');
+    ini_set('pcre.backtrack_limit', '1');
+
+    expect(static fn (): string => new NormaliseLeTexte()('connexion à amqp://compte:secret@broker/0'))->toThrow(TexteIllisible::class);
 });
 
 it('ne cherche pas une valeur de moins de quatre caractères, ni au milieu d’un mot', function (): void {
@@ -438,6 +467,8 @@ it('masque les identifiants d’une URL dont le mot de passe porte un caractère
     'une tabulation en entité' => ['pa&#9;ssword'],
     'un blanc en entité hexadécimale' => ['pa&#x20;ssword'],
     'un espace insécable en entité nommée' => ['pa&nbsp;ssword'],
+    'une tabulation en entité nommée' => ['pa&Tab;ssword'],
+    'un saut de ligne en entité nommée' => ['pa&NewLine;ssword'],
     'une tabulation encodée' => ['pa%09ssword'],
     'un arobase' => ['pa@ssword'],
 ]);

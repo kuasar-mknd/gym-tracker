@@ -19,8 +19,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Exceptions;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
+use Tests\Support\BuildDuDiagnostic;
 use Tests\Support\ExceptionQueLeDiagnosticNeChargePas;
 
 uses(Tests\TestCase::class);
@@ -79,19 +78,16 @@ it('cherche le fichier sous la racine de l’application, d’où que le process
 });
 
 it('ne rend qu’un fichier du build que le build a écrit, sous public/build/assets', function (): void {
-    $dossier = public_path('build/assets');
-    File::ensureDirectoryExists($dossier);
-    $nom = 'canari-'.Str::random(8).'.js';
-    File::put($dossier.'/'.$nom, '');
+    BuildDuDiagnostic::avec(['app-abc.js']);
 
     try {
-        expect(Vocabulaire::fichierDuBuild('https://example.org/build/assets/'.$nom.'?v=1'))->toBe('build/assets/'.$nom)
-            ->and(Vocabulaire::fichierDuBuild('/build/assets/'.$nom))->toBe('build/assets/'.$nom)
+        expect(Vocabulaire::fichierDuBuild('https://example.org/build/assets/app-abc.js?v=1'))->toBe('build/assets/app-abc.js')
+            ->and(Vocabulaire::fichierDuBuild('/build/assets/app-abc.js'))->toBe('build/assets/app-abc.js')
             ->and(Vocabulaire::fichierDuBuild('https://example.org'))->toBeNull()
-            ->and(Vocabulaire::fichierDuBuild('build/assets/absent-'.Str::random(8).'.js'))->toBeNull()
+            ->and(Vocabulaire::fichierDuBuild('build/assets/absent-def.js'))->toBeNull()
             ->and(Vocabulaire::fichierDuBuild(null))->toBeNull();
     } finally {
-        File::delete($dossier.'/'.$nom);
+        BuildDuDiagnostic::retirer();
     }
 });
 
@@ -267,6 +263,12 @@ it('ne rapporte pas une pile en texte que l’expression ne sait pas lire', func
 
     expect($cadres)->toBe([]);
     Exceptions::assertNothingReported();
+});
+
+it('ne touche pas à une requête quand on ne lui nomme aucune colonne', function (): void {
+    $sqlite = new SQLiteConnection(new PDO('sqlite::memory:'));
+
+    expect(LecturesBornees::requete(new Builder($sqlite)->from('t'), [])->toSql())->toBe('select * from "t"');
 });
 
 it('ne pose l’indication de durée que sur une connexion MySQL', function (): void {

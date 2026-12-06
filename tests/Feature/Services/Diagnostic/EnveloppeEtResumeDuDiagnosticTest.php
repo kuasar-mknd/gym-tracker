@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Diagnostic\ApercuDesDetails;
 use App\Services\Diagnostic\EnveloppeDeDiagnostic;
 use App\Services\Diagnostic\EnveloppeRendue;
+use App\Services\Diagnostic\ExpurgeLeTexte;
 use App\Services\Diagnostic\FenetreDeDiagnostic;
 use App\Services\Diagnostic\Projections\LecturesBornees;
 use App\Services\Diagnostic\Projections\ProjectionDesExceptions;
@@ -19,6 +20,7 @@ use App\Services\Diagnostic\ValeurLue;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Str;
 
 /*
@@ -68,6 +70,23 @@ it('retire les caractères invisibles de toute chaîne, champs structurels compr
         'liste' => ['a', 3, null, true],
         'non_fiable' => ['message' => 'xy pour [courriel]'],
     ])->and($rendue->invisiblesRetires)->toBe(4);
+});
+
+it('rend illisible une chaîne que l’expression ne sait pas lire, sans rien compter ni rapporter', function (): void {
+    Exceptions::fake();
+    ini_set('pcre.jit', '0');
+    ini_set('pcre.backtrack_limit', '1');
+
+    try {
+        $rendue = new EnveloppeDeDiagnostic()(['type' => "\x1B[".str_repeat('0', 40)], now());
+    } finally {
+        ini_restore('pcre.backtrack_limit');
+        ini_restore('pcre.jit');
+    }
+
+    expect($rendue->enveloppe['donnees'])->toBe(['type' => ExpurgeLeTexte::ILLISIBLE])
+        ->and($rendue->invisiblesRetires)->toBe(0);
+    Exceptions::assertNothingReported();
 });
 
 it('refuse d’écrire un texte non fiable ailleurs que sous non_fiable', function (): void {
@@ -122,6 +141,14 @@ it('refuse ce qui n’est pas un instant ISO 8601, ou une date qui n’existe pa
     '2026-09-31', '2026-02-29', '2026-00-10', '2026-10-00', '2026-10-11T24:00', '2026-10-11T23:59:60',
 ]);
 
+it('ne rapporte pas une saisie qu’il refuse, même quand sa forme est celle d’un instant', function (): void {
+    Exceptions::fake();
+
+    expect(static fn (): FenetreDeDiagnostic => FenetreDeDiagnostic::depuis('2026-10-11T08:00:00+99:99', now()))
+        ->toThrow(new InvalidArgumentException(FenetreDeDiagnostic::INSTANT_ATTENDU));
+    Exceptions::assertNothingReported();
+});
+
 it('lit les derniers jours, de un à trente', function (int $jours, string $depuis): void {
     expect(FenetreDeDiagnostic::jours($jours, now())->depuis->toIso8601String())->toBe($depuis);
 })->with([
@@ -149,6 +176,12 @@ it('ne rend que les sections des portées accordées, et lève les drapeaux d’
     DB::table('filament_exceptions_table')->insert($lignes);
 
     expect(new ResumeDuDiagnostic()([PorteeDeDiagnostic::Exceptions], $fenetre)->enveloppe)->toMatchArray(['tronque' => true, 'echantillon' => false]);
+});
+
+it('rend les portées du résumé en liste, quelles que soient les clés de celles qu’on lui donne', function (): void {
+    $resume = new ResumeDuDiagnostic()([3 => PorteeDeDiagnostic::Files, 7 => PorteeDeDiagnostic::TexteBrut], FenetreDeDiagnostic::depuis(null, now())); // @phpstan-ignore argument.type
+
+    expect($resume->enveloppe['donnees']['portees'])->toBe(['files', 'texte-brut']);
 });
 
 it('détaille le premier élément de chaque liste, la première tâche échouée, et le texte sous TexteBrut seulement', function (): void {

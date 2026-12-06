@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Jobs\SyncUserGoals;
 use App\Models\JetonDeDiagnostic;
 use App\Models\NavigationLente;
 use App\Models\TachePlanifiee;
@@ -12,6 +13,7 @@ use App\Support\PagesConnues;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Spatie\Health\ResultStores\StoredCheckResults\StoredCheckResult;
 use Spatie\Health\ResultStores\StoredCheckResults\StoredCheckResults;
 
@@ -107,7 +109,7 @@ it('rend l’application et le jeton, rien d’une source sans sa portée', func
 });
 
 it('ignore une portée que l’énumération ne connaît pas, et ne tient pas le texte brut pour une source', function (): void {
-    $enveloppe = new EtatDuDiagnostic()(etatDuDiagnosticJeton(['texte-brut', 'inconnue']), now());
+    $enveloppe = new EtatDuDiagnostic()(etatDuDiagnosticJeton(['inconnue', 'texte-brut']), now());
     /** @var array<string, array<string, mixed>> $donnees */
     $donnees = $enveloppe->enveloppe['donnees'];
 
@@ -168,6 +170,20 @@ it('rend l’état d’Horizon et les échecs de files sans en garder plus de ci
     expect($donnees['files'])->toHaveKeys(['horizon', 'echecs', 'lignes_lues', 'echantillon', 'tronque'])
         ->and($donnees['files']['echecs'])->toBe([])
         ->and($donnees['files']['tronque'])->toBeFalse();
+});
+
+it('dit la liste tronquée quand la projection le dit, même si elle ne montre pas plus de groupes que sa part', function (): void {
+    foreach (range(1, 51) as $rang) {
+        DB::table('failed_jobs')->insert([
+            'uuid' => (string) Str::uuid(), 'connection' => 'database', 'queue' => 'file-'.$rang,
+            'payload' => json_encode(['displayName' => SyncUserGoals::class]), 'exception' => 'RuntimeException: boum', 'failed_at' => now(),
+        ]);
+    }
+
+    $files = etatDuDiagnosticDonnees(['files'])['files'];
+
+    expect($files['echecs'])->toHaveCount(1)
+        ->and($files['tronque'])->toBeTrue();
 });
 
 it('ne rend de la santé que le passage et les contrôles qui ne sont pas au vert', function (): void {
