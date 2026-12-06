@@ -278,10 +278,10 @@ jobs:
                     #
                     # Limites : le double de la plus longue des mesures de la
                     # part, arrondi aux cinq minutes (55,4 -> 115).
-                    # Mesure du 05/12/2026 sur main 856a0782 : 90,15 % : 32 non tués (untested) sur 325.
+                    # Mesure du 06/12/2026 (run 47584745429, #2561) : 93,85 % : 20 non tués (untested) sur 325.
                     - scope: 'App\Services\PersonalRecordService'
                       timeout: 115
-                      min: 90
+                      min: 93
                     # Tout App\Services sauf PersonalRecordService, Stats et le
                     # diagnostic, que les parts voisines mutent : `ignore` passe
                     # a `--ignore` (un dossier y vaut tout ce qu'il contient), et
@@ -293,11 +293,11 @@ jobs:
                     # reference : 145. La plus longue des sept, donc la premiere
                     # a couper quand elle debordera, d'apres les mutants les plus
                     # lents de son rapport.
-                    # Mesure du 05/12/2026 sur main 856a0782 : 94,54 % : 32 non tués sur 586.
+                    # Mesure du 06/12/2026 (run 47584745429, #2561) : 95,90 % : 24 non tués sur 586.
                     - scope: 'App\Services'
                       ignore: 'app/Services/PersonalRecordService.php,app/Services/Stats,app/Services/Diagnostic'
                       timeout: 145
-                      min: 94
+                      min: 95
                     # 20,2 minutes derriere 198 s de reference : 45.
                     # Mesure du 05/12/2026 sur main 856a0782 : 100,00 % : 180 mutants tués sur 180.
                     - scope: 'App\Services\Stats'
