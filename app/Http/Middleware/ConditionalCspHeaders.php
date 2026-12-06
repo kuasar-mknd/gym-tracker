@@ -23,7 +23,7 @@ class ConditionalCspHeaders extends AddCspHeaders
             ? $next($request)
             : parent::handle($request, $next, $customPreset);
 
-        assert($reponse instanceof Response);
+        throw_unless($reponse instanceof Response, \UnexpectedValueException::class, 'Le pipeline doit rendre une réponse.');
 
         return $reponse;
     }
