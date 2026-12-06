@@ -11,7 +11,9 @@ use App\Models\User;
 use App\Models\Workout;
 use App\Models\WorkoutLine;
 use App\Services\GoalService;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /*
  * Les bornes du départ et de la date d'atteinte de `GoalService`, que les
@@ -42,12 +44,28 @@ afterEach(fn () => Carbon::setTestNow());
 it('écrit en une seule instruction le départ de chaque objectif qui reçoit sa première mesure', function (): void {
     $compte = User::factory()->create();
     BodyMeasurement::factory()->create(['user_id' => $compte->id, 'weight' => 82, 'body_fat' => 21.5, 'measured_at' => now()->subDay()]);
-    $poids = objectifBornesDeMensuration($compte, 'weight', ['start_value' => 0, 'current_value' => 0, 'target_value' => 75]);
-    $graisse = objectifBornesDeMensuration($compte, 'body_fat', ['start_value' => 0, 'current_value' => 0, 'target_value' => 15]);
+
+    // Sans évènement : créés avec leur écouteur, les objectifs se recalculeraient
+    // un par un, et rien ne resterait pour l'écriture groupée.
+    [$poids, $graisse] = Goal::withoutEvents(fn (): array => [
+        objectifBornesDeMensuration($compte, 'weight', ['start_value' => 0, 'current_value' => 0, 'target_value' => 75]),
+        objectifBornesDeMensuration($compte, 'body_fat', ['start_value' => 0, 'current_value' => 0, 'target_value' => 15]),
+    ]);
+
+    expect($poids->refresh()->start_value)->toBe(0.0)
+        ->and($graisse->refresh()->start_value)->toBe(0.0);
+
+    $ecritures = 0;
+    DB::listen(function (QueryExecuted $requete) use (&$ecritures): void {
+        if (str_starts_with($requete->sql, 'update goals set')) {
+            $ecritures++;
+        }
+    });
 
     app(GoalService::class)->syncGoals($compte);
 
-    expect($poids->refresh()->start_value)->toBe(82.0)
+    expect($ecritures)->toBe(1)
+        ->and($poids->refresh()->start_value)->toBe(82.0)
         ->and($poids->current_value)->toBe(82.0)
         ->and($graisse->refresh()->start_value)->toBe(21.5)
         ->and($graisse->current_value)->toBe(21.5);

@@ -95,7 +95,7 @@ function recordsAnnoncesDeLaSerie(User $user, Set $serie): array
  * avant qu'elle n'écrive : une écriture concurrente que le verrou n'a pas
  * retenue.
  */
-function recordsAnnoncesPendantLaLecture(Closure $ecriture): void
+function recordsAnnoncesPendantLaLecture(Closure $ecriture): Closure
 {
     $faite = false;
 
@@ -107,6 +107,12 @@ function recordsAnnoncesPendantLaLecture(Closure $ecriture): void
         $faite = true;
         $ecriture();
     });
+
+    // Dit si l'écriture concurrente a eu lieu : sans elle, le test ne passe
+    // pas par le repli.
+    return function () use (&$faite): bool {
+        return $faite;
+    };
 }
 
 /**
@@ -187,17 +193,18 @@ it('annonce, après une violation d’unicité, ce que la série détient mainte
     // évènement : 100 kg (inchangé), 120 de 1RM, 600 de volume.
     DB::table('personal_records')->where('user_id', $user->id)->where('type', 'max_1rm')->delete();
     DB::table('sets')->where('id', $serie->id)->update(['reps' => 6]);
-    recordsAnnoncesPendantLaLecture(fn () => recordsAnnoncesPlanter($user, $exercice, $serie, 'max_1rm', 120, 100));
+    $planteeFaite = recordsAnnoncesPendantLaLecture(fn () => recordsAnnoncesPlanter($user, $exercice, $serie, 'max_1rm', 120, 100));
 
     Queue::fake();
     app(PersonalRecordService::class)->synchroniserLesRecordsDeLaSerie($serie, $user);
 
     // Le poids maximum est resté à 100 kg : rien à annoncer. Le 1RM n'existait
     // pas avant, le volume valait 500.
-    expect(recordsAnnoncesDeLaSerie($user, $serie))->toBe([
-        'max_1rm' => ['nombre' => 1, 'avant' => null],
-        'max_volume_set' => ['nombre' => 1, 'avant' => 500.0],
-    ]);
+    expect($planteeFaite())->toBeTrue()
+        ->and(recordsAnnoncesDeLaSerie($user, $serie))->toBe([
+            'max_1rm' => ['nombre' => 1, 'avant' => null],
+            'max_volume_set' => ['nombre' => 1, 'avant' => 500.0],
+        ]);
 });
 
 it('annonce, après une violation d’unicité, le record qu’une autre série tenait, même plus bas que sa valeur d’avant', function (): void {
@@ -210,7 +217,7 @@ it('annonce, après une violation d’unicité, le record qu’une autre série 
     // Entre la lecture et l'écriture, la série qui tenait les records tombe à
     // 50 kg, et un record de 1RM apparaît : la reconstruction donne la série à
     // 90 kg le poids maximum, au-dessous des 100 kg que celle-ci y avait écrits.
-    recordsAnnoncesPendantLaLecture(function () use ($user, $exercice, $tenante, $serie): void {
+    $planteeFaite = recordsAnnoncesPendantLaLecture(function () use ($user, $exercice, $tenante, $serie): void {
         DB::table('sets')->where('id', $tenante->id)->update(['weight' => 50]);
         recordsAnnoncesPlanter($user, $exercice, $serie, 'max_1rm', 108, 90);
     });
@@ -218,9 +225,10 @@ it('annonce, après une violation d’unicité, le record qu’une autre série 
     Queue::fake();
     app(PersonalRecordService::class)->synchroniserLesRecordsDeLaSerie($serie, $user);
 
-    expect(recordsAnnoncesDeLaSerie($user, $serie))->toBe([
-        'max_1rm' => ['nombre' => 1, 'avant' => null],
-        'max_volume_set' => ['nombre' => 1, 'avant' => 500.0],
-        'max_weight' => ['nombre' => 1, 'avant' => 100.0],
-    ]);
+    expect($planteeFaite())->toBeTrue()
+        ->and(recordsAnnoncesDeLaSerie($user, $serie))->toBe([
+            'max_1rm' => ['nombre' => 1, 'avant' => null],
+            'max_volume_set' => ['nombre' => 1, 'avant' => 500.0],
+            'max_weight' => ['nombre' => 1, 'avant' => 100.0],
+        ]);
 });

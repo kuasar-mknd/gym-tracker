@@ -273,8 +273,10 @@ jobs:
                     # (la mesure en tete du job) : les seuils se posent de meme
                     # juste sous la mesure de chacune. Depuis le 05/12, chaque
                     # seuil est la mesure du run 47509856577 sur main 856a0782,
-                    # arrondie a l'entier inferieur ; les survivants qui restent
-                    # se tuent, ou se documentent comme equivalents (#2547).
+                    # arrondie a l'entier inferieur, sauf PersonalRecordService et
+                    # App\Services : le 06/12 (#2561), ils viennent du run
+                    # 47584745429 sur la branche de cette PR. Les survivants qui
+                    # restent se tuent, ou se documentent comme equivalents (#2547).
                     #
                     # Limites : le double de la plus longue des mesures de la
                     # part, arrondi aux cinq minutes (55,4 -> 115).
@@ -287,10 +289,8 @@ jobs:
                     # a `--ignore` (un dossier y vaut tout ce qu'il contient), et
                     # ChaqueClasseMuteeLaNuitLEstUneFoisTest exige que chaque
                     # classe soit mutee par une part, et une seule.
-                    # 94 sous 94,02 : 30 survivants sur 502 (21 dans
-                    # RecommendedValuesService, 8 dans GoalService, 1 dans
-                    # StreakService). Une mesure, 71,0 minutes derriere 313 s de
-                    # reference : 145. La plus longue des sept, donc la premiere
+                    # Une mesure, 71,0 minutes derriere 313 s de reference :
+                    # 145. La plus longue des sept, donc la premiere
                     # a couper quand elle debordera, d'apres les mutants les plus
                     # lents de son rapport.
                     # Mesure du 06/12/2026 (run 47584745429, #2561) : 95,90 % : 24 non tués sur 586.
