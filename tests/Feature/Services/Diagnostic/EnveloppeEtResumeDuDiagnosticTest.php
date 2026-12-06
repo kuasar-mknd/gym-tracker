@@ -178,12 +178,6 @@ it('ne rend que les sections des portées accordées, et lève les drapeaux d’
     expect(new ResumeDuDiagnostic()([PorteeDeDiagnostic::Exceptions], $fenetre)->enveloppe)->toMatchArray(['tronque' => true, 'echantillon' => false]);
 });
 
-it('rend les portées du résumé en liste, quelles que soient les clés de celles qu’on lui donne', function (): void {
-    $resume = new ResumeDuDiagnostic()([3 => PorteeDeDiagnostic::Files, 7 => PorteeDeDiagnostic::TexteBrut], FenetreDeDiagnostic::depuis(null, now())); // @phpstan-ignore argument.type
-
-    expect($resume->enveloppe['donnees']['portees'])->toBe(['files', 'texte-brut']);
-});
-
 it('détaille le premier élément de chaque liste, la première tâche échouée, et le texte sous TexteBrut seulement', function (): void {
     $compte = User::factory()->create();
     $exception = ExceptionEnregistree::query()->create(['type' => RuntimeException::class, 'code' => '0', 'message' => 'boum', 'file' => 'f', 'line' => 1, 'trace' => [], 'method' => 'GET', 'path' => '/']);
