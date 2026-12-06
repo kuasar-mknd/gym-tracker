@@ -223,6 +223,13 @@ it('remplace la valeur la plus longue d’abord, quand une autre en est le débu
     expect(expurgeLeTexte('vers example.org.interne et example.org')->texte)->toBe('vers [hôte de la base] et [hôte du cache]');
 });
 
+it('range les valeurs par leur longueur, pas par la longueur de leur marque ni par l’ordre des marques', function (): void {
+    Config::set('database.connections.mysql.host', 'example.org');
+    Config::set('database.redis.default.host', 'example.org.interne');
+
+    expect(expurgeLeTexte('vers example.org.interne et example.org')->texte)->toBe('vers [hôte du cache] et [hôte de la base]');
+});
+
 it('marque aussi l’hôte du cache de la configuration nommée « cache »', function (): void {
     Config::set('database.redis.cache.host', 'cache-bis-canari.example.org');
 
