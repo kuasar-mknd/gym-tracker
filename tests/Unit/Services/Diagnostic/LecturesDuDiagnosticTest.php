@@ -19,6 +19,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Tests\Support\ExceptionQueLeDiagnosticNeChargePas;
 
 uses(Tests\TestCase::class);
@@ -62,6 +64,35 @@ it('ne garde une valeur que si elle a sa forme', function (): void {
         ->and(Vocabulaire::parmi('GET', ['GET', 'POST']))->toBe('GET')
         ->and(Vocabulaire::parmi('get', ['GET', 'POST']))->toBeNull()
         ->and(Vocabulaire::parmi(null, ['GET']))->toBeNull();
+});
+
+it('cherche le fichier sous la racine de l’application, d’où que le processus soit lancé', function (): void {
+    $ici = getcwd();
+    chdir(sys_get_temp_dir());
+
+    try {
+        expect(Vocabulaire::fichier('app/Models/User.php'))->toBe('app/Models/User.php')
+            ->and(Vocabulaire::fichier(base_path('app/Models/User.php')))->toBe('app/Models/User.php');
+    } finally {
+        chdir((string) $ici);
+    }
+});
+
+it('ne rend qu’un fichier du build que le build a écrit, sous public/build/assets', function (): void {
+    $dossier = public_path('build/assets');
+    File::ensureDirectoryExists($dossier);
+    $nom = 'canari-'.Str::random(8).'.js';
+    File::put($dossier.'/'.$nom, '');
+
+    try {
+        expect(Vocabulaire::fichierDuBuild('https://example.org/build/assets/'.$nom.'?v=1'))->toBe('build/assets/'.$nom)
+            ->and(Vocabulaire::fichierDuBuild('/build/assets/'.$nom))->toBe('build/assets/'.$nom)
+            ->and(Vocabulaire::fichierDuBuild('https://example.org'))->toBeNull()
+            ->and(Vocabulaire::fichierDuBuild('build/assets/absent-'.Str::random(8).'.js'))->toBeNull()
+            ->and(Vocabulaire::fichierDuBuild(null))->toBeNull();
+    } finally {
+        File::delete($dossier.'/'.$nom);
+    }
 });
 
 it('ne rend qu’un fichier du dépôt qui existe, relatif à sa racine', function (bool $sousLaRacine, ?string $chemin, ?string $attendu): void {

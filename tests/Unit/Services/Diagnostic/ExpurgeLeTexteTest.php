@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Services\Diagnostic\Expurgation\ReduitLesErreursSql;
+use App\Services\Diagnostic\Expurgation\TexteIllisible;
 use App\Services\Diagnostic\ExpurgeLeTexte;
 use App\Services\Diagnostic\TexteExpurge;
 use Illuminate\Support\Facades\Config;
@@ -159,6 +161,14 @@ it('ne garde un nom qu’à la place que lui réserve sa forme', function (strin
     'un texte complet sans citation' => [
         'SQLSTATE[HY000]: General error: 2006 MySQL server has gone away',
         'SQLSTATE[HY000]: General error: 2006 MySQL server has gone away',
+    ],
+    'un texte complet que suit un blanc, sans détails de connexion' => [
+        "SQLSTATE[HY000]: General error: 2006 MySQL server has gone away \n",
+        'SQLSTATE[HY000]: General error: 2006 MySQL server has gone away',
+    ],
+    'une requête citée avant les détails de connexion' => [
+        "SQLSTATE[42000]: Syntax error: 1064 near 'x' sql: delete from `autre` (Connection: mysql, SQL: select * from `sessions`)",
+        "SQLSTATE[42000]: Syntax error: 1064 near '?' (select `sessions`)",
     ],
     'une connexion refusée' => [
         'SQLSTATE[HY000] [2002] Connection refused (Connection: mysql, Host: 192.0.2.10, Port: 3306, Database: gym, SQL: select * from `sessions` where `id` = abc)',
@@ -518,6 +528,23 @@ it('coupe au budget du champ, sur une limite de caractère, et le dit', function
     expect(expurgeLeTexte(str_repeat('é', 20), 30)->texte)->toBe(str_repeat('é', 8).ExpurgeLeTexte::MARQUE_DE_COUPURE)
         ->and(expurgeLeTexte('court', 30)->texte)->toBe('court')
         ->and(expurgeLeTexte(str_repeat('a', 30), 30)->texte)->toBe(str_repeat('a', 30));
+});
+
+it('garde les premiers octets du texte coupé, et la marque seule sous un budget qu’elle remplit déjà', function (): void {
+    $alphabet = 'abcdefghijklmnopqrstuvwxyz';
+
+    expect(expurgeLeTexte($alphabet, 20)->texte)->toBe('abcdef'.ExpurgeLeTexte::MARQUE_DE_COUPURE)
+        ->and(expurgeLeTexte($alphabet, 15)->texte)->toBe('a'.ExpurgeLeTexte::MARQUE_DE_COUPURE)
+        ->and(expurgeLeTexte($alphabet, 14)->texte)->toBe(ExpurgeLeTexte::MARQUE_DE_COUPURE)
+        ->and(expurgeLeTexte($alphabet, 10)->texte)->toBe(ExpurgeLeTexte::MARQUE_DE_COUPURE);
+});
+
+it('lève quand l’expression du texte du serveur échoue, au lieu de rendre sa mise en garde pour du texte', function (): void {
+    ini_set('pcre.jit', '0');
+    ini_set('pcre.backtrack_limit', '1');
+
+    expect(static fn (): string => new ReduitLesErreursSql()("SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry 'a' for key 'b'"))
+        ->toThrow(TexteIllisible::class);
 });
 
 it('rend [illisible] quand une expression échoue, jamais le texte d’origine', function (): void {

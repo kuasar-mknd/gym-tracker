@@ -77,7 +77,7 @@ it('refuse d’écrire un texte non fiable ailleurs que sous non_fiable', functi
 
 it('rend la structure sans aucune clé non_fiable, et le JSON tel que l’agent le lirait', function (): void {
     $rendue = new EnveloppeRendue([
-        'donnees' => ['a' => ['non_fiable' => ['m' => 'x'], 'b' => 'é/c'], 'non_fiable' => 'y'],
+        'donnees' => ['a' => ['non_fiable' => ['m' => 'x'], 'b' => 'é/c<d>'], 'non_fiable' => 'y'],
         'suivant' => null,
         'tronque' => false,
         'echantillon' => false,
@@ -86,14 +86,14 @@ it('rend la structure sans aucune clé non_fiable, et le JSON tel que l’agent 
     ], 0);
 
     expect($rendue->structure())->toBe([
-        'donnees' => ['a' => ['b' => 'é/c']],
+        'donnees' => ['a' => ['b' => 'é/c<d>']],
         'suivant' => null,
         'tronque' => false,
         'echantillon' => false,
         'genere_le' => null,
         'note' => 'n',
     ])
-        ->and($rendue->json())->toBe('{"donnees":{"a":{"non_fiable":{"m":"x"},"b":"é/c"},"non_fiable":"y"},"suivant":null,"tronque":false,"echantillon":false,"genere_le":null,"note":"n"}')
+        ->and($rendue->json())->toBe('{"donnees":{"a":{"non_fiable":{"m":"x"},"b":"é/c<d>"},"non_fiable":"y"},"suivant":null,"tronque":false,"echantillon":false,"genere_le":null,"note":"n"}')
         ->and($rendue->json(lisible: true))->toStartWith("{\n    \"donnees\": {\n");
 });
 
@@ -184,6 +184,18 @@ it('détaille la première tâche quand aucune n’a échoué, et rien quand il 
 
     expect(data_get($details, 'tache_planifiee.id'))->toBe($premiere->id)
         ->and([$details['exception'], $details['echec_de_job'], $details['erreur_navigateur']])->toBe([null, null, null]);
+});
+
+it('ne détaille rien que le résumé ne désigne pas, même quand la base garde un premier identifiant', function (): void {
+    $exception = ExceptionEnregistree::query()->create(['type' => RuntimeException::class, 'code' => '0', 'message' => 'boum', 'file' => 'f', 'line' => 1, 'trace' => [], 'method' => 'GET', 'path' => '/']);
+    DB::table($exception->getTable())->where('id', $exception->id)->update(['id' => 1]);
+    $tache = TachePlanifiee::query()->create(['name' => 'a:ordinaire', 'type' => 'command', 'cron_expression' => '0 18 * * *', 'grace_time_in_minutes' => 5]);
+    DB::table($tache->getTable())->where('id', $tache->id)->update(['id' => 1]);
+    $fenetre = FenetreDeDiagnostic::depuis(null, now());
+
+    $details = new ApercuDesDetails()([PorteeDeDiagnostic::Sante, PorteeDeDiagnostic::Exceptions], $fenetre, [])->enveloppe['donnees'];
+
+    expect([$details['tache_planifiee'], $details['exception']])->toBe([null, null]);
 });
 
 /*

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\PorteeDeDiagnostic;
 use App\Models\Admin;
 use App\Models\JetonDeDiagnostic;
 use App\Models\User;
@@ -131,6 +132,19 @@ it('garde chaque compte soixante secondes sous une clef par source, jamais par j
 
     expect($lu)->toBe(1)
         ->and($relu)->toBe(2);
+});
+
+it('compte les échecs de job sur la connexion que la configuration nomme pour eux', function (): void {
+    config()->set('database.connections.echecs_a_part', config('database.connections.'.config()->string('database.default')));
+    config()->set('queue.failed.database', 'echecs_a_part');
+    $connexions = [];
+    DB::listen(static function ($requete) use (&$connexions): void {
+        $connexions[] = $requete->connectionName;
+    });
+
+    new ComptesSur7Jours()->de(PorteeDeDiagnostic::Files, now());
+
+    expect(array_unique($connexions))->toBe(['echecs_a_part']);
 });
 
 it('ne range en cache que des nombres, jamais un texte de la source', function (): void {
