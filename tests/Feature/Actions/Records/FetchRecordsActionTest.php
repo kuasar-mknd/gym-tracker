@@ -109,6 +109,44 @@ it('laisse vide le record qu’aucune série n’a établi', function (): void {
         ->and($page['records'][0]['volume_serie'])->toBeNull();
 });
 
+it('rend zéro répétition pour un poids max sans répétitions saisies', function (): void {
+    $user = User::factory()->create();
+    $exercice = Exercise::factory()->create(['user_id' => $user->id]);
+    PersonalRecord::factory()->createQuietly([
+        'user_id' => $user->id,
+        'exercise_id' => $exercice->id,
+        'workout_id' => null,
+        'type' => PersonalRecordType::MaxWeight,
+        'value' => 60,
+        'secondary_value' => null,
+    ]);
+    Cache::flush();
+
+    $page = app(FetchRecordsAction::class)->execute($user);
+
+    expect($page['records'][0]['poids_max']['repetitions'] ?? null)->toBe(0);
+});
+
+it('garde la lecture trente minutes, ni vingt-neuf ni trente et une', function (): void {
+    Illuminate\Support\Carbon::setTestNow('2026-12-06 12:00:00');
+    $user = User::factory()->create();
+    $exercice = Exercise::factory()->create(['user_id' => $user->id]);
+    poserLesRecordsDe($user, $exercice, ['poids' => 100.0]);
+    Cache::flush();
+
+    app(FetchRecordsAction::class)->execute($user);
+    DB::table('personal_records')->where('user_id', $user->id)->where('type', PersonalRecordType::MaxWeight->value)->update(['value' => 120]);
+
+    Illuminate\Support\Carbon::setTestNow('2026-12-06 12:29:30');
+    $avant = app(FetchRecordsAction::class)->execute($user)['records'][0]['poids_max']['valeur'] ?? null;
+
+    Illuminate\Support\Carbon::setTestNow('2026-12-06 12:30:30');
+    $apres = app(FetchRecordsAction::class)->execute($user)['records'][0]['poids_max']['valeur'] ?? null;
+
+    expect($avant)->toBe(100.0)
+        ->and($apres)->toBe(120.0);
+});
+
 it('ne rend rien d’un autre compte, ni ses exercices ni ses valeurs sur un exercice partagé', function (): void {
     $user = User::factory()->create();
     $autre = User::factory()->create();
