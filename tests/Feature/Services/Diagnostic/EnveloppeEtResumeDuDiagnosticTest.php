@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Diagnostic\ApercuDesDetails;
 use App\Services\Diagnostic\EnveloppeDeDiagnostic;
 use App\Services\Diagnostic\EnveloppeRendue;
+use App\Services\Diagnostic\ExpurgeLeTexte;
 use App\Services\Diagnostic\FenetreDeDiagnostic;
 use App\Services\Diagnostic\Projections\LecturesBornees;
 use App\Services\Diagnostic\Projections\ProjectionDesExceptions;
@@ -19,6 +20,7 @@ use App\Services\Diagnostic\ValeurLue;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Str;
 
 /*
@@ -70,6 +72,23 @@ it('retire les caractères invisibles de toute chaîne, champs structurels compr
     ])->and($rendue->invisiblesRetires)->toBe(4);
 });
 
+it('rend illisible une chaîne que l’expression ne sait pas lire, sans rien compter ni rapporter', function (): void {
+    Exceptions::fake();
+    ini_set('pcre.jit', '0');
+    ini_set('pcre.backtrack_limit', '1');
+
+    try {
+        $rendue = new EnveloppeDeDiagnostic()(['type' => "\x1B[".str_repeat('0', 40)], now());
+    } finally {
+        ini_restore('pcre.backtrack_limit');
+        ini_restore('pcre.jit');
+    }
+
+    expect($rendue->enveloppe['donnees'])->toBe(['type' => ExpurgeLeTexte::ILLISIBLE])
+        ->and($rendue->invisiblesRetires)->toBe(0);
+    Exceptions::assertNothingReported();
+});
+
 it('refuse d’écrire un texte non fiable ailleurs que sous non_fiable', function (): void {
     expect(static fn (): EnveloppeRendue => new EnveloppeDeDiagnostic()(['detail' => ['message' => new TexteNonFiable('x')]], now()))
         ->toThrow(new LogicException('Un texte non fiable ne s’écrit que sous « non_fiable ».'));
@@ -77,7 +96,7 @@ it('refuse d’écrire un texte non fiable ailleurs que sous non_fiable', functi
 
 it('rend la structure sans aucune clé non_fiable, et le JSON tel que l’agent le lirait', function (): void {
     $rendue = new EnveloppeRendue([
-        'donnees' => ['a' => ['non_fiable' => ['m' => 'x'], 'b' => 'é/c'], 'non_fiable' => 'y'],
+        'donnees' => ['a' => ['non_fiable' => ['m' => 'x'], 'b' => 'é/c<d>'], 'non_fiable' => 'y'],
         'suivant' => null,
         'tronque' => false,
         'echantillon' => false,
@@ -86,14 +105,14 @@ it('rend la structure sans aucune clé non_fiable, et le JSON tel que l’agent 
     ], 0);
 
     expect($rendue->structure())->toBe([
-        'donnees' => ['a' => ['b' => 'é/c']],
+        'donnees' => ['a' => ['b' => 'é/c<d>']],
         'suivant' => null,
         'tronque' => false,
         'echantillon' => false,
         'genere_le' => null,
         'note' => 'n',
     ])
-        ->and($rendue->json())->toBe('{"donnees":{"a":{"non_fiable":{"m":"x"},"b":"é/c"},"non_fiable":"y"},"suivant":null,"tronque":false,"echantillon":false,"genere_le":null,"note":"n"}')
+        ->and($rendue->json())->toBe('{"donnees":{"a":{"non_fiable":{"m":"x"},"b":"é/c<d>"},"non_fiable":"y"},"suivant":null,"tronque":false,"echantillon":false,"genere_le":null,"note":"n"}')
         ->and($rendue->json(lisible: true))->toStartWith("{\n    \"donnees\": {\n");
 });
 
@@ -121,6 +140,14 @@ it('refuse ce qui n’est pas un instant ISO 8601, ou une date qui n’existe pa
     'hier', 'yesterday', '12/10/2026', '2026-10-11T08:00:00+02:00 ; DROP', "2026-10-11\n", '2026-13-45', '2026-10-11T25:61',
     '2026-09-31', '2026-02-29', '2026-00-10', '2026-10-00', '2026-10-11T24:00', '2026-10-11T23:59:60',
 ]);
+
+it('ne rapporte pas une saisie qu’il refuse, même quand sa forme est celle d’un instant', function (): void {
+    Exceptions::fake();
+
+    expect(static fn (): FenetreDeDiagnostic => FenetreDeDiagnostic::depuis('2026-10-11T08:00:00+99:99', now()))
+        ->toThrow(new InvalidArgumentException(FenetreDeDiagnostic::INSTANT_ATTENDU));
+    Exceptions::assertNothingReported();
+});
 
 it('lit les derniers jours, de un à trente', function (int $jours, string $depuis): void {
     expect(FenetreDeDiagnostic::jours($jours, now())->depuis->toIso8601String())->toBe($depuis);
@@ -184,6 +211,18 @@ it('détaille la première tâche quand aucune n’a échoué, et rien quand il 
 
     expect(data_get($details, 'tache_planifiee.id'))->toBe($premiere->id)
         ->and([$details['exception'], $details['echec_de_job'], $details['erreur_navigateur']])->toBe([null, null, null]);
+});
+
+it('ne détaille rien que le résumé ne désigne pas, même quand la base garde un premier identifiant', function (): void {
+    $exception = ExceptionEnregistree::query()->create(['type' => RuntimeException::class, 'code' => '0', 'message' => 'boum', 'file' => 'f', 'line' => 1, 'trace' => [], 'method' => 'GET', 'path' => '/']);
+    DB::table($exception->getTable())->where('id', $exception->id)->update(['id' => 1]);
+    $tache = TachePlanifiee::query()->create(['name' => 'a:ordinaire', 'type' => 'command', 'cron_expression' => '0 18 * * *', 'grace_time_in_minutes' => 5]);
+    DB::table($tache->getTable())->where('id', $tache->id)->update(['id' => 1]);
+    $fenetre = FenetreDeDiagnostic::depuis(null, now());
+
+    $details = new ApercuDesDetails()([PorteeDeDiagnostic::Sante, PorteeDeDiagnostic::Exceptions], $fenetre, [])->enveloppe['donnees'];
+
+    expect([$details['tache_planifiee'], $details['exception']])->toBe([null, null]);
 });
 
 /*
