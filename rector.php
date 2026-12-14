@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
+use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 
 return RectorConfig::configure()
     ->withPaths([
@@ -20,6 +21,11 @@ return RectorConfig::configure()
         deadCode: true,
         typeDeclarations: true
     )
+    /*
+     * Rector 2.9.5 sort cette règle de ses jeux PHP : le dépôt garde les
+     * fonctions fléchées pour une closure d'un seul return.
+     */
+    ->withRules([ClosureToArrowFunctionRector::class])
     ->withSkip([
         __DIR__.'/bootstrap/cache',
         /*
