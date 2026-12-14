@@ -15,6 +15,7 @@ Cette page dit ce que la version qui suit v1.7.0 fait une seule fois, au déploi
 | [Port sur la boucle locale](#port-de-lapplication-sur-la-boucle-locale) | rien, si le proxy inverse est sur le même hôte | vérifier le proxy | oui |
 | [Clé `APP_KEY` publiée](#remplacer-une-clé-app_key-publiée) | rien, tant qu'on ne la remplace pas | remplacer la clé si le contrôle est rouge | non |
 | [Deux instances de Redis](#depuis-une-version-davant-les-deux-instances-de-redis) | rien | une bascule en trois commandes | oui |
+| [Redis 8.12.2](#montée-de-redis) | la page de maintenance le temps de la montée | la marche de `.ai/rules/dependencies.md`, volume de `redis` copié avant | oui, par la copie du volume |
 
 ## Sessions et cookies : tout le monde se reconnecte une fois
 
@@ -160,6 +161,12 @@ docker compose -f docker-compose.prod.yml up -d --remove-orphans
 
 Sans `--remove-orphans`, `redis-cache` reste lancé. Les sessions et la file restent dans `redis_data` ; le cache repart vide. Revenir ensuite à la nouvelle composition, c'est refaire les trois commandes : le cache a rempli la base 1 entre-temps.
 
+## Montée de Redis
+
+`redis` et `redis-cache` passent de 8.10.3 à 8.12.2, une version qui corrige des failles. La montée se fait par la marche de `.ai/rules/dependencies.md`, à une heure creuse : l'application passe en maintenance, `redis` est arrêté, son volume copié (`<projet>_redis_data_avant`), puis `up -d` sur la composition de la release et la vérification.
+
+Retour : seulement par la copie. Une fois que 8.12.2 a réécrit son AOF, 8.10.3 refuse de démarrer sur le volume (« Can't handle RDB format version 17 ») ; revenir, c'est remettre la copie sous la composition d'avant (étape 6 de la marche), en perdant ce qui a été écrit sous 8.12.2.
+
 ## Dans tous les cas
 
 - À chaque release, la pile reçoit la composition de son tag. « Versions des services », dans la page « Santé », dit ensuite si `db` et `redis` servent la version attendue.
@@ -176,3 +183,4 @@ Pour revenir à la release d'avant : remettre la composition d'avant **et** épi
 | les sessions chiffrées (`SESSION_ENCRYPT=false`, chacun se reconnecte une fois de plus) | les administrateurs déconnectés et la double authentification enrôlée (on ne redevient pas sans second facteur d'un geste ; `admin:reinitialiser-mfa` efface un secret) |
 | les deux instances de Redis (composition d'avant, `--remove-orphans`) | la clé `APP_KEY` remplacée (les liens et sessions d'avant ne reviennent pas) |
 | `dns_opt` (composition d'avant) | |
+| Redis 8.12.2 (remettre la copie `<projet>_redis_data_avant`, étape 6 de la marche) | |

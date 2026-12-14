@@ -10,8 +10,8 @@ Cette page explique comment `docker-compose.prod.yml` est construit et pourquoi 
 | `worker` | la même | Horizon (`php artisan horizon`) : les files. | `backend`, `sortie` | 512 Mo |
 | `scheduler` | la même | Les tâches planifiées (`php artisan schedule:work`). | `backend`, `sortie` | 256 Mo |
 | `db` | `mysql:8.4` | MySQL, volume `db_data`. | `backend` | 1 Go |
-| `redis` | `redis:8.10.3-alpine` | L'instance des données : file, Horizon, sessions, verrous, limiteurs, battements de santé. Volume `redis_data`. | `backend` | 256 Mo |
-| `redis-cache` | `redis:8.10.3-alpine` | L'instance du cache. Sans volume. | `backend` | 192 Mo |
+| `redis` | `redis:8.12.2-alpine` | L'instance des données : file, Horizon, sessions, verrous, limiteurs, battements de santé. Volume `redis_data`. | `backend` | 256 Mo |
+| `redis-cache` | `redis:8.12.2-alpine` | L'instance du cache. Sans volume. | `backend` | 192 Mo |
 
 Le volume `journaux` porte les fichiers de journal des trois conteneurs de l'application (voir [Exploitation](exploitation.md#journaux)).
 

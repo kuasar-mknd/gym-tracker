@@ -195,12 +195,17 @@ function seriesEnMasse(WorkoutLine $line, int $combien): void
  * Compte les `INSERT` vers `workout_template_sets` a partir de maintenant.
  *
  * Le compteur est porte par un objet et non par un entier : une variable
- * capturee par reference resterait a zero une fois la fonction rendue.
+ * capturee par reference resterait a zero une fois la fonction rendue. Sa
+ * propriete est typee, pour que l'increment porte sur un entier.
+ *
+ * @return object{insertions: int}
  */
-function insertionsDeSeriesDeModele(): \stdClass
+function insertionsDeSeriesDeModele(): object
 {
-    $compteur = new \stdClass();
-    $compteur->insertions = 0;
+    $compteur = new class()
+    {
+        public int $insertions = 0;
+    };
 
     DB::listen(function (\Illuminate\Database\Events\QueryExecuted $queryExecuted) use ($compteur): void {
         if (str_contains($queryExecuted->sql, 'insert into `workout_template_sets`')) {

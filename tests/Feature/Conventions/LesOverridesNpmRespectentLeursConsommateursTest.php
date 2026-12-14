@@ -52,14 +52,16 @@ declare(strict_types=1);
  * d'`ignore` qui commencent par `/`), aucun ne s'en sert. ESLint 10.14.0,
  * relu le 2026-11-06 : `lib/eslint/eslint-helpers.js`, seul fichier qui prend
  * minimatch, est identique à celui de 10.13.0, et ESLint rend les mêmes
- * fichiers et les mêmes messages sur le dépôt.
+ * fichiers et les mêmes messages sur le dépôt. ESLint 10.16.0 et son
+ * paquet `@eslint/config-array` 0.23.7 déclarent eux-mêmes minimatch ^11.0.5 :
+ * ils sortent de la liste, que seul editorconfig tient encore pour minimatch.
  *
  * @return array<string, array{majeure: int, consommateurs: list<string>}>
  */
 function overridesNpmHorsDeLeurMajeureRelus(): array
 {
     return [
-        'minimatch@10' => ['majeure' => 11, 'consommateurs' => ['@eslint/config-array@0.23.5', 'editorconfig@3.0.2', 'eslint@10.14.0']],
+        'minimatch@10' => ['majeure' => 11, 'consommateurs' => ['editorconfig@3.0.2']],
         'glob@11' => ['majeure' => 14, 'consommateurs' => ['workbox-build@7.4.1']],
         'glob@13' => ['majeure' => 14, 'consommateurs' => ['js-beautify@2.0.3']],
     ];
@@ -74,6 +76,10 @@ function overridesNpmHorsDeLeurMajeureRelus(): array
  * consommateur, @rollup/plugin-node-resolve, sous workbox-build, ne l'appelle
  * qu'une fois, au chargement, sur une constante écrite dans son propre code ;
  * le premier correctif publié le fera partir, et cette admission avec lui.
+ * Relu à 16.1.0 : le même appel, `deepMerge({}, defaults)`, sur la même
+ * constante, seul usage du paquet dans ses deux sorties (ES et CommonJS).
+ * L'avis a été retiré le 2026-11-16 (OSV le marque `withdrawn`, et OSV-Scanner
+ * ne le liste plus) ; l'admission reste tenue, relue, tant qu'il est écrit ici.
  *
  * @return array<string, array{avis: string, vulnerable: string, admisSous: list<string>}>
  */
@@ -82,7 +88,7 @@ function avisNpmTenusSurLeVerrou(): array
     return [
         'minimatch' => ['avis' => 'GHSA-g3hv-75wg-m249', 'vulnerable' => '>=7.0.0 <11.0.1', 'admisSous' => []],
         'glob' => ['avis' => 'GHSA-3g3m-2fjr-6pw4', 'vulnerable' => '>=9.0.0 <=14.0.1', 'admisSous' => []],
-        'deepmerge' => ['avis' => 'GHSA-gcqx-w48m-w2h4', 'vulnerable' => '>=4.2.0 <=4.3.1', 'admisSous' => ['@rollup/plugin-node-resolve@16.0.3']],
+        'deepmerge' => ['avis' => 'GHSA-gcqx-w48m-w2h4', 'vulnerable' => '>=4.2.0 <=4.3.1', 'admisSous' => ['@rollup/plugin-node-resolve@16.1.0']],
     ];
 }
 
