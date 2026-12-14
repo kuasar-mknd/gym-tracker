@@ -85,7 +85,7 @@ beforeEach(() => {
     openRequest = null
 })
 
-/** Pages mounted into the document, unmounted after each test. */
+/** Les pages montées dans le document, démontées après chaque test. */
 const pagesDansLeDocument = []
 
 /*
