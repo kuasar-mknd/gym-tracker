@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
@@ -85,15 +85,34 @@ beforeEach(() => {
     openRequest = null
 })
 
-const mountPage = (component, { props = {}, page = {} } = {}) =>
-    mount(component, {
+/** Pages mounted into the document, unmounted after each test. */
+const pagesDansLeDocument = []
+
+/*
+ * `dansLeDocument` attache la page au document : depuis jsdom 31.1, comme le
+ * navigateur, `requestSubmit()` n'envoie pas un formulaire détaché.
+ */
+const mountPage = (component, { props = {}, page = {}, dansLeDocument = false } = {}) => {
+    const wrapper = mount(component, {
         props,
+        ...(dansLeDocument ? { attachTo: document.body } : {}),
         global: {
             directives: { press: {} },
             mocks: { route: globalThis.route, $page: { props: page } },
             stubs: { GuestLayout: guestLayoutStub, GlassCard: passesSlot },
         },
     })
+
+    if (dansLeDocument) {
+        pagesDansLeDocument.push(wrapper)
+    }
+
+    return wrapper
+}
+
+afterEach(() => {
+    pagesDansLeDocument.splice(0).forEach((wrapper) => wrapper.unmount())
+})
 
 /** The options object the page handed to `form.post`, callbacks included. */
 const submitted = () => formPost.mock.calls[0]
@@ -601,7 +620,7 @@ describe('ForgotPassword', () => {
     it.each(ADRESSES_QUE_SEUL_LE_NAVIGATEUR_REFUSE)(
         'envoie la demande pour %s, que le navigateur refuserait et que le serveur admet',
         async (adresse) => {
-            const wrapper = mountPage(ForgotPassword)
+            const wrapper = mountPage(ForgotPassword, { dansLeDocument: true })
 
             await typeInto(wrapper, 'Email', adresse)
 
@@ -617,7 +636,7 @@ describe('ForgotPassword', () => {
     )
 
     it('envoie telle quelle la forme Punycode que Chromium donne d’un domaine internationalisé', async () => {
-        const wrapper = mountPage(ForgotPassword)
+        const wrapper = mountPage(ForgotPassword, { dansLeDocument: true })
 
         await typeInto(wrapper, 'Email', DOMAINE_INTERNATIONALISE_EN_PUNYCODE)
 
@@ -636,7 +655,7 @@ describe('ForgotPassword', () => {
      * affiche ce refus sous le champ.
      */
     it('envoie aussi une demande vide, que le serveur juge', async () => {
-        const wrapper = mountPage(ForgotPassword)
+        const wrapper = mountPage(ForgotPassword, { dansLeDocument: true })
 
         wrapper.find('form').element.requestSubmit()
         await nextTick()
@@ -751,7 +770,7 @@ describe('ResetPassword', () => {
     it.each(ADRESSES_QUE_SEUL_LE_NAVIGATEUR_REFUSE)(
         'envoie le nouveau mot de passe de %s, que le navigateur refuserait et que le serveur admet',
         async (adresse) => {
-            const wrapper = mountPage(ResetPassword, { props })
+            const wrapper = mountPage(ResetPassword, { props, dansLeDocument: true })
 
             await champDuCompte(wrapper).setValue(adresse)
             await typeInto(wrapper, 'Nouveau mot de passe', 'Nouveau-mot-de-passe-2026!')
@@ -769,7 +788,7 @@ describe('ResetPassword', () => {
     )
 
     it('envoie le nouveau mot de passe sous la forme Punycode que Chromium donne d’un domaine internationalisé', async () => {
-        const wrapper = mountPage(ResetPassword, { props })
+        const wrapper = mountPage(ResetPassword, { props, dansLeDocument: true })
 
         await champDuCompte(wrapper).setValue(DOMAINE_INTERNATIONALISE_EN_PUNYCODE)
         await typeInto(wrapper, 'Nouveau mot de passe', 'Nouveau-mot-de-passe-2026!')
@@ -789,7 +808,7 @@ describe('ResetPassword', () => {
      * champ vide, et la page affiche chaque refus sous son champ.
      */
     it('envoie aussi un formulaire vide, que le serveur juge', async () => {
-        const wrapper = mountPage(ResetPassword, { props })
+        const wrapper = mountPage(ResetPassword, { props, dansLeDocument: true })
 
         wrapper.find('form').element.requestSubmit()
         await nextTick()
