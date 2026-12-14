@@ -31,12 +31,6 @@ class WorkoutTemplateLine extends Model
         'order',
     ];
 
-    #[\Override]
-    protected function ownershipPath(): string
-    {
-        return 'workoutTemplate';
-    }
-
     /**
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\WorkoutTemplate, $this>
      */
@@ -69,6 +63,12 @@ class WorkoutTemplateLine extends Model
     public function workoutTemplateSets(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(WorkoutTemplateSet::class)->orderBy('order')->orderBy('id');
+    }
+
+    #[\Override]
+    protected function ownershipPath(): string
+    {
+        return 'workoutTemplate';
     }
 
     #[\Override]

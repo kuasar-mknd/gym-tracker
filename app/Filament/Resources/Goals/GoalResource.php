@@ -30,8 +30,6 @@ class GoalResource extends Resource
      * celui-ci vaut pour TOUS les chemins d'assignation en masse, et rien ne
      * doit pouvoir changer le proprietaire d'une ligne depuis une requete
      * utilisateur. La page l'affecte donc explicitement (#1352).
-     *
-     * @var list<string>
      */
     public const CHAMPS_ASSIGNES_EXPLICITEMENT = ['user_id'];
 
@@ -41,6 +39,21 @@ class GoalResource extends Resource
      * ses champs sont en lecture seule.
      */
     public const array CHAMPS_CALCULES = ['current_value', 'progress_pct', 'completed_at'];
+
+    #[\Override]
+    protected static ?string $modelLabel = 'Objectif';
+
+    #[\Override]
+    protected static ?string $pluralModelLabel = 'Objectifs';
+
+    #[\Override]
+    protected static ?string $navigationLabel = 'Objectifs';
+
+    #[\Override]
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFlag;
+
+    #[\Override]
+    protected static \UnitEnum|string|null $navigationGroup = 'Données Utilisateur';
 
     /**
      * L'écriture de la création, de la page de modification et de l'action
@@ -116,21 +129,6 @@ class GoalResource extends Resource
 
         return $objectif->refresh();
     }
-
-    #[\Override]
-    protected static ?string $modelLabel = 'Objectif';
-
-    #[\Override]
-    protected static ?string $pluralModelLabel = 'Objectifs';
-
-    #[\Override]
-    protected static ?string $navigationLabel = 'Objectifs';
-
-    #[\Override]
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFlag;
-
-    #[\Override]
-    protected static \UnitEnum|string|null $navigationGroup = 'Données Utilisateur';
 
     #[\Override]
     public static function form(Schema $schema): Schema

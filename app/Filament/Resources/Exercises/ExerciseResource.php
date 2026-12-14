@@ -25,8 +25,6 @@ class ExerciseResource extends Resource
      * celui-ci vaut pour TOUS les chemins d'assignation en masse, et rien ne
      * doit pouvoir changer le proprietaire d'une ligne depuis une requete
      * utilisateur. La page l'affecte donc explicitement (#1352).
-     *
-     * @var list<string>
      */
     public const CHAMPS_ASSIGNES_EXPLICITEMENT = ['user_id'];
 

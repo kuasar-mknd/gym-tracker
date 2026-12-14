@@ -40,7 +40,6 @@ final class ProjectionDesTachesPlanifiees
     /** Les derniers échecs que le résumé montre de chaque tâche. */
     public const int ECHECS_DU_RESUME = 5;
 
-    /** @var array<string, string> */
     public const array ETATS = [
         TachePlanifiee::A_L_HEURE => 'a_l_heure',
         TachePlanifiee::EN_RETARD => 'en_retard',

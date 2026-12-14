@@ -18,8 +18,6 @@ final class CreateWilksScoreAction
      * remonte avant même d'y arriver. La validation accepte de 1 à 500, en kg
      * comme en lbs : le poids est donc ramené à la borne la plus proche, comme
      * le fait le calcul côté client (`resources/js/Utils/formulas.js`).
-     *
-     * @var array{male: array{0: float, 1: float}, female: array{0: float, 1: float}}
      */
     private const array PLAGE_DU_POIDS_DE_CORPS = [
         'male' => [40.0, 201.9],
@@ -43,7 +41,6 @@ final class CreateWilksScoreAction
 
         $scoreValue = self::score($bw, $lifted, $gender, $unit);
 
-        /** @var WilksScore */
         return $user->wilksScores()->create([
             'body_weight' => $bw,
             'lifted_weight' => $lifted,

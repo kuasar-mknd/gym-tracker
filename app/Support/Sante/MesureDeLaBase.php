@@ -39,8 +39,6 @@ final readonly class MesureDeLaBase
 {
     /**
      * Les réglages relevés, ceux que le diagnostic du 03/09 a lus.
-     *
-     * @var list<string>
      */
     public const array VARIABLES = [
         'log_bin',
@@ -57,8 +55,6 @@ final readonly class MesureDeLaBase
      * Les compteurs relevés. `Innodb_row_lock_time_max` n'est pas un cumul,
      * mais le maximum depuis le démarrage, ni `Innodb_row_lock_current_waits`,
      * le nombre d'attentes en cours au relevé : ils n'ont pas d'écart.
-     *
-     * @var list<string>
      */
     public const array COMPTEURS = [
         'Innodb_row_lock_waits',
@@ -259,8 +255,7 @@ final readonly class MesureDeLaBase
         // Une fenêtre sans aucune validation ne dit rien du coût d'une
         // écriture : « rien à signaler » n'y vaudrait pas un examen.
         if ($raisons === [] && ($this->ecarts['Innodb_os_log_fsyncs'] ?? null) === 0) {
-            $raisons[] = 'Aucune synchronisation du journal pendant la fenêtre (Innodb_os_log_fsyncs +0) : '
-                .'rien n\'a été écrit, donc rien n\'a été mesuré ; relancer en saisissant des séries pendant l\'attente.';
+            $raisons[] = 'Aucune synchronisation du journal pendant la fenêtre (Innodb_os_log_fsyncs +0) : rien n\'a été écrit, donc rien n\'a été mesuré ; relancer en saisissant des séries pendant l\'attente.';
         }
 
         return [...$raisons, ...$this->nuancesDesAttentesEnCours()];
@@ -371,8 +366,7 @@ final readonly class MesureDeLaBase
         }
 
         $raison = sprintf(
-            '%s attentes de verrou en %s s, %s ms par attente : au moins %d attentes de %d ms en moyenne font un convoi, '
-            .'des transactions qui attendent chacune la validation de la précédente.',
+            '%s attentes de verrou en %s s, %s ms par attente : au moins %d attentes de %d ms en moyenne font un convoi, des transactions qui attendent chacune la validation de la précédente.',
             self::entier((int) $this->attentes()),
             self::entier($this->fenetre),
             self::entier((int) $this->millisecondesParAttente()),
@@ -451,8 +445,7 @@ final readonly class MesureDeLaBase
 
         if ((int) $auPremier > 0) {
             $nuances[] = sprintf(
-                '%s valait %s au premier relevé : une attente commencée avant la fenêtre et finie pendant compte toute sa durée, '
-                .'y compris celle d\'avant la fenêtre, et peut gonfler la moyenne par attente ; relancer la mesure pour la confirmer.',
+                '%s valait %s au premier relevé : une attente commencée avant la fenêtre et finie pendant compte toute sa durée, y compris celle d\'avant la fenêtre, et peut gonfler la moyenne par attente ; relancer la mesure pour la confirmer.',
                 self::EN_COURS,
                 self::entier((int) $auPremier),
             );
@@ -538,8 +531,7 @@ final readonly class MesureDeLaBase
 
         if ($uptimeApres < $uptimeAvant + $pendant - 1) {
             throw new UnexpectedValueException(sprintf(
-                'La base a redémarré pendant la fenêtre (Uptime %s s, puis %s s, pour %s s d\'attente) : '
-                .'ses compteurs sont repartis de zéro et l\'écart ne veut rien dire ; relancer la mesure.',
+                'La base a redémarré pendant la fenêtre (Uptime %s s, puis %s s, pour %s s d\'attente) : ses compteurs sont repartis de zéro et l\'écart ne veut rien dire ; relancer la mesure.',
                 self::entier($uptimeAvant),
                 self::entier($uptimeApres),
                 self::entier($pendant),

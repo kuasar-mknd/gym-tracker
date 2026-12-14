@@ -49,6 +49,41 @@ class Workout extends Model
     /** Combien de temps après sa fin une séance se rouvre (« Reprendre » du bilan, #2434). */
     public const int DELAI_DE_REOUVERTURE_MINUTES = 15;
 
+    #[\Override]
+    protected $fillable = [
+        'name',
+        'started_at',
+        'ended_at',
+        'notes',
+    ];
+
+    /**
+     * Le décalage du début et de la fin ne sort pas du modèle : l'instant
+     * qu'il sert (`…Z`) le porte déjà.
+     *
+     * @var list<string>
+     */
+    #[\Override]
+    protected $hidden = [
+        'started_at_offset',
+        'ended_at_offset',
+    ];
+
+    /**
+     * Les exercices dont les records devront etre recalcules apres la cascade.
+     *
+     * Releves pendant `deleting`, consommes pendant `deleted` : entre les deux,
+     * la base a efface les lignes et les series, et c'est seulement a ce
+     * moment-la qu'un recalcul rend le bon resultat.
+     *
+     * Une propriete d'instance, et non un tableau capture par une fermeture de
+     * service provider : sous Octane, l'application est amorcee une fois pour
+     * de nombreuses requetes, et un tel tableau fuirait de l'une a l'autre.
+     *
+     * @var list<int>
+     */
+    private array $exerciseIdsToRecompute = [];
+
     /**
      * Le début d'une séance que l'appareil a démarrée : maintenant, moins
      * l'âge du geste, s'il a entre zéro et `JOURS_EN_FILE_AU_PLUS` jours ;
@@ -127,29 +162,6 @@ class Workout extends Model
     }
 
     /**
-     * Les exercices dont les records devront etre recalcules apres la cascade.
-     *
-     * Releves pendant `deleting`, consommes pendant `deleted` : entre les deux,
-     * la base a efface les lignes et les series, et c'est seulement a ce
-     * moment-la qu'un recalcul rend le bon resultat.
-     *
-     * Une propriete d'instance, et non un tableau capture par une fermeture de
-     * service provider : sous Octane, l'application est amorcee une fois pour
-     * de nombreuses requetes, et un tel tableau fuirait de l'une a l'autre.
-     *
-     * @var list<int>
-     */
-    private array $exerciseIdsToRecompute = [];
-
-    #[\Override]
-    protected $fillable = [
-        'name',
-        'started_at',
-        'ended_at',
-        'notes',
-    ];
-
-    /**
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\User, $this>
      */
     public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
@@ -190,36 +202,6 @@ class Workout extends Model
             ->whereColumn('workout_lines.workout_id', 'workouts.id')
             ->where('sets.is_completed', true)
             ->where('sets.is_warmup', false));
-    }
-
-    /**
-     * Le décalage du début et de la fin ne sort pas du modèle : l'instant
-     * qu'il sert (`…Z`) le porte déjà.
-     *
-     * @var list<string>
-     */
-    #[\Override]
-    protected $hidden = [
-        'started_at_offset',
-        'ended_at_offset',
-    ];
-
-    /**
-     * Le début et la fin s'écrivent avec leur décalage (#2159) : relus à
-     * l'heure murale seule, un début pris dans la première occurrence de
-     * l'heure que le passage à l'heure d'hiver répète revenait une heure plus
-     * tard, et la fin bornée à lui (`finBornee()`) donnait une durée nulle.
-     *
-     * @return array<string, string>
-     */
-    #[\Override]
-    protected function casts(): array
-    {
-        return [
-            'started_at' => InstantAvecSonDecalage::class.':started_at_offset',
-            'ended_at' => InstantAvecSonDecalage::class.':ended_at_offset',
-            'workout_volume' => 'float',
-        ];
     }
 
     /**
@@ -403,19 +385,21 @@ class Workout extends Model
     }
 
     /**
-     * Renouvelle les versions des statistiques de séances et des valeurs
-     * proposées du compte après la validation de la transaction de l'écrivain,
-     * ou son annulation : `ActiveWorkoutService::oublierApresLaTransaction()`.
+     * Le début et la fin s'écrivent avec leur décalage (#2159) : relus à
+     * l'heure murale seule, un début pris dans la première occurrence de
+     * l'heure que le passage à l'heure d'hiver répète revenait une heure plus
+     * tard, et la fin bornée à lui (`finBornee()`) donnait une durée nulle.
+     *
+     * @return array<string, string>
      */
-    private static function renouvelerLesVersionsApresLaTransaction(int $idUtilisateur): void
+    #[\Override]
+    protected function casts(): array
     {
-        $renouveler = static function () use ($idUtilisateur): void {
-            ClesDeStats::invaliderSeancesDuCompte($idUtilisateur);
-            app(RecommendedValuesService::class)->invaliderPour($idUtilisateur);
-        };
-
-        DB::afterCommit($renouveler);
-        DB::afterRollBack($renouveler);
+        return [
+            'started_at' => InstantAvecSonDecalage::class.':started_at_offset',
+            'ended_at' => InstantAvecSonDecalage::class.':ended_at_offset',
+            'workout_volume' => 'float',
+        ];
     }
 
     #[\Override]
@@ -444,8 +428,7 @@ class Workout extends Model
             }
 
             throw new \LogicException(sprintf(
-                'Le propriétaire de la séance %d ne change pas après sa création : ses lignes, ses séries, '
-                .'ses records et la série de jours des deux comptes resteraient à l’ancien (#1933).',
+                'Le propriétaire de la séance %d ne change pas après sa création : ses lignes, ses séries, ses records et la série de jours des deux comptes resteraient à l’ancien (#1933).',
                 $workout->id,
             ));
         });
@@ -553,5 +536,21 @@ class Workout extends Model
              */
             \App\Jobs\SyncUserGoals::dispatch($user);
         });
+    }
+
+    /**
+     * Renouvelle les versions des statistiques de séances et des valeurs
+     * proposées du compte après la validation de la transaction de l'écrivain,
+     * ou son annulation : `ActiveWorkoutService::oublierApresLaTransaction()`.
+     */
+    private static function renouvelerLesVersionsApresLaTransaction(int $idUtilisateur): void
+    {
+        $renouveler = static function () use ($idUtilisateur): void {
+            ClesDeStats::invaliderSeancesDuCompte($idUtilisateur);
+            app(RecommendedValuesService::class)->invaliderPour($idUtilisateur);
+        };
+
+        DB::afterCommit($renouveler);
+        DB::afterRollBack($renouveler);
     }
 }

@@ -34,8 +34,6 @@ class FetchCorpsAction
 
     /**
      * Le rang d'une ligne : son nom commence par l'un des débuts.
-     *
-     * @var list<list<string>>
      */
     private const array ORDRE_DES_MENSURATIONS = [
         ['waist', 'taille'],

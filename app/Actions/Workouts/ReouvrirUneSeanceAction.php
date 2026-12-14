@@ -41,8 +41,7 @@ final readonly class ReouvrirUneSeanceAction
     {
         $maintenant ??= now();
 
-        /** @var Workout $rouverte */
-        $rouverte = DemarrerUneSeanceAction::sousLeVerrouDuCompte($compte->id, function () use ($compte, $seanceId, $maintenant): Workout {
+        return DemarrerUneSeanceAction::sousLeVerrouDuCompte($compte->id, function () use ($compte, $seanceId, $maintenant): Workout {
             $seance = Workout::query()->findOrFail($seanceId);
 
             if ($seance->ended_at === null) {
@@ -67,7 +66,5 @@ final readonly class ReouvrirUneSeanceAction
 
             return $seance;
         });
-
-        return $rouverte;
     }
 }

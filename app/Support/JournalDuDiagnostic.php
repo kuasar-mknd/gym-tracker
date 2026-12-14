@@ -70,6 +70,17 @@ final class JournalDuDiagnostic
         rescue(fn () => $this->journaliser($cause, $connu, $adresse), null, false);
     }
 
+    /**
+     * Sur un magasin durable `database` (ou une bascule qui le nomme), chaque compteur
+     * serait une écriture SQL par requête non authentifiée : le
+     * refus n'est alors ni compté ni journalisé. Un cache en mémoire ne
+     * remplace pas Redis, Octane le vide à chaque requête.
+     */
+    public static function lEcritureSeraitEnSql(): bool
+    {
+        return array_any(self::nomsDesMagasinsDuMagasinDurable(), self::estEnSql(...));
+    }
+
     private function journaliser(string $cause, ?JetonDeDiagnostic $connu, ?string $adresse): void
     {
         $maintenant = now();
@@ -108,17 +119,6 @@ final class JournalDuDiagnostic
                 'refus_anonymes' => is_int($compte) ? $compte : 0,
             ]);
         }
-    }
-
-    /**
-     * Sur un magasin durable `database` (ou une bascule qui le nomme), chaque compteur
-     * serait une écriture SQL par requête non authentifiée : le
-     * refus n'est alors ni compté ni journalisé. Un cache en mémoire ne
-     * remplace pas Redis, Octane le vide à chaque requête.
-     */
-    public static function lEcritureSeraitEnSql(): bool
-    {
-        return array_any(self::nomsDesMagasinsDuMagasinDurable(), self::estEnSql(...));
     }
 
     /**

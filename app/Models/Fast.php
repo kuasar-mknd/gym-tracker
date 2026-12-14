@@ -38,14 +38,6 @@ class Fast extends Model
     ];
 
     /**
-     * @return BelongsTo<User, $this>
-     */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
-
-    /**
      * Le décalage du début et de la fin ne sort pas du modèle : l'instant
      * qu'il sert (`…Z`) le porte déjà, et la page du jeûne le lit.
      *
@@ -56,6 +48,14 @@ class Fast extends Model
         'start_time_offset',
         'end_time_offset',
     ];
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /**
      * Le début et la fin s'écrivent avec leur décalage (#2159) : relu à

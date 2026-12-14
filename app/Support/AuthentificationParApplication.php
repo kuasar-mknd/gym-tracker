@@ -41,19 +41,6 @@ final class AuthentificationParApplication extends AppAuthentication
     }
 
     /**
-     * Le marqueur anti-rejeu d'un code vit sur le magasin durable, comme les
-     * limiteurs (#2151) : sur le cache par défaut, une éviction réautorisait un
-     * code déjà employé.
-     */
-    #[\Override]
-    protected function getCacheRepository(): Repository
-    {
-        $depot = MagasinDurable::depot();
-
-        return $depot instanceof Repository ? $depot : parent::getCacheRepository();
-    }
-
-    /**
      * Le secret enrôlé par l'administrateur connecté est un second facteur qu'il
      * vient de prouver : sa session en porte la preuve (`AssuranceDuSecondFacteur`).
      */
@@ -122,5 +109,18 @@ final class AuthentificationParApplication extends AppAuthentication
                     );
                 });
         }, parent::getActions());
+    }
+
+    /**
+     * Le marqueur anti-rejeu d'un code vit sur le magasin durable, comme les
+     * limiteurs (#2151) : sur le cache par défaut, une éviction réautorisait un
+     * code déjà employé.
+     */
+    #[\Override]
+    protected function getCacheRepository(): Repository
+    {
+        $depot = MagasinDurable::depot();
+
+        return $depot instanceof Repository ? $depot : parent::getCacheRepository();
     }
 }

@@ -39,7 +39,7 @@ function etatDuDiagnosticJeton(array $portees): JetonDeDiagnostic
 function etatDuDiagnosticDonnees(array $portees): array
 {
     /** @var array<string, array<string, mixed>> $donnees */
-    $donnees = (new EtatDuDiagnostic())(etatDuDiagnosticJeton($portees), now())->enveloppe['donnees'];
+    $donnees = new EtatDuDiagnostic()(etatDuDiagnosticJeton($portees), now())->enveloppe['donnees'];
 
     return $donnees;
 }

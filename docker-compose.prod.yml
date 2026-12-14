@@ -38,7 +38,7 @@ x-app-env: &app-env
     # les serveurs (#2152). Elles suivent l'étiquette `image:` de chaque
     # service, et montent avec elle (LesVersionsAttenduesSuiventLesImagesTest).
     VERSION_ATTENDUE_DE_MYSQL: '8.4'
-    VERSION_ATTENDUE_DE_REDIS: '8.10.3'
+    VERSION_ATTENDUE_DE_REDIS: '8.12.2'
 
     # Email Configuration
     MAIL_MAILER: smtp
@@ -258,7 +258,7 @@ services:
     # battements de santé. `noeviction` : pleine, elle refuse une écriture
     # plutôt que de perdre une session ou un travail.
     redis:
-        image: redis:8.10.3-alpine
+        image: redis:8.12.2-alpine
         restart: always
         security_opt:
             - no-new-privileges:true
@@ -309,7 +309,7 @@ services:
     # L'instance du cache : seul ce qui se recalcule y vit. Évincée à volonté
     # (`allkeys-lru`), sans persistance ni volume : elle repart vide.
     redis-cache:
-        image: redis:8.10.3-alpine
+        image: redis:8.12.2-alpine
         restart: always
         security_opt:
             - no-new-privileges:true

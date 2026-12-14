@@ -81,6 +81,19 @@ class PushSubscriptionController extends Controller
     }
 
     /**
+     * Delete a push subscription.
+     */
+    public function destroy(DeletePushSubscriptionRequest $request): JsonResponse
+    {
+        /** @var array{endpoint: string} $donneesValidees */
+        $donneesValidees = $request->validated();
+
+        $this->user()->deletePushSubscription($donneesValidees['endpoint']);
+
+        return response()->json(['message' => 'Abonnement supprimé avec succès.']);
+    }
+
+    /**
      * Un appareil n'appartient qu'à un compte : le navigateur qui passe d'un
      * compte à l'autre ne laisse pas au premier ses notifications. Partent
      * les abonnements qui portent la même clef publique, ou l'adresse que le
@@ -110,18 +123,5 @@ class PushSubscriptionController extends Controller
         if ($identifiants->isNotEmpty()) {
             PushSubscription::query()->whereKey($identifiants->all())->delete();
         }
-    }
-
-    /**
-     * Delete a push subscription.
-     */
-    public function destroy(DeletePushSubscriptionRequest $request): JsonResponse
-    {
-        /** @var array{endpoint: string} $donneesValidees */
-        $donneesValidees = $request->validated();
-
-        $this->user()->deletePushSubscription($donneesValidees['endpoint']);
-
-        return response()->json(['message' => 'Abonnement supprimé avec succès.']);
     }
 }

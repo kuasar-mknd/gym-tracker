@@ -66,6 +66,18 @@ class Set extends Model
      */
     public const int DISTANCE_MAX_KM = 1_000;
 
+    #[\Override]
+    protected $fillable = [
+        'workout_line_id',
+        'order',
+        'weight',
+        'reps',
+        'duration_seconds',
+        'distance_km',
+        'is_warmup',
+        'is_completed',
+    ];
+
     /**
      * Le plafond de chaque valeur d'une série, par nom de champ.
      *
@@ -112,18 +124,6 @@ class Set extends Model
         return $valeur < 0 ? 0 : $valeur;
     }
 
-    #[\Override]
-    protected $fillable = [
-        'workout_line_id',
-        'order',
-        'weight',
-        'reps',
-        'duration_seconds',
-        'distance_km',
-        'is_warmup',
-        'is_completed',
-    ];
-
     /**
      * La seance porteuse n'est pas terminee.
      *
@@ -134,20 +134,6 @@ class Set extends Model
     public function ownerWorkoutIsOngoing(): bool
     {
         return $this->ownershipValue('owner_ended_at') === null;
-    }
-
-    #[\Override]
-    protected function ownershipPath(): string
-    {
-        return 'workoutLine.workout';
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    protected function ownershipColumns(): array
-    {
-        return ['owner_user_id' => 'user_id', 'owner_ended_at' => 'ended_at'];
     }
 
     /**
@@ -187,24 +173,6 @@ class Set extends Model
     }
 
     /**
-     * Remet les deux compteurs d'accord avec les séries qui existent.
-     *
-     * Ils accumulaient un écart à chaque sauvegarde — le nouveau volume de la
-     * série moins celui qu'elle portait au chargement du modèle. Deux requêtes
-     * touchant la même ligne en même temps, ce que produit exactement
-     * l'anti-rebond par champ quand on corrige ensemble un poids et un nombre de
-     * répétitions, calculaient leur écart depuis le même instantané. Les deux
-     * étaient appliqués, et les totaux s'éloignaient des séries qu'ils
-     * prétendent décrire, définitivement et sans rien laisser voir.
-     */
-    private function synchroniserLesVolumes(): void
-    {
-        $this->loadMissing('workoutLine.workout.user');
-
-        $this->workoutLine?->workout?->recalculerLeVolume();
-    }
-
-    /**
      * Records, succès et objectifs ne lisent que des séries cochées : une série
      * qui ne l'est pas, et ne vient pas de cesser de l'être, ne change rien à
      * ce qu'ils comptent.
@@ -220,6 +188,20 @@ class Set extends Model
         return $this->is_completed
             || $this->wasChanged('is_completed')
             || self::query()->whereKey($this->getKey())->where('is_completed', true)->exists();
+    }
+
+    #[\Override]
+    protected function ownershipPath(): string
+    {
+        return 'workoutLine.workout';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function ownershipColumns(): array
+    {
+        return ['owner_user_id' => 'user_id', 'owner_ended_at' => 'ended_at'];
     }
 
     #[\Override]
@@ -287,5 +269,23 @@ class Set extends Model
             'distance_km' => 'float',
             'duration_seconds' => 'integer',
         ];
+    }
+
+    /**
+     * Remet les deux compteurs d'accord avec les séries qui existent.
+     *
+     * Ils accumulaient un écart à chaque sauvegarde — le nouveau volume de la
+     * série moins celui qu'elle portait au chargement du modèle. Deux requêtes
+     * touchant la même ligne en même temps, ce que produit exactement
+     * l'anti-rebond par champ quand on corrige ensemble un poids et un nombre de
+     * répétitions, calculaient leur écart depuis le même instantané. Les deux
+     * étaient appliqués, et les totaux s'éloignaient des séries qu'ils
+     * prétendent décrire, définitivement et sans rien laisser voir.
+     */
+    private function synchroniserLesVolumes(): void
+    {
+        $this->loadMissing('workoutLine.workout.user');
+
+        $this->workoutLine?->workout?->recalculerLeVolume();
     }
 }

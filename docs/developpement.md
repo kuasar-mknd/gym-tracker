@@ -18,7 +18,7 @@ Cette page dit comment développer et vérifier le code : la pile technique, les
 
 | Catégorie | Technologies |
 | --- | --- |
-| **Backend** | Laravel 13, PHP 8.5 (8.5.12 au moins, que l'image et `composer.json` exigent, Strict Types), Laravel Octane sur FrankenPHP, MySQL 8.4 (la CI teste aussi 9.7.4, la LTS suivante), Redis 8.10.3 et Laravel Horizon |
+| **Backend** | Laravel 13, PHP 8.5 (8.5.13 au moins, que l'image et `composer.json` exigent, Strict Types), Laravel Octane sur FrankenPHP, MySQL 8.4 (la CI teste aussi 9.7.4, la LTS suivante), Redis 8.12.2 et Laravel Horizon |
 | **Frontend** | Vue 3, Inertia.js 3, Tailwind CSS 4, Vite 8 |
 | **Backoffice** | Filament 5 |
 | **Testing** | Pest 5, PHPUnit 13, Laravel Dusk 8 |
@@ -38,7 +38,7 @@ Cette page dit comment développer et vérifier le code : la pile technique, les
 | `./vendor/bin/sail bin pint` | Formate le code |
 | `./vendor/bin/sail php vendor/bin/phpstan analyse --memory-limit=2G` | Analyse statique, `level: max` |
 | `./vendor/bin/sail php vendor/bin/rector process --dry-run` | Modernisation en attente |
-| `./vendor/bin/sail php vendor/bin/phpinsights analyse --no-interaction --min-quality=90 --min-complexity=90 --min-architecture=90 --min-style=90` | Qualité aux seuils de la CI |
+| `./vendor/bin/sail php vendor/bin/phpinsights analyse --no-interaction --min-quality=94 --min-complexity=90 --min-architecture=91 --min-style=97` | Qualité aux seuils de la CI |
 
 **Les tests contre un vrai Redis** vident le Redis de Sail, sessions et cache compris. `REDIS_REEL_JETABLE=1` le déclare jetable : faute de quoi la garde refuse un serveur hors de la boucle locale.
 
@@ -52,7 +52,7 @@ Chaque seuil ci-dessous est **appliqué par la CI**, pas déclaratif. Les seuils
 | **Tests backend** | 5 963 tests, couverture **100 %** des lignes atteignables, sur MySQL 8.4 et 9.7.4, et 16 contre un vrai Redis à l'image de la production (groupe `redis`, étape à part) | bloquant par PR |
 | **Tests frontend** | 4 292 tests, ≥ **95 %** statements / 92 branches / 92 functions / 95 lines | bloquant par PR |
 | **Tests navigateur** | 192 parcours Dusk sous Chrome headless, sur MySQL 8.4 et 9.7.4 | bloquant par PR |
-| **PHP Insights** | ≥ 90 en qualité, complexité, architecture et style | bloquant par PR |
+| **PHP Insights** | ≥ 94 en qualité, ≥ 90 en complexité, ≥ 91 en architecture, ≥ 97 en style | bloquant par PR |
 | **Rector / Pint** | aucun changement en attente | bloquant par PR |
 | **Mutation testing** | ≥ 82 % `App\Services\PersonalRecordService`, 94 % le reste d'`App\Services`, 83 % `App\Services\Stats`, 88 % le reste d'`App\Services\Diagnostic`, 91 % `App\Services\Diagnostic\Projections`, 95 % `App\Actions`, 99 % `App\Policies` | nocturne, **bloque la release** |
 
@@ -188,7 +188,7 @@ Deux règles à connaître avant de toucher au style :
 Les contributions sont les bienvenues. Avant d'ouvrir une PR :
 
 1. S'assurer que les tests passent : `./vendor/bin/sail artisan test`.
-2. Vérifier la qualité aux seuils de la CI : `./vendor/bin/sail php vendor/bin/phpinsights analyse --no-interaction --min-quality=90 --min-complexity=90 --min-architecture=90 --min-style=90`.
+2. Vérifier la qualité aux seuils de la CI : `./vendor/bin/sail php vendor/bin/phpinsights analyse --no-interaction --min-quality=94 --min-complexity=90 --min-architecture=91 --min-style=97`.
 3. Formater le code : `./vendor/bin/sail bin pint`.
 
 Le [guide du contributeur](../CONTRIBUTING.md) donne le détail.

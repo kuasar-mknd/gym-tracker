@@ -112,8 +112,7 @@ final class DossierDesSauvegardesCheck extends Check
 
             if ($sondage->failed()) {
                 return $result->shortSummary('Non inscriptible')->failed(sprintf(
-                    "Le dossier des sauvegardes %s n'est pas inscriptible par %s (%s) : aucune archive ne peut s'écrire. "
-                    ."Sur le serveur, donner le dossier BACKUP_HOST_PATH à l'uid 33 (chown -R 33:33), puis lancer une sauvegarde depuis le panneau.",
+                    "Le dossier des sauvegardes %s n'est pas inscriptible par %s (%s) : aucune archive ne peut s'écrire. Sur le serveur, donner le dossier BACKUP_HOST_PATH à l'uid 33 (chown -R 33:33), puis lancer une sauvegarde depuis le panneau.",
                     $dossier,
                     $this->utilisateur(),
                     $this->cause($sondage),

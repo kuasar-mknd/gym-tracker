@@ -22,19 +22,6 @@ use App\Models\WorkoutTemplate;
 trait BorneLesSeriesDuGabarit
 {
     /**
-     * @return array<string, string>
-     */
-    protected function reglesDesSeriesDuGabarit(): array
-    {
-        return [
-            'exercises' => 'nullable|array|max:'.WorkoutTemplate::EXERCICES_MAX,
-            'exercises.*.sets' => 'nullable|array|max:'.WorkoutTemplate::SERIES_MAX_PAR_EXERCICE,
-            'exercises.*.sets.*.reps' => 'nullable|integer|min:0|max:'.Set::REPETITIONS_MAX,
-            'exercises.*.sets.*.weight' => 'nullable|numeric|min:0|max:'.Set::POIDS_MAX_KG,
-        ];
-    }
-
-    /**
      * Chaque plafond se nomme dans son message, en français : le formulaire
      * d'un modèle affiche le message du serveur sous l'exercice ou la série
      * refusés.
@@ -64,6 +51,19 @@ trait BorneLesSeriesDuGabarit
             'exercises.*.sets' => 'séries',
             'exercises.*.sets.*.reps' => 'répétitions',
             'exercises.*.sets.*.weight' => 'poids',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function reglesDesSeriesDuGabarit(): array
+    {
+        return [
+            'exercises' => 'nullable|array|max:'.WorkoutTemplate::EXERCICES_MAX,
+            'exercises.*.sets' => 'nullable|array|max:'.WorkoutTemplate::SERIES_MAX_PAR_EXERCICE,
+            'exercises.*.sets.*.reps' => 'nullable|integer|min:0|max:'.Set::REPETITIONS_MAX,
+            'exercises.*.sets.*.weight' => 'nullable|numeric|min:0|max:'.Set::POIDS_MAX_KG,
         ];
     }
 }

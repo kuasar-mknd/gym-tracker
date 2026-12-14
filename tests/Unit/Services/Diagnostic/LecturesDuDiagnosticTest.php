@@ -83,7 +83,7 @@ it('nomme un appel de la pile, et une fermeture sans ce qui l’entoure', functi
     expect(Vocabulaire::appel($appel))->toBe($attendu);
 })->with([
     'une méthode' => ['App\Models\User->save', 'App\Models\User->save'],
-    'une méthode statique' => ['App\Models\User::query', 'App\Models\User::query'],
+    'une méthode statique' => [\App\Models\User::class.'::query', \App\Models\User::class.'::query'],
     'une fonction' => ['array_map', 'array_map'],
     'une fermeture' => ['{closure}', '{closure}'],
     'une fermeture nommée par PHP' => ['App\Providers\AppServiceProvider->{closure:{closure:/srv/app.php:12}:13}', 'App\Providers\AppServiceProvider->{closure}'],

@@ -56,15 +56,12 @@ final readonly class TerminerLaSeanceAction
     {
         $maintenant ??= now();
 
-        /** @var Workout $close */
-        $close = DemarrerUneSeanceAction::sousLeVerrouDuCompte($compte->id, function () use ($compte, $seanceId, $ageDuGeste, $maintenant, $finChoisie): Workout {
+        return DemarrerUneSeanceAction::sousLeVerrouDuCompte($compte->id, function () use ($compte, $seanceId, $ageDuGeste, $maintenant, $finChoisie): Workout {
             $seance = Workout::query()->findOrFail($seanceId);
             Gate::forUser($compte)->authorize('view', $seance);
 
             return $this->ecrireLaFin($seance, $ageDuGeste, $maintenant, $finChoisie);
         });
-
-        return $close;
     }
 
     private function ecrireLaFin(Workout $seance, ?int $ageDuGeste, CarbonInterface $maintenant, ?CarbonInterface $finChoisie): Workout

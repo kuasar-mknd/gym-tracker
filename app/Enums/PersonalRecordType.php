@@ -30,8 +30,6 @@ enum PersonalRecordType: string
      * La liste ne s'écrit qu'ici. Le service la parcourt, et le contrôle de
      * cohérence s'en sert pour compter les records d'un autre type : deux
      * définitions finiraient par diverger.
-     *
-     * @var list<string>
      */
     public const array SUIVIS = [
         self::MaxWeight->value,

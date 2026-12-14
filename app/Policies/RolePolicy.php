@@ -20,11 +20,6 @@ final class RolePolicy
 {
     use HandlesAuthorization;
 
-    private function estLeRoleDuSuperAdministrateur(Role $role): bool
-    {
-        return $role->getAttribute('name') === Admin::roleDuSuperAdministrateur();
-    }
-
     public function viewAny(AuthUser $utilisateurConnecte): bool
     {
         return $utilisateurConnecte->can('ViewAny:Role');
@@ -92,5 +87,10 @@ final class RolePolicy
     public function reorder(AuthUser $utilisateurConnecte): bool
     {
         return $utilisateurConnecte->can('Reorder:Role');
+    }
+
+    private function estLeRoleDuSuperAdministrateur(Role $role): bool
+    {
+        return $role->getAttribute('name') === Admin::roleDuSuperAdministrateur();
     }
 }

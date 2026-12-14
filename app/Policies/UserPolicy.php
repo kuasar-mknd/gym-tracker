@@ -12,20 +12,6 @@ final class UserPolicy
 {
     use HandlesAuthorization;
 
-    /**
-     * L'identité connectée est-elle l'utilisateur même sur lequel on agit.
-     *
-     * Le test `instanceof` porte tout le poids : le back-office authentifie
-     * App\Models\Admin sur le gardien « admin », une table à part avec sa propre
-     * séquence d'identifiants. Comparer les seuls identifiants laissait un
-     * administrateur sans aucune permission agir sur le User qui partageait par
-     * hasard son id.
-     */
-    private function estLuiMeme(AuthUser $utilisateurConnecte, User $user): bool
-    {
-        return $utilisateurConnecte instanceof User && $utilisateurConnecte->getKey() === $user->getKey();
-    }
-
     public function viewAny(AuthUser $utilisateurConnecte): bool
     {
         return $utilisateurConnecte->can('ViewAny:User');
@@ -88,5 +74,19 @@ final class UserPolicy
     public function reorder(AuthUser $utilisateurConnecte): bool
     {
         return $utilisateurConnecte->can('Reorder:User');
+    }
+
+    /**
+     * L'identité connectée est-elle l'utilisateur même sur lequel on agit.
+     *
+     * Le test `instanceof` porte tout le poids : le back-office authentifie
+     * App\Models\Admin sur le gardien « admin », une table à part avec sa propre
+     * séquence d'identifiants. Comparer les seuls identifiants laissait un
+     * administrateur sans aucune permission agir sur le User qui partageait par
+     * hasard son id.
+     */
+    private function estLuiMeme(AuthUser $utilisateurConnecte, User $user): bool
+    {
+        return $utilisateurConnecte instanceof User && $utilisateurConnecte->getKey() === $user->getKey();
     }
 }

@@ -44,14 +44,11 @@ final class ReglagesDeRedisCheck extends Check
     /** Les compteurs du passage précédent, par rôle d'instance. */
     private const string CLE_DU_PASSAGE_PRECEDENT = 'sante:reglages-de-redis:passage-precedent';
 
-    /** @var list<string> */
     private const array COMPTEURS = ['evicted_keys', 'errorstat_OOM', 'aof_delayed_fsync'];
 
     /**
      * Ce sans quoi l'instance ne se juge pas ; les trois premiers se lisent
      * en nombres.
-     *
-     * @var list<string>
      */
     private const array REQUIS = [
         'used_memory',
@@ -63,14 +60,12 @@ final class ReglagesDeRedisCheck extends Check
         'rdb_last_bgsave_status',
     ];
 
-    /** @var array<string, string> */
     private const array PERSISTANCE = [
         'aof_last_write_status' => 'écriture de l\'AOF',
         'aof_last_bgrewrite_status' => 'réécriture de l\'AOF',
         'rdb_last_bgsave_status' => 'instantané RDB',
     ];
 
-    /** @var array<string, string> */
     private const array NOMS = ['donnees' => 'L\'instance des données', 'cache' => 'L\'instance du cache'];
 
     private const string RELEVER_LE_PLAFOND = 'Relever --maxmemory dans la commande du service redis, et la limite de mémoire de son conteneur avec lui.';

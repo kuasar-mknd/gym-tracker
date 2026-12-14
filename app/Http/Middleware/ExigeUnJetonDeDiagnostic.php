@@ -70,8 +70,6 @@ class ExigeUnJetonDeDiagnostic
     /**
      * La portée de chaque route, par son nom : `null` ouvre la route à tout
      * jeton. Une route que cette liste ne nomme est refusée.
-     *
-     * @var array<string, PorteeDeDiagnostic|null>
      */
     public const array PORTEES = [
         'diagnostic.etat' => null,

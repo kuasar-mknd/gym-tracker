@@ -242,7 +242,7 @@ it('ne laisse pas le jeton en clair dans l’état ni dans la table des exceptio
     $arme = new stdClass();
     $arme->actif = true;
     JetonDeDiagnostic::retrieved(static function () use ($arme): void {
-        if ($arme->actif) {
+        if ($arme->actif === true) {
             throw new RuntimeException('lecture impossible');
         }
     });

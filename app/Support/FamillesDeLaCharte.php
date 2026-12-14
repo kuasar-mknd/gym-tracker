@@ -30,8 +30,7 @@ final class FamillesDeLaCharte
 
     private const string ACCENTS = "L'identité. Fonds, icônes, anneaux — jamais les mots.";
 
-    private const string DEEP = "Les mêmes, calculées contre le pire fond qu'elles rencontrent : un lavis "
-        ."de leur propre accent à 20 %. Elles n'existent que pour porter du texte.";
+    private const string DEEP = "Les mêmes, calculées contre le pire fond qu'elles rencontrent : un lavis de leur propre accent à 20 %. Elles n'existent que pour porter du texte.";
 
     private const string FILL = 'Lues uniquement par les utilitaires appariés, jamais par un composant.';
 
@@ -39,15 +38,13 @@ final class FamillesDeLaCharte
 
     private const string SESSION = 'Le bandeau du tableau de bord, et lui seul.';
 
-    private const string CATEGORIES = 'Huit groupes musculaires. Aucune intention — seulement se '
-        .'distinguer, ce qui se mesure en CIELAB.';
+    private const string CATEGORIES = 'Huit groupes musculaires. Aucune intention — seulement se distinguer, ce qui se mesure en CIELAB.';
 
     private const string PALETTE = 'Seize teintes pour les habitudes. Chacune porte du blanc, par construction.';
 
     private const string PLATES = 'Le code olympique. Une norme extérieure, pas un choix de charte.';
 
-    private const string LOGO = 'Le dessin de public/logo.svg et la tuile de ses icônes. Un dessin fixe, '
-        .'que ses SVG et ses PNG écrivent en clair.';
+    private const string LOGO = 'Le dessin de public/logo.svg et la tuile de ses icônes. Un dessin fixe, que ses SVG et ses PNG écrivent en clair.';
 
     private const string AUTRES = "Aucune famille ne les réclame — c'est en soi une information.";
 

@@ -23,14 +23,14 @@ use Throwable;
  */
 final class TachePlanifiee extends MonitoredScheduledTask
 {
-    #[\Override]
-    protected $table = 'monitored_scheduled_tasks';
-
     public const string A_L_HEURE = "à l'heure";
 
     public const string EN_RETARD = 'en retard';
 
     public const string ECHOUEE = 'échouée';
+
+    #[\Override]
+    protected $table = 'monitored_scheduled_tasks';
 
     public function expressionLisible(): string
     {

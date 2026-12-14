@@ -34,21 +34,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 trait ResolvesOwnerAtRouteBinding
 {
     /**
-     * Le chemin de relations `belongsTo` menant au proprietaire, ex. `workoutLine.workout`.
-     */
-    abstract protected function ownershipPath(): string;
-
-    /**
-     * Les colonnes du proprietaire dont les policies ont besoin, par alias.
-     *
-     * @return array<string, string>
-     */
-    protected function ownershipColumns(): array
-    {
-        return ['owner_user_id' => 'user_id'];
-    }
-
-    /**
      * L'identifiant du proprietaire, ou `null` s'il n'y en a plus.
      *
      * Nul est un etat atteignable et non une anomalie : la chaine peut se
@@ -62,6 +47,44 @@ trait ResolvesOwnerAtRouteBinding
         $value = $this->ownershipValue('owner_user_id');
 
         return is_numeric($value) ? (int) $value : null;
+    }
+
+    /**
+     * @param  mixed  $value
+     * @param  string|null  $field
+     */
+    #[\Override]
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        $subqueries = $this->ownershipSubqueries();
+
+        $model = $this->resolveRouteBindingQuery($this, $value, $field)
+            ->select($this->getTable().'.*')
+            ->addSelect($subqueries)
+            ->first();
+
+        if (! $model instanceof Model) {
+            return null;
+        }
+
+        // Les alias sont une commodite d'autorisation, pas des champs du
+        // modele : ils ne doivent pas ressortir dans une serialisation.
+        return $model->makeHidden(array_keys($subqueries));
+    }
+
+    /**
+     * Le chemin de relations `belongsTo` menant au proprietaire, ex. `workoutLine.workout`.
+     */
+    abstract protected function ownershipPath(): string;
+
+    /**
+     * Les colonnes du proprietaire dont les policies ont besoin, par alias.
+     *
+     * @return array<string, string>
+     */
+    protected function ownershipColumns(): array
+    {
+        return ['owner_user_id' => 'user_id'];
     }
 
     /**
@@ -88,29 +111,6 @@ trait ResolvesOwnerAtRouteBinding
         }
 
         return $this->ownershipValueByRelation($column);
-    }
-
-    /**
-     * @param  mixed  $value
-     * @param  string|null  $field
-     */
-    #[\Override]
-    public function resolveRouteBinding($value, $field = null): ?Model
-    {
-        $subqueries = $this->ownershipSubqueries();
-
-        $model = $this->resolveRouteBindingQuery($this, $value, $field)
-            ->select($this->getTable().'.*')
-            ->addSelect($subqueries)
-            ->first();
-
-        if (! $model instanceof Model) {
-            return null;
-        }
-
-        // Les alias sont une commodite d'autorisation, pas des champs du
-        // modele : ils ne doivent pas ressortir dans une serialisation.
-        return $model->makeHidden(array_keys($subqueries));
     }
 
     /**

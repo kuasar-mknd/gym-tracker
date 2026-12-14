@@ -72,8 +72,6 @@ final class MasqueLesSecrets
 
     /**
      * Chaque motif et sa marque, dans l'ordre où ils s'appliquent.
-     *
-     * @var array<string, string>
      */
     private const array MOTIFS = [
         self::MOTIF_BEARER => 'Bearer [secret]',

@@ -44,24 +44,6 @@ final class ActiveWorkoutService
     }
 
     /**
-     * La séance porte sa clé d'idempotence (#2049) : de quoi reconnaître,
-     * dans le bandeau de la séance en cours, une séance démarrée sans
-     * réponse dont la création attend encore dans la file. Le début vient
-     * avec son décalage (#2159) : sans lui, le bandeau d'une séance commencée
-     * dans la première occurrence de l'heure que le passage à l'heure d'hiver
-     * répète comptait d'abord un écoulé négatif.
-     */
-    private static function chercher(User $user): ?Workout
-    {
-        return $user->workouts()
-            ->select('id', 'name', 'started_at', 'started_at_offset', 'idempotency_key')
-            ->whereNull('ended_at')
-            ->withCount('workoutLines')
-            ->latest('started_at')
-            ->first();
-    }
-
-    /**
      * Oublie la séance en cours du compte quand la transaction ouverte se
      * termine, validée ou annulée, et tout de suite hors transaction (#2108).
      *
@@ -89,6 +71,24 @@ final class ActiveWorkoutService
 
         DB::afterCommit($oublier);
         DB::afterRollBack($oublier);
+    }
+
+    /**
+     * La séance porte sa clé d'idempotence (#2049) : de quoi reconnaître,
+     * dans le bandeau de la séance en cours, une séance démarrée sans
+     * réponse dont la création attend encore dans la file. Le début vient
+     * avec son décalage (#2159) : sans lui, le bandeau d'une séance commencée
+     * dans la première occurrence de l'heure que le passage à l'heure d'hiver
+     * répète comptait d'abord un écoulé négatif.
+     */
+    private static function chercher(User $user): ?Workout
+    {
+        return $user->workouts()
+            ->select('id', 'name', 'started_at', 'started_at_offset', 'idempotency_key')
+            ->whereNull('ended_at')
+            ->withCount('workoutLines')
+            ->latest('started_at')
+            ->first();
     }
 
     /**

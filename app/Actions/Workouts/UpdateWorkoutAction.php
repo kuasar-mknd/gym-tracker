@@ -33,15 +33,12 @@ final class UpdateWorkoutAction
             return $this->enregistrer($workout, $data, $maintenant, false);
         }
 
-        /** @var Workout $close */
-        $close = DemarrerUneSeanceAction::sousLeVerrouDuCompte($workout->user_id, function () use ($workout, $data, $maintenant): Workout {
+        return DemarrerUneSeanceAction::sousLeVerrouDuCompte($workout->user_id, function () use ($workout, $data, $maintenant): Workout {
             // Relue sous le verrou : une autre fin a pu passer depuis la liaison de la séance.
             $workout->refresh();
 
             return $this->enregistrer($workout, $data, $maintenant, true);
         });
-
-        return $close;
     }
 
     /**

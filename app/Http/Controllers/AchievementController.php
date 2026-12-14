@@ -40,7 +40,7 @@ class AchievementController extends Controller
      * @param  Collection<int, Achievement>  $userAchievements  Les succès déjà débloqués, indexés par identifiant.
      * @return array<string, mixed>
      */
-    private function formatAchievement(Achievement $achievement, $userAchievements): array
+    private function formatAchievement(Achievement $achievement, Collection $userAchievements): array
     {
         $userAchievement = $userAchievements->get($achievement->id);
 

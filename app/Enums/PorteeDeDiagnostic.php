@@ -22,16 +22,12 @@ enum PorteeDeDiagnostic: string
 
     /**
      * Les portées qui ouvrent une source, dans l'ordre où le résumé les rend.
-     *
-     * @var list<self>
      */
     public const array SOURCES = [self::Sante, self::Exceptions, self::Files, self::ErreursNavigateur, self::NavigationsLentes];
 
     /**
      * Les portées du premier jeton, que le propriétaire a retenues : la page
      * de l'aperçu les coche d'abord.
-     *
-     * @var list<self>
      */
     public const array PREMIERES = [self::Sante, self::Exceptions];
 }

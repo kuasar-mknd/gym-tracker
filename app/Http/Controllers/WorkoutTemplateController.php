@@ -144,21 +144,6 @@ class WorkoutTemplateController extends Controller
     }
 
     /**
-     * Les plafonds que le formulaire d'un modèle applique avant d'envoyer : ceux
-     * d'un modèle, et ceux d'une série pour les répétitions et le poids. Ce sont
-     * ceux que ses requêtes valident (`BorneLesSeriesDuGabarit`).
-     *
-     * @return array{bornesDuModele: array{exercices: int, seriesParExercice: int}, bornesDUneSerie: array{weight: int, reps: int, distance_km: int, duration_seconds: int}}
-     */
-    private function bornesDuFormulaire(): array
-    {
-        return [
-            'bornesDuModele' => WorkoutTemplate::bornes(),
-            'bornesDUneSerie' => Set::bornes(),
-        ];
-    }
-
-    /**
      * Le travail revient à UpdateWorkoutTemplateAction, qui reconstruit les
      * lignes depuis l'état final soumis — la même action que le contrôleur API.
      */
@@ -175,5 +160,20 @@ class WorkoutTemplateController extends Controller
         $updateWorkoutTemplateAction->execute($template, $donneesValidees);
 
         return redirect()->route('templates.index');
+    }
+
+    /**
+     * Les plafonds que le formulaire d'un modèle applique avant d'envoyer : ceux
+     * d'un modèle, et ceux d'une série pour les répétitions et le poids. Ce sont
+     * ceux que ses requêtes valident (`BorneLesSeriesDuGabarit`).
+     *
+     * @return array{bornesDuModele: array{exercices: int, seriesParExercice: int}, bornesDUneSerie: array{weight: int, reps: int, distance_km: int, duration_seconds: int}}
+     */
+    private function bornesDuFormulaire(): array
+    {
+        return [
+            'bornesDuModele' => WorkoutTemplate::bornes(),
+            'bornesDUneSerie' => Set::bornes(),
+        ];
     }
 }

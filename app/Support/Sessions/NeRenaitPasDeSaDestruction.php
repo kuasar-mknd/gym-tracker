@@ -104,21 +104,6 @@ trait NeRenaitPasDeSaDestruction
         return parent::start();
     }
 
-    /**
-     * Lit la session au magasin, comme Laravel, et retient s'il la tenait.
-     *
-     * @return array<array-key, mixed>
-     */
-    #[\Override]
-    protected function readFromHandler(): array
-    {
-        $donnees = parent::readFromHandler();
-
-        $this->lueAuMagasin = $donnees !== [];
-
-        return $donnees;
-    }
-
     #[\Override]
     public function aEteLueAuMagasin(): bool
     {
@@ -166,5 +151,20 @@ trait NeRenaitPasDeSaDestruction
         $this->getHandler()->destroy($this->getId());
 
         return false;
+    }
+
+    /**
+     * Lit la session au magasin, comme Laravel, et retient s'il la tenait.
+     *
+     * @return array<array-key, mixed>
+     */
+    #[\Override]
+    protected function readFromHandler(): array
+    {
+        $donnees = parent::readFromHandler();
+
+        $this->lueAuMagasin = $donnees !== [];
+
+        return $donnees;
     }
 }

@@ -65,11 +65,6 @@ abstract class DiagnosticController extends Controller
         return $this->refus(404, 'introuvable');
     }
 
-    private function refus(int $statut, string $erreur): Response
-    {
-        return new Response((string) json_encode(['erreur' => $erreur, 'note' => EnveloppeDeDiagnostic::NOTE], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $statut, ['Content-Type' => 'application/json']);
-    }
-
     protected function repondre(Request $request, EnveloppeRendue $rendue): Response
     {
         $corps = $rendue->json();
@@ -79,6 +74,11 @@ abstract class DiagnosticController extends Controller
         $this->poser($request, ExigeUnJetonDeDiagnostic::ELEMENTS, count($rendue->enveloppe['donnees']));
 
         return new Response($corps, 200, ['Content-Type' => 'application/json']);
+    }
+
+    private function refus(int $statut, string $erreur): Response
+    {
+        return new Response((string) json_encode(['erreur' => $erreur, 'note' => EnveloppeDeDiagnostic::NOTE], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $statut, ['Content-Type' => 'application/json']);
     }
 
     /**

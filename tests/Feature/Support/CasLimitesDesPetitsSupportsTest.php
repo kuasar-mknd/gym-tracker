@@ -44,7 +44,7 @@ it('ne touche pas a un journal qui n est pas un Monolog', function (): void {
     $nul = new NullLogger();
     $journal = new Logger($nul);
 
-    (new JournalSansAdresse())($journal);
+    new JournalSansAdresse()($journal);
 
     expect($journal->getLogger())->toBe($nul);
 });

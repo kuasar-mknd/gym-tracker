@@ -72,6 +72,12 @@ final readonly class DemarrerUneSeanceAction
      */
     public const int ATTENTE_DU_VERROU = 10;
 
+    public function __construct(
+        private CreateWorkoutAction $creerUneSeance,
+        private CreateWorkoutFromTemplateAction $lancerUnModele,
+    ) {
+    }
+
     /**
      * Le verrou des séances d'un compte : le démarrage et la fin le prennent,
      * et passent ainsi l'un après l'autre (#2049). Celui du compte seulement :
@@ -111,12 +117,6 @@ final readonly class DemarrerUneSeanceAction
         }
     }
 
-    public function __construct(
-        private CreateWorkoutAction $creerUneSeance,
-        private CreateWorkoutFromTemplateAction $lancerUnModele,
-    ) {
-    }
-
     /**
      * La séance que ce démarrage désigne : celle de la clé si le compte en a
      * une, sinon une séance neuve.
@@ -135,10 +135,7 @@ final readonly class DemarrerUneSeanceAction
         $maintenant = now();
         $debut = Workout::debutBorne($ageDuGeste, $maintenant);
 
-        /** @var Workout $seance */
-        $seance = self::sousLeVerrouDuCompte($user->id, fn (): Workout => $this->sousLeVerrou($user, $cle, $modele, $debut, $nom));
-
-        return $seance;
+        return self::sousLeVerrouDuCompte($user->id, fn (): Workout => $this->sousLeVerrou($user, $cle, $modele, $debut, $nom));
     }
 
     /**

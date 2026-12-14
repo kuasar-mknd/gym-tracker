@@ -36,7 +36,7 @@ final class FetchCalendarEventsAction
 
     /**
      * @param  array<int, mixed>  $workoutIds
-     * @return array<int, array<int, string>>
+     * @return array<array-key, array<int, string>>
      */
     protected function getWorkoutPreviews(array $workoutIds): array
     {
@@ -65,15 +65,14 @@ final class FetchCalendarEventsAction
             ->whereIn('id', $lignes->pluck('exercise_id')->unique()->all())
             ->pluck('name', 'id');
 
-        /** @var array<int, array<int, string>> */
         return $lignes
             ->groupBy('workout_id')
             ->map(fn (\Illuminate\Support\Collection $duJour): array => $duJour
                 ->take(3)
                 ->map(fn (object $workoutLine): string => $noms[$workoutLine->exercise_id] ?? '')
                 ->values()
-                ->toArray())
-            ->toArray();
+                ->all())
+            ->all();
     }
 
     /*

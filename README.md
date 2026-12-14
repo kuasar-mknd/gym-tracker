@@ -56,7 +56,7 @@ cp .env.example .env
 - `./vendor/bin/sail bin pint` formate le code.
 - `./vendor/bin/sail php vendor/bin/phpstan analyse --memory-limit=2G` : analyse statique, `level: max`.
 - `./vendor/bin/sail php vendor/bin/rector process --dry-run` : modernisation en attente.
-- `./vendor/bin/sail php vendor/bin/phpinsights analyse --no-interaction --min-quality=90 --min-complexity=90 --min-architecture=90 --min-style=90` : qualité aux seuils de la CI.
+- `./vendor/bin/sail php vendor/bin/phpinsights analyse --no-interaction --min-quality=94 --min-complexity=90 --min-architecture=91 --min-style=97` : qualité aux seuils de la CI.
 
 ## Qualité
 

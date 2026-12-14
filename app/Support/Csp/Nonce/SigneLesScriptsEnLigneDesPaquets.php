@@ -39,8 +39,6 @@ final class SigneLesScriptsEnLigneDesPaquets
     /**
      * Les dossiers, relatifs à la racine du dépôt, dont les gabarits sont
      * signés.
-     *
-     * @var list<string>
      */
     private const array DOSSIERS_SIGNES = [
         'vendor/filament/',
@@ -61,8 +59,6 @@ final class SigneLesScriptsEnLigneDesPaquets
      *
      * N'y ajouter jamais un appel qui mêle à ses balises une donnée de la
      * requête : tout ce qu'il rend serait signé.
-     *
-     * @var list<string>
      */
     private const array BALISES_ECRITES_PAR_DU_PHP = [
         'FilamentExceptions::renderJs()',

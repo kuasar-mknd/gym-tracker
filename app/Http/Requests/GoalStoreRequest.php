@@ -128,6 +128,49 @@ class GoalStoreRequest extends FormRequest
     }
 
     /**
+     * Le départ est arrivé vide : il vaut 0 pour les règles, mais une
+     * mensuration le prend à sa dernière mesure.
+     */
+    public function departEtaitVide(): bool
+    {
+        return $this->departEtaitVide;
+    }
+
+    /**
+     * Une échéance envoyée avec un décalage désigne le jour de Paris de cet
+     * instant, et c'est ce jour que `after:today` doit juger (#1952).
+     *
+     * Un départ envoyé vide vaut 0, à la création comme à la modification : le
+     * formulaire de l'application présente le champ comme facultatif et
+     * affiche 0 quand il est vide. Seule la création le ramenait à 0, dans le
+     * contrôleur ; la modification le transmettait nul à une colonne qui le
+     * refuse, et répondait 500 sans rien enregistrer (#2165). Ramené avant les
+     * règles, il vaut aussi 0 pour la borne de la cible.
+     */
+    #[\Override]
+    protected function prepareForValidation(): void
+    {
+        $this->ramenerLesJoursAuFuseauDeLApplication(['deadline']);
+
+        /*
+         * La période ne sert qu'à la fréquence : un objectif qui change de type
+         * ne garde pas la sienne. Et le départ d'un objectif « par semaine »
+         * est zéro, la semaine repartant de zéro chaque lundi : il ne se tape
+         * pas, et la cible se juge contre lui.
+         */
+        if ($this->input('type') !== GoalType::Frequency->value) {
+            $this->merge(['period' => GoalPeriod::Total->value]);
+        } elseif ($this->estHebdomadaire()) {
+            $this->merge(['start_value' => 0]);
+        }
+
+        if ($this->has('start_value') && $this->estVide($this->input('start_value'))) {
+            $this->departEtaitVide = true;
+            $this->merge(['start_value' => 0]);
+        }
+    }
+
+    /**
      * Un objectif de fréquence « par semaine » : la période envoyée, ou à
      * défaut celle de l'objectif qu'on modifie.
      */
@@ -169,49 +212,6 @@ class GoalStoreRequest extends FormRequest
         }
 
         return $goal->deadline?->format('Y-m-d') === $submitted;
-    }
-
-    /**
-     * Une échéance envoyée avec un décalage désigne le jour de Paris de cet
-     * instant, et c'est ce jour que `after:today` doit juger (#1952).
-     *
-     * Un départ envoyé vide vaut 0, à la création comme à la modification : le
-     * formulaire de l'application présente le champ comme facultatif et
-     * affiche 0 quand il est vide. Seule la création le ramenait à 0, dans le
-     * contrôleur ; la modification le transmettait nul à une colonne qui le
-     * refuse, et répondait 500 sans rien enregistrer (#2165). Ramené avant les
-     * règles, il vaut aussi 0 pour la borne de la cible.
-     */
-    #[\Override]
-    protected function prepareForValidation(): void
-    {
-        $this->ramenerLesJoursAuFuseauDeLApplication(['deadline']);
-
-        /*
-         * La période ne sert qu'à la fréquence : un objectif qui change de type
-         * ne garde pas la sienne. Et le départ d'un objectif « par semaine »
-         * est zéro, la semaine repartant de zéro chaque lundi : il ne se tape
-         * pas, et la cible se juge contre lui.
-         */
-        if ($this->input('type') !== GoalType::Frequency->value) {
-            $this->merge(['period' => GoalPeriod::Total->value]);
-        } elseif ($this->estHebdomadaire()) {
-            $this->merge(['start_value' => 0]);
-        }
-
-        if ($this->has('start_value') && $this->estVide($this->input('start_value'))) {
-            $this->departEtaitVide = true;
-            $this->merge(['start_value' => 0]);
-        }
-    }
-
-    /**
-     * Le départ est arrivé vide : il vaut 0 pour les règles, mais une
-     * mensuration le prend à sa dernière mesure.
-     */
-    public function departEtaitVide(): bool
-    {
-        return $this->departEtaitVide;
     }
 
     /**

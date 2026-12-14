@@ -39,7 +39,6 @@ final class ProjectionDesExceptions
     /** Le plus grand identifiant qu'un curseur admet, sous la capacité d'un entier de la base. */
     public const int IDENTIFIANT_AU_PLUS = 999_999_999_999_999_999;
 
-    /** @var list<string> */
     public const array METHODES = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
 
     /**

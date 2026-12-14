@@ -118,6 +118,22 @@ final class ErreurNavigateur extends Model
         return "erreurs-navigateur:{$compte}:{$empreinte}";
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Trente jours suffisent à comprendre une panne.
+     *
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        return self::query()->where('created_at', '<=', now()->subDays(30));
+    }
+
     /**
      * Une ligne de l'heure en cours effacée du panneau rend sa clé de
      * regroupement : l'erreur qui se reproduit dans l'heure s'écrit de
@@ -138,22 +154,6 @@ final class ErreurNavigateur extends Model
                 Cache::forget(self::cleDuRegroupement($erreur->user_id, $erreur->empreinte));
             }
         });
-    }
-
-    /** @return BelongsTo<User, $this> */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
-
-    /**
-     * Trente jours suffisent à comprendre une panne.
-     *
-     * @return Builder<static>
-     */
-    public function prunable(): Builder
-    {
-        return self::query()->where('created_at', '<=', now()->subDays(30));
     }
 
     /** @return array<string, string> */

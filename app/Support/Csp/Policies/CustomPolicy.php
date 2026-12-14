@@ -78,33 +78,6 @@ class CustomPolicy extends Basic
     }
 
     /**
-     * Une page du panneau. Pour un panneau inconnu, `getPanel()` rend null, ce
-     * que sa façade dit depuis Filament 5.11.1 : aucune page n'en est alors
-     * une, plutôt qu'un chemin vide qui ferait de `*` le motif de toute
-     * l'application.
-     */
-    private function estUnePageDuPanneau(): bool
-    {
-        $panneau = Filament::getPanel('admin');
-
-        return $panneau !== null && request()->is($panneau->getPath().'*');
-    }
-
-    /**
-     * Horizon monte un composant Vue sans gabarit ni rendu : Vue compile alors
-     * le contenu de `#horizon` à l'exécution, avec new Function, et sans
-     * 'unsafe-eval' le tableau de bord restait vide en production (#1921).
-     * Pulse l'a déjà, par sa propre politique. Le chemin exact ou ses sous-pages,
-     * pas un voisin qui en partagerait le préfixe.
-     */
-    private function estUnePageDeHorizon(): bool
-    {
-        $chemin = trim(config()->string('horizon.path', 'horizon'), '/');
-
-        return $chemin !== '' && request()->is($chemin, $chemin.'/*');
-    }
-
-    /**
      * Les seules sources d'une autre origine que la politique admet, les
      * services push des navigateurs, chacune avec sa raison dans
      * `LaCspNOuvreAucuneAutreOrigineTest`, qui refuse toute autre.
@@ -129,5 +102,32 @@ class CustomPolicy extends Basic
             ->add(Directive::CONNECT, 'https://fcm.googleapis.com')
             ->add(Directive::CONNECT, 'https://updates.push.apple.com')
             ->add(Directive::CONNECT, 'https://*.notify.windows.com');
+    }
+
+    /**
+     * Une page du panneau. Pour un panneau inconnu, `getPanel()` rend null, ce
+     * que sa façade dit depuis Filament 5.11.1 : aucune page n'en est alors
+     * une, plutôt qu'un chemin vide qui ferait de `*` le motif de toute
+     * l'application.
+     */
+    private function estUnePageDuPanneau(): bool
+    {
+        $panneau = Filament::getPanel('admin');
+
+        return $panneau !== null && request()->is($panneau->getPath().'*');
+    }
+
+    /**
+     * Horizon monte un composant Vue sans gabarit ni rendu : Vue compile alors
+     * le contenu de `#horizon` à l'exécution, avec new Function, et sans
+     * 'unsafe-eval' le tableau de bord restait vide en production (#1921).
+     * Pulse l'a déjà, par sa propre politique. Le chemin exact ou ses sous-pages,
+     * pas un voisin qui en partagerait le préfixe.
+     */
+    private function estUnePageDeHorizon(): bool
+    {
+        $chemin = trim(config()->string('horizon.path', 'horizon'), '/');
+
+        return $chemin !== '' && request()->is($chemin, $chemin.'/*');
     }
 }

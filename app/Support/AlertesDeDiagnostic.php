@@ -158,6 +158,14 @@ final class AlertesDeDiagnostic
         $this->marquerLaPresentation($marque, $this->alerterDUnJetonMort($jeton, $maintenant));
     }
 
+    public function debitDepasse(JetonDeDiagnostic $jeton): void
+    {
+        $this->sansLever(fn (): bool => $this->envoyerSiLesCreneauxSontLibres(
+            [['diagnostic:alerte:debit:'.$jeton->identifiant, self::SECONDES_ENTRE_DEUX_DEBITS_DEPASSES]],
+            new AlerteDeDiagnostic(EvenementDAlerteDeDiagnostic::DebitDepasse, [self::fin($jeton)]),
+        ));
+    }
+
     private function presentationDejaVueCetteMinute(string $marque): bool
     {
         return JournalDuDiagnostic::lEcritureSeraitEnSql() && rescue(static fn (): bool => MagasinDurable::depot()->has($marque), false, true);
@@ -192,14 +200,6 @@ final class AlertesDeDiagnostic
                 new AlerteDeDiagnostic(EvenementDAlerteDeDiagnostic::JetonInvalidePresente, [self::fin($jeton)]),
             );
         }) === true;
-    }
-
-    public function debitDepasse(JetonDeDiagnostic $jeton): void
-    {
-        $this->sansLever(fn (): bool => $this->envoyerSiLesCreneauxSontLibres(
-            [['diagnostic:alerte:debit:'.$jeton->identifiant, self::SECONDES_ENTRE_DEUX_DEBITS_DEPASSES]],
-            new AlerteDeDiagnostic(EvenementDAlerteDeDiagnostic::DebitDepasse, [self::fin($jeton)]),
-        ));
     }
 
     /**

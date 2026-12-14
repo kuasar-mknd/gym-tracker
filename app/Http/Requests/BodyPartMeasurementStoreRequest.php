@@ -20,6 +20,39 @@ class BodyPartMeasurementStoreRequest extends FormRequest
     }
 
     /**
+     * `bail` devant la date : sans lui, `before_or_equal:today` comparait
+     * aussi une valeur que `date` refuse, et Carbon levait une erreur 500 sur
+     * un nombre trop grand (#2071).
+     *
+     * @return array<string, array<int, DateQueSaColonneTient|string>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'part' => ['required', 'string', 'max:50'],
+            'value' => ['required', 'numeric', 'min:0', 'max:999.99'],
+            'unit' => ['required', 'string', 'in:cm,in'],
+            'measured_at' => ['bail', 'required', 'date', DateQueSaColonneTient::date(), 'before_or_equal:today'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    /**
+     * La borne haute d'une mesure est décimale : le message par défaut la
+     * recopiait avec le point anglais (« 999.99 »), là où l'application écrit
+     * 999,99 (#1975).
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    public function messages(): array
+    {
+        return [
+            'value.max' => 'Une mesure ne dépasse pas 999,99.',
+        ];
+    }
+
+    /**
      * Une date envoyée avec un décalage désigne le jour de Paris de cet instant,
      * et c'est ce jour que `before_or_equal:today` doit juger (#1952).
      *
@@ -80,43 +113,13 @@ class BodyPartMeasurementStoreRequest extends FormRequest
      */
     private function leCompteSuitLaClef(string $clef): bool
     {
-        return $this->leCompteMesureDejaLaPartie($clef)
-            || $this->user('web')?->goals()
-                ->where('type', GoalType::Measurement)
-                ->where('measurement_type', $clef)
-                ->exists() === true;
-    }
+        if ($this->leCompteMesureDejaLaPartie($clef)) {
+            return true;
+        }
 
-    /**
-     * `bail` devant la date : sans lui, `before_or_equal:today` comparait
-     * aussi une valeur que `date` refuse, et Carbon levait une erreur 500 sur
-     * un nombre trop grand (#2071).
-     *
-     * @return array<string, array<int, DateQueSaColonneTient|string>|string>
-     */
-    public function rules(): array
-    {
-        return [
-            'part' => ['required', 'string', 'max:50'],
-            'value' => ['required', 'numeric', 'min:0', 'max:999.99'],
-            'unit' => ['required', 'string', 'in:cm,in'],
-            'measured_at' => ['bail', 'required', 'date', DateQueSaColonneTient::date(), 'before_or_equal:today'],
-            'notes' => ['nullable', 'string', 'max:500'],
-        ];
-    }
-
-    /**
-     * La borne haute d'une mesure est décimale : le message par défaut la
-     * recopiait avec le point anglais (« 999.99 »), là où l'application écrit
-     * 999,99 (#1975).
-     *
-     * @return array<string, string>
-     */
-    #[\Override]
-    public function messages(): array
-    {
-        return [
-            'value.max' => 'Une mesure ne dépasse pas 999,99.',
-        ];
+        return $this->user('web')?->goals()
+            ->where('type', GoalType::Measurement)
+            ->where('measurement_type', $clef)
+            ->exists() === true;
     }
 }

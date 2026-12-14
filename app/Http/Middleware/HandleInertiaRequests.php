@@ -105,6 +105,94 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Fait sortir la page d'invité de cette requête comme une page de compte :
+     * document en `no-store` (`handle()`), et historique chiffré là où le
+     * navigateur sait chiffrer (`leNavigateurPeutChiffrer()`). À appeler avant
+     * `Inertia::render()`, qui lit le chiffrement en construisant la page.
+     *
+     * La page d'un lien de réinitialisation qui vaut porte le lien lui-même,
+     * le jeton et l'adresse chiffrée (`NewPasswordController::create()`) :
+     * sans cela, l'historique du navigateur les garderait en clair dans
+     * l'état de la page, et le cache HTTP le document qui les porte. Elle ne
+     * porte pas l'adresse du compte, que la personne saisit.
+     */
+    public static function traiterCommeUnePageDeCompte(Request $request): void
+    {
+        $request->attributes->set(self::PAGE_QUI_PORTE_UN_COMPTE, true);
+
+        if (self::leNavigateurPeutChiffrer($request)) {
+            Inertia::encryptHistory();
+        }
+    }
+
+    /**
+     * Rend la consigne `clearHistory` à la page complète qui suit un 409 de
+     * changement de version (#1965, #1967).
+     *
+     * Inertia retire la consigne de la session dès que le contrôleur construit
+     * la page, puis le middleware remplace cette page par le 409 quand la
+     * visite annonce une autre version d'actifs, ce que fait la première
+     * navigation après chaque mise à jour du worker (`perimee`). Sans ceci, la
+     * page complète qu'Inertia charge ensuite ne la portait plus, et une session
+     * terminée ailleurs laissait sa clé dans l'onglet.
+     */
+    #[\Override]
+    public function onVersionChange(Request $request, Response $response): Response
+    {
+        if ($this->laPageJetaitLaCle($response)) {
+            Inertia::clearHistory();
+        }
+
+        return parent::onVersionChange($request, $response);
+    }
+
+    /**
+     * Les props que chaque page porte.
+     *
+     * `auth` et `flash` sont des fermetures (#2148, étape 3b) : Inertia ne les
+     * résout que pour une réponse qui les porte. En valeurs, chaque requête du
+     * groupe `web` lisait le compte des notifications non lues, le dernier
+     * badge et la séance en cours, redirections d'écriture, routes JSON et
+     * réponses partielles qui ne les demandent pas comprises, pour les jeter
+     * ensuite. `auth` reste partagé sur toute page, invité compris, où il vaut
+     * `['user' => null]` : la garde de l'historique y lit le titulaire.
+     * Jamais `Inertia::once()` : d'autres écrivains changent `auth` (travaux
+     * en file, autre appareil), et un flash ne vaut qu'une fois. Pour un
+     * préchargement, le flash est vide : `handle()` l'a masqué
+     * (`masquerLeFlashDUnPrechargement()`, décision D2 de #2148).
+     *
+     * @return array<string, mixed>
+     */
+    #[\Override]
+    public function share(Request $request): array
+    {
+        return [
+            ...parent::share($request),
+            'auth' => fn (): array => [
+                'user' => $this->getUserData($request),
+            ],
+            'flash' => fn (): array => [
+                'success' => $request->hasSession() ? $request->session()->get('success') : null,
+                'error' => $request->hasSession() ? $request->session()->get('error') : null,
+            ],
+            // La CI construit son environnement Dusk avec APP_ENV=testing, mais
+            // .env.dusk.local garde APP_ENV=local : le seul test d'environnement
+            // tenait donc en CI et lâchait sans bruit en local — où l'overlay de
+            // célébration que ce drapeau existe pour taire se déclenchait en
+            // plein test et avalait les clics. Le drapeau explicite met les deux
+            // exécutions d'accord.
+            'is_testing' => app()->environment('testing') || config('app.running_browser_tests') === true,
+            // Accompagne la route /__dev-login. Le serveur est le
+            // seul à savoir qu'il est en local : import.meta.env.DEV vaut false
+            // dans un build de production, que le serveur local sert quand même.
+            'is_local' => app()->environment('local'),
+            'social_login_enabled' => $this->configuredSocialProviders(),
+            'pending_migrations' => $this->pendingMigrationCount(),
+            'vapidPublicKey' => config('webpush.vapid.public_key'),
+        ];
+    }
+
+    /**
      * Retire de la session, le temps de la réponse, ce qu'une requête
      * précédente y a laissé à la page suivante, quand cette requête est un
      * préchargement (#2148, décision D2 du propriétaire : flash vide).
@@ -156,27 +244,6 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * Fait sortir la page d'invité de cette requête comme une page de compte :
-     * document en `no-store` (`handle()`), et historique chiffré là où le
-     * navigateur sait chiffrer (`leNavigateurPeutChiffrer()`). À appeler avant
-     * `Inertia::render()`, qui lit le chiffrement en construisant la page.
-     *
-     * La page d'un lien de réinitialisation qui vaut porte le lien lui-même,
-     * le jeton et l'adresse chiffrée (`NewPasswordController::create()`) :
-     * sans cela, l'historique du navigateur les garderait en clair dans
-     * l'état de la page, et le cache HTTP le document qui les porte. Elle ne
-     * porte pas l'adresse du compte, que la personne saisit.
-     */
-    public static function traiterCommeUnePageDeCompte(Request $request): void
-    {
-        $request->attributes->set(self::PAGE_QUI_PORTE_UN_COMPTE, true);
-
-        if (self::leNavigateurPeutChiffrer($request)) {
-            Inertia::encryptHistory();
-        }
-    }
-
-    /**
      * Pose `clearHistory` dès que la session ne sert plus le titulaire qu'elle
      * servait : un autre compte, un invité, ou personne encore (#1965).
      *
@@ -218,27 +285,6 @@ class HandleInertiaRequests extends Middleware
         $session->put(self::TITULAIRE_DE_L_HISTORIQUE, $titulaire);
 
         Inertia::clearHistory();
-    }
-
-    /**
-     * Rend la consigne `clearHistory` à la page complète qui suit un 409 de
-     * changement de version (#1965, #1967).
-     *
-     * Inertia retire la consigne de la session dès que le contrôleur construit
-     * la page, puis le middleware remplace cette page par le 409 quand la
-     * visite annonce une autre version d'actifs, ce que fait la première
-     * navigation après chaque mise à jour du worker (`perimee`). Sans ceci, la
-     * page complète qu'Inertia charge ensuite ne la portait plus, et une session
-     * terminée ailleurs laissait sa clé dans l'onglet.
-     */
-    #[\Override]
-    public function onVersionChange(Request $request, Response $response): Response
-    {
-        if ($this->laPageJetaitLaCle($response)) {
-            Inertia::clearHistory();
-        }
-
-        return parent::onVersionChange($request, $response);
     }
 
     /**
@@ -286,52 +332,6 @@ class HandleInertiaRequests extends Middleware
         return $hote === 'localhost'
             || str_ends_with($hote, '.localhost')
             || IpUtils::checkIp($hote, ['127.0.0.0/8', '::1']);
-    }
-
-    /**
-     * Les props que chaque page porte.
-     *
-     * `auth` et `flash` sont des fermetures (#2148, étape 3b) : Inertia ne les
-     * résout que pour une réponse qui les porte. En valeurs, chaque requête du
-     * groupe `web` lisait le compte des notifications non lues, le dernier
-     * badge et la séance en cours, redirections d'écriture, routes JSON et
-     * réponses partielles qui ne les demandent pas comprises, pour les jeter
-     * ensuite. `auth` reste partagé sur toute page, invité compris, où il vaut
-     * `['user' => null]` : la garde de l'historique y lit le titulaire.
-     * Jamais `Inertia::once()` : d'autres écrivains changent `auth` (travaux
-     * en file, autre appareil), et un flash ne vaut qu'une fois. Pour un
-     * préchargement, le flash est vide : `handle()` l'a masqué
-     * (`masquerLeFlashDUnPrechargement()`, décision D2 de #2148).
-     *
-     * @return array<string, mixed>
-     */
-    #[\Override]
-    public function share(Request $request): array
-    {
-        return [
-            ...parent::share($request),
-            'auth' => fn (): array => [
-                'user' => $this->getUserData($request),
-            ],
-            'flash' => fn (): array => [
-                'success' => $request->hasSession() ? $request->session()->get('success') : null,
-                'error' => $request->hasSession() ? $request->session()->get('error') : null,
-            ],
-            // La CI construit son environnement Dusk avec APP_ENV=testing, mais
-            // .env.dusk.local garde APP_ENV=local : le seul test d'environnement
-            // tenait donc en CI et lâchait sans bruit en local — où l'overlay de
-            // célébration que ce drapeau existe pour taire se déclenchait en
-            // plein test et avalait les clics. Le drapeau explicite met les deux
-            // exécutions d'accord.
-            'is_testing' => app()->environment('testing') || config('app.running_browser_tests') === true,
-            // Accompagne la route /__dev-login. Le serveur est le
-            // seul à savoir qu'il est en local : import.meta.env.DEV vaut false
-            // dans un build de production, que le serveur local sert quand même.
-            'is_local' => app()->environment('local'),
-            'social_login_enabled' => $this->configuredSocialProviders(),
-            'pending_migrations' => $this->pendingMigrationCount(),
-            'vapidPublicKey' => config('webpush.vapid.public_key'),
-        ];
     }
 
     /**

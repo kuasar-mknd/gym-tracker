@@ -34,6 +34,12 @@ class WorkoutTemplate extends Model
      */
     public const int SERIES_MAX_PAR_EXERCICE = 50;
 
+    #[\Override]
+    protected $fillable = [
+        'name',
+        'description',
+    ];
+
     /**
      * Les plafonds d'un modèle, que son formulaire reçoit pour ne pas
      * proposer d'ajouter un exercice ou une série que la requête refuserait.
@@ -84,12 +90,6 @@ class WorkoutTemplate extends Model
     {
         return "modele-serie:{$rangLigne}:{$rangSerie}";
     }
-
-    #[\Override]
-    protected $fillable = [
-        'name',
-        'description',
-    ];
 
     /**
      * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\WorkoutTemplateLine, $this>

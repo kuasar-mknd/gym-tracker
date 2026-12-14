@@ -136,10 +136,15 @@ final class ExceptionDUnJobEchoue
      */
     private static function connue(?string $classe): bool
     {
-        return $classe !== null && (
-            class_exists($classe, false)
-            || array_any(ClassLoader::getRegisteredLoaders(), static fn (ClassLoader $chargeur): bool => $chargeur->findFile($classe) !== false)
-        );
+        if ($classe === null) {
+            return false;
+        }
+
+        if (class_exists($classe, false)) {
+            return true;
+        }
+
+        return array_any(ClassLoader::getRegisteredLoaders(), static fn (ClassLoader $chargeur): bool => $chargeur->findFile($classe) !== false);
     }
 
     /**

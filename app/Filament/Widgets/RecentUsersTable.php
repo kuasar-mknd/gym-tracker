@@ -12,6 +12,12 @@ use Filament\Widgets\TableWidget;
 
 class RecentUsersTable extends TableWidget
 {
+    #[\Override]
+    protected static ?int $sort = 3;
+
+    #[\Override]
+    protected int|string|array $columnSpan = 'full';
+
     /**
      * Ces encarts montrent des comptes (noms, adresses, effectifs) : ils
      * suivent la capacité qui ouvre la liste des utilisateurs.
@@ -21,12 +27,6 @@ class RecentUsersTable extends TableWidget
     {
         return Filament::auth()->user()?->can('ViewAny:User') === true;
     }
-
-    #[\Override]
-    protected static ?int $sort = 3;
-
-    #[\Override]
-    protected int|string|array $columnSpan = 'full';
 
     /**
      * Les dix derniers inscrits parmi les comptes ouverts, par date

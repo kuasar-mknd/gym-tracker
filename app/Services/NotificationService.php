@@ -54,17 +54,6 @@ final class NotificationService
     }
 
     /**
-     * Clear the notification-related cache for a user.
-     */
-    private static function chercherTrophee(User $user): ?Notification
-    {
-        return $user->unreadNotifications()
-            ->where('type', \App\Notifications\AchievementUnlocked::class)
-            ->latest()
-            ->first();
-    }
-
-    /**
      * @param  class-string|null  $notification  Le type envoye, s'il est connu.
      */
     public function clearCache(User $user, ?string $notification = null): void
@@ -80,6 +69,17 @@ final class NotificationService
         if ($notification === null || $notification === \App\Notifications\AchievementUnlocked::class) {
             Cache::forget($this->getLatestAchievementCacheKey($user));
         }
+    }
+
+    /**
+     * Clear the notification-related cache for a user.
+     */
+    private static function chercherTrophee(User $user): ?Notification
+    {
+        return $user->unreadNotifications()
+            ->where('type', \App\Notifications\AchievementUnlocked::class)
+            ->latest()
+            ->first();
     }
 
     private function getUnreadCountCacheKey(User $user): string
