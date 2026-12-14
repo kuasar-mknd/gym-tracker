@@ -53,7 +53,7 @@ class AdminFactory extends Factory
              * l'enrôlement. `sansDoubleAuthentification()` rend celui qui n'y
              * est pas encore passé.
              */
-            'app_authentication_secret' => (new Google2FA())->generateSecretKey(),
+            'app_authentication_secret' => new Google2FA()->generateSecretKey(),
         ];
     }
 
