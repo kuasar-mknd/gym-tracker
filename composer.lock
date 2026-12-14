@@ -17386,12 +17386,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Roave/SecurityAdvisories.git",
-                "reference": "99675616c37339f4f8e26c7114b746b967e2da85"
+                "reference": "7ce6c4d700dbc156cd5c2b36d14b88b195f2771c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/99675616c37339f4f8e26c7114b746b967e2da85",
-                "reference": "99675616c37339f4f8e26c7114b746b967e2da85",
+                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/7ce6c4d700dbc156cd5c2b36d14b88b195f2771c",
+                "reference": "7ce6c4d700dbc156cd5c2b36d14b88b195f2771c",
                 "shasum": ""
             },
             "conflict": {
@@ -18068,7 +18068,7 @@
                 "padraic/humbug_get_contents": "<1.1.2",
                 "pagarme/pagarme-php": "<3",
                 "pagekit/pagekit": "<=1.0.18",
-                "pagemachine/typo3-formlog": "<2.6.3",
+                "pagemachine/typo3-formlog": "<2.4.11|>=2.5,<2.6.3",
                 "paragonie/ecc": "<2.0.1",
                 "paragonie/halite": ">=5,<5.1.5",
                 "paragonie/random_compat": "<2",
@@ -18627,8 +18627,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-12T16:33:27+00:00",
-            "published-time": "2026-12-12T16:33:32+00:00"
+            "time": "2026-12-14T10:29:30+00:00",
+            "published-time": "2026-12-14T10:29:35+00:00"
         },
         {
             "name": "sebastian/cli-parser",
