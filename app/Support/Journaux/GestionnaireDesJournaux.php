@@ -23,7 +23,7 @@ class GestionnaireDesJournaux extends LogManager
         $journal = parent::createEmergencyLogger();
 
         if ($journal instanceof Logger) {
-            (new JournalSansAdresse())($journal);
+            new JournalSansAdresse()($journal);
         }
 
         return $journal;
