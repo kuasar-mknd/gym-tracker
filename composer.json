@@ -12,7 +12,7 @@
         "php": "^8.5.13",
         "bezhansalleh/filament-exceptions": "^4.2.2",
         "bezhansalleh/filament-shield": "^4.0",
-        "filament/filament": "^5.12.5",
+        "filament/filament": "^5.12.6",
         "inertiajs/inertia-laravel": "^3.7.0",
         "laravel-notification-channels/webpush": "^13.0",
         "laravel/framework": "^13.46",
@@ -54,7 +54,7 @@
         "phpstan/phpstan-deprecation-rules": "^2.0.7",
         "phpstan/phpstan-strict-rules": "^2.1.3",
         "phpunit/phpunit": "^13.4.4",
-        "rector/rector": "^2.9.4",
+        "rector/rector": "^2.9.5",
         "roave/security-advisories": "dev-latest",
         "shipmonk/dead-code-detector": "^1.6"
     },
