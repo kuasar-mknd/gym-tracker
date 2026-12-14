@@ -1,13 +1,13 @@
 # Multi-stage build for Gym Tracker
 # 1. Base image for runtime dependencies
-FROM dunglas/frankenphp:1-php8.5@sha256:667c5fffd348d9c3c260803d75956f1d9aace7e4b7331d8893de6f101d7e0e57 AS base
+FROM dunglas/frankenphp:1-php8.5@sha256:94e4b93b374810913d093166f516a04622bb93129808e6fa7ebbe1f20a2e6a7b AS base
 
 # Le plancher de PHP. Le digest fige l'image ; Dependabot le monte avec l'étiquette. Une image
 # de base pas encore reconstruite donnerait une version déjà corrigée depuis :
 # la construction s'arrête plutôt que de livrer un PHP sous ce plancher.
-# 8.5.12 corrige CVE-2026-109618 et CVE-2026-109619.
-RUN php -r 'exit(version_compare(PHP_VERSION, "8.5.12", ">=") ? 0 : 1);' \
-    || { echo "PHP $(php -r 'echo PHP_VERSION;') est sous le plancher 8.5.12." >&2; exit 1; }
+# 8.5.13 corrige les failles publiées avec elle, dont CVE-2026-129474 et CVE-2026-129496.
+RUN php -r 'exit(version_compare(PHP_VERSION, "8.5.13", ">=") ? 0 : 1);' \
+    || { echo "PHP $(php -r 'echo PHP_VERSION;') est sous le plancher 8.5.13." >&2; exit 1; }
 
 RUN install-php-extensions \
     pcntl \
@@ -34,7 +34,7 @@ RUN mkdir -p /etc/mysql/conf.d && printf '[client]\nskip-ssl-verify-server-cert\
 # l'image a tourne sur 25, qui n'etait pas LTS, quand la CI testait sur 24, et
 # les actifs livres n'etaient pas ceux qui avaient ete testes.
 # `LeMemeNodePartoutTest` tient la meme majeure ici, en CI et sur le poste.
-FROM --platform=$BUILDPLATFORM node:26-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS frontend-builder
 WORKDIR /app
 COPY package*.json ./
 # Meme commande que la CI (`npm ci` nu) : le lock qui a ete teste est celui
@@ -49,7 +49,7 @@ COPY public/*.ico public/*.png public/*.svg ./public/
 RUN npm run build
 
 # 3. Builder stage for Composer dependencies
-FROM --platform=$BUILDPLATFORM composer:2@sha256:0c8e663f14c94d07b3c45b175c51f5a14718508f21fe4dd7e54f09488dd0ed71 AS composer-builder
+FROM --platform=$BUILDPLATFORM composer:2@sha256:faffbcaa22e8687143d4d26d474105f78a9ab13cd2835e3292b52d2768d75e50 AS composer-builder
 WORKDIR /app
 COPY composer.* ./
 RUN composer install --no-dev --no-autoloader --no-scripts --ignore-platform-reqs

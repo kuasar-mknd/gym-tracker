@@ -77,7 +77,7 @@ Le compte est `admin@gymtracker.app`. Le panneau est à `/backoffice`, ouvert au
 
 Ce qu'il faut savoir :
 
-- **La base et Redis ne suivent pas `v1`.** `db` et `redis` lancent l'étiquette de la composition (`mysql:8.4`, `redis:8.10.3-alpine`). C'est pourquoi la pile doit recevoir la composition de la release à chaque fois.
+- **La base et Redis ne suivent pas `v1`.** `db` et `redis` lancent l'étiquette de la composition (`mysql:8.4`, `redis:8.12.2-alpine`). C'est pourquoi la pile doit recevoir la composition de la release à chaque fois.
 - **Une release qui monte `redis`** se déploie par la marche « Redis » de `.ai/rules/dependencies.md`, à une heure creuse :
   1. arrêter l'application, puis Redis ;
   2. copier le volume de données de `redis` ;

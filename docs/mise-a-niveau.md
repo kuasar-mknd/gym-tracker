@@ -15,6 +15,7 @@ Cette page dit ce que la version qui suit v1.7.0 fait une seule fois, au déploi
 | [Port sur la boucle locale](#port-de-lapplication-sur-la-boucle-locale) | rien, si le proxy inverse est sur le même hôte | vérifier le proxy | oui |
 | [Clé `APP_KEY` publiée](#remplacer-une-clé-app_key-publiée) | rien, tant qu'on ne la remplace pas | remplacer la clé si le contrôle est rouge | non |
 | [Deux instances de Redis](#depuis-une-version-davant-les-deux-instances-de-redis) | rien | une bascule en trois commandes | oui |
+| [Redis 8.12.2](#dans-tous-les-cas) | sessions et file coupées un instant | la marche de `.ai/rules/dependencies.md`, volume de `redis` copié avant | oui, par la copie du volume |
 
 ## Sessions et cookies : tout le monde se reconnecte une fois
 
