@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 use App\Actions\Stats\GetStatsDashboardAction;
 use App\DTOs\Stats\DurationHistoryPoint;
+use App\DTOs\Stats\VolumeComparison;
+use App\Models\Set;
 use App\Models\User;
 use App\Models\Workout;
+use App\Models\WorkoutLine;
 use Illuminate\Cache\Events\CacheHit;
 use Illuminate\Cache\Events\CacheMissed;
 use Illuminate\Http\Request;
@@ -154,6 +157,26 @@ it('dit qu’une séance est faite, même si elle date de plus de six mois', fun
 
     expect($differees['aucuneSeanceFaite'])->toBeFalse()
         ->and(array_sum($differees['regularite']['monthly_frequency']->pluck('count')->all()))->toBe(0);
+});
+
+it('juge la comparaison mensuelle sur l’instant que l’appelant donne, pas sur la pendule', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-12-06 12:00:00'));
+    $user = User::factory()->create();
+
+    foreach ([['2026-09-14 10:00:00', 100.0], ['2026-10-12 10:00:00', 50.0]] as [$quand, $poids]) {
+        $seance = Workout::factory()->create([
+            'user_id' => $user->id,
+            'started_at' => Carbon::parse($quand),
+            'ended_at' => Carbon::parse($quand)->addHour(),
+        ]);
+        $ligne = WorkoutLine::factory()->create(['workout_id' => $seance->id]);
+        Set::factory()->create(['workout_line_id' => $ligne->id, 'weight' => $poids, 'reps' => 10, 'is_warmup' => false]);
+    }
+
+    $comparaison = app(GetStatsDashboardAction::class)
+        ->performanceOverview($user, 30, Carbon::parse('2026-10-15 12:00:00'))['monthlyComparison'];
+
+    expect($comparaison)->toEqual(new VolumeComparison(500.0, 1000.0, -500.0, -50.0));
 });
 
 it('ne lit que les séances du compte demandé', function (): void {

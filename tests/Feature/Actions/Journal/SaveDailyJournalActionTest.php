@@ -52,6 +52,22 @@ it('updates an existing daily journal entry', function (): void {
     expect($user->dailyJournals()->count())->toBe(1);
 });
 
+it('met l\'entrée du jour à jour sans tenter de la recréer', function (): void {
+    $user = User::factory()->create();
+    $existante = DailyJournal::factory()->create(['user_id' => $user->id, 'date' => '2026-11-16', 'content' => 'Avant']);
+    $creations = 0;
+
+    DailyJournal::creating(function () use (&$creations): void {
+        $creations++;
+    });
+
+    $journal = app(SaveDailyJournalAction::class)->execute($user, ['date' => '2026-11-16', 'content' => 'Après']);
+
+    expect($creations)->toBe(0)
+        ->and($journal->id)->toBe($existante->id)
+        ->and($existante->fresh()?->content)->toBe('Après');
+});
+
 it('met à jour l\'entrée qu\'un enregistrement croisé vient de créer entre la lecture et l\'écriture', function (): void {
     $user = User::factory()->create();
     $date = '2026-11-16';

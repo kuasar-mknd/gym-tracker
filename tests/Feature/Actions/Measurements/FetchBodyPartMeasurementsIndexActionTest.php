@@ -199,6 +199,16 @@ it('arrondit l ecart au centieme', function (): void {
     expect($mesure['diff'])->toBe(3.25)->toBeFloat();
 });
 
+it('arrondit au centième un écart qu\'une conversion d\'unité allonge', function (): void {
+    $user = User::factory()->create();
+    BodyPartMeasurement::factory()->create(['user_id' => $user->id, 'part' => 'Waist', 'value' => 60, 'unit' => 'cm', 'measured_at' => '2026-06-01']);
+    BodyPartMeasurement::factory()->create(['user_id' => $user->id, 'part' => 'Waist', 'value' => 24, 'unit' => 'in', 'measured_at' => '2026-06-15']);
+
+    $mesure = app(FetchBodyPartMeasurementsIndexAction::class)->execute($user)['latestMeasurements']->sole();
+
+    expect($mesure['diff'])->toBe(0.38);
+});
+
 it('nomme une partie proposée sans interroger la base', function (): void {
     $user = User::factory()->create();
     $action = new App\Actions\Measurements\FetchBodyPartMeasurementShowAction();
