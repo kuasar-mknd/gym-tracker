@@ -57,12 +57,12 @@ use function Pest\Laravel\post;
  * son lien d'ouverture ne partait jamais, et il restait en attente jusqu'à la
  * purge ; au profil, le lien de changement ne partait pas davantage. La
  * mesure ci-dessous dit quelles formes la règle `email` admet et que la
- * messagerie n'écrit pas telle quelle : le commentaire dans la partie locale.
- * Le chevron (`<`) dans une partie locale entre guillemets, que Mime lisait,
- * dans une notification, comme l'ouverture d'une forme « Nom <adresse> » : Mime
- * refuse toujours un chevron ouvrant seul, mais écrit tels quels des chevrons
- * appariés depuis Symfony 8.2.2 ; la règle refuse tout chevron ouvrant,
- * d'elle-même, comme un relais pourrait encore le lire. La
+ * messagerie n'écrit pas telle quelle : le commentaire dans la partie locale,
+ * le chevron ouvrant seul dans une partie locale entre guillemets et, depuis
+ * Symfony 8.2.2, la barre oblique inverse ou `::` hors des guillemets. Mime
+ * lisait aussi des chevrons appariés entre guillemets comme une forme
+ * « Nom <adresse> » ; il les écrit tels quels depuis Symfony 8.2.2, et la
+ * règle les refuse d'elle-même, comme un relais pourrait encore les lire. La
  * partie locale entre guillemets sans chevron, le domaine littéral, le domaine
  * sans point, la partie locale de plus de 64 caractères et le commentaire dans
  * le domaine passent l'une et l'autre ; les points consécutifs, aucune.
@@ -91,16 +91,18 @@ $admisesParLaRegleEmailRefuseesParMime = [
     'un commentaire imbriqué' => ['camille((salle))@example.org'],
     'un commentaire dans la partie locale et dans le domaine' => ['camille(salle)@example(sud).org'],
     'un chevron ouvrant entre guillemets' => ['"camille<"@example.org'],
+    'une barre oblique inverse hors des guillemets' => ['camille\\@example.org'],
+    'deux deux-points hors des guillemets' => ['cam::ille@example.org'],
 ];
 
 /*
  * Ce que la règle `email` admet, que Mime écrit tel quel depuis Symfony 8.2.2,
- * et que la règle refuse d'elle-même : des chevrons dans une partie locale
- * entre guillemets (un chevron ouvrant seul, Mime le refuse toujours). Avant,
- * Mime les lisait comme l'ouverture d'une forme
- * « Nom <adresse> », et le courriel ne partait pas, ou partait à une autre
- * adresse ; aucun compte n'en recevait rien. Partout ailleurs, ces adresses
- * suivent celles que Mime refuse.
+ * et que la règle refuse d'elle-même : des chevrons appariés dans une partie
+ * locale entre guillemets (un chevron ouvrant seul, Mime le refuse toujours).
+ * Avant, Mime les lisait comme l'ouverture d'une forme « Nom <adresse> », et
+ * le courriel ne partait pas, ou partait à une autre adresse ; aucun compte
+ * n'en recevait rien. Partout ailleurs, ces adresses suivent celles que Mime
+ * refuse.
  */
 $chevronsEntreGuillemets = [
     'des chevrons entre guillemets' => ['"camille<salle>"@example.org'],
@@ -148,8 +150,10 @@ $coupeesParLaMessagerie = [
 ];
 
 /*
- * Ce qu'un compte d'avant #2001 peut porter hors de l'ASCII, que la
- * messagerie écrit et que la règle `email` admet : le panneau l'enregistrait
+ * Ce qu'un compte d'avant #2001 peut porter hors de l'ASCII, que la règle
+ * `email` admet et que la messagerie écrit, sauf l'espace insécable au bout,
+ * dont Mime ne sait pas convertir le domaine depuis Symfony 8.2.2 (plus bas) :
+ * le panneau l'enregistrait
  * telle quelle (Livewire ne coupe pas les blancs). La demande du lien
  * « mot de passe oublié » coupe l'adresse saisie de ses blancs Unicode,
  * espace insécable comprise (`TrimStrings`, `Str::trim()`), puis cherche le
@@ -191,8 +195,8 @@ $domaineEnPunycode = [
     'un domaine en Punycode et un commentaire' => ['jean@xn--bcher-kva.example(sud).org'],
 ];
 
-dataset('adresses que la règle email admet et que Mime refuse', [...$admisesParLaRegleEmailRefuseesParMime, ...$chevronsEntreGuillemets]);
-dataset('adresses que Mime refuse d’écrire', [...$admisesParLaRegleEmailRefuseesParMime, ...$chevronsEntreGuillemets, ...$refuseesParLaRegleEmailCommeParMime]);
+dataset('adresses que la règle email admet et que la règle refuse', [...$admisesParLaRegleEmailRefuseesParMime, ...$chevronsEntreGuillemets]);
+dataset('adresses que la règle refuse', [...$admisesParLaRegleEmailRefuseesParMime, ...$chevronsEntreGuillemets, ...$refuseesParLaRegleEmailCommeParMime]);
 dataset('adresses que Mime écrit', $ecritesParMime);
 
 /*
@@ -546,13 +550,13 @@ it('mesure ce que la règle email admet et que Symfony Mime refuse d’écrire',
     ...array_map(static fn (array $cas): array => [...$cas, true, true], $ecritesParMime),
 ]);
 
-it('refuse à l’inscription une adresse que Symfony Mime refuse d’écrire, par le message du format, sans rien créer ni envoyer', function (string $adresse): void {
+it('refuse à l’inscription une adresse que la messagerie n’écrit pas telle quelle, par le message du format, sans rien créer ni envoyer', function (string $adresse): void {
     adresseMessagerieInscrire($adresse)->assertSessionHasErrors(['email' => adresseMessagerieMessageDuFormat()]);
 
     assertGuest();
     expect(User::query()->count())->toBe(0)
         ->and(adresseMessagerieDestinataires())->toBe([]);
-})->with('adresses que Mime refuse d’écrire');
+})->with('adresses que la règle refuse');
 
 it('inscrit une adresse que Symfony Mime écrit, et lui envoie le lien qui ouvre le compte', function (string $adresse): void {
     adresseMessagerieInscrire($adresse)->assertSessionHasNoErrors()->assertRedirect(route('login'));
@@ -564,14 +568,14 @@ it('inscrit une adresse que Symfony Mime écrit, et lui envoie le lien qui ouvre
         ->and(adresseMessagerieDestinataires())->toBe([$adresse]);
 })->with('adresses que Mime écrit');
 
-it('refuse au profil une nouvelle adresse que Symfony Mime refuse d’écrire, par le message du format, sans rien envoyer', function (string $adresse): void {
+it('refuse au profil une nouvelle adresse que la messagerie n’écrit pas telle quelle, par le message du format, sans rien envoyer', function (string $adresse): void {
     $compte = User::factory()->create(['name' => 'Titulaire', 'email' => 'titulaire@example.org']);
 
     adresseMessagerieChangerDAdresse($compte, $adresse)->assertSessionHasErrors(['email' => adresseMessagerieMessageDuFormat()]);
 
     expect($compte->refresh()->email)->toBe('titulaire@example.org')
         ->and(adresseMessagerieDestinataires())->toBe([]);
-})->with('adresses que Mime refuse d’écrire');
+})->with('adresses que la règle refuse');
 
 it('envoie au profil le lien de changement à une nouvelle adresse que Symfony Mime écrit', function (string $adresse): void {
     $compte = User::factory()->create(['name' => 'Titulaire', 'email' => 'titulaire@example.org']);
@@ -583,7 +587,7 @@ it('envoie au profil le lien de changement à une nouvelle adresse que Symfony M
     expect(adresseMessagerieDestinataires())->toBe([$adresse]);
 })->with('adresses que Mime écrit');
 
-it('refuse au panneau une adresse que Symfony Mime refuse d’écrire, à la création comme à la modification', function (string $adresse): void {
+it('refuse au panneau une adresse que la messagerie n’écrit pas telle quelle, à la création comme à la modification', function (string $adresse): void {
     actingAs(FilamentAdminPanel::admin(FilamentAdminPanel::crudPermissions('User')), 'admin');
     $compte = User::factory()->create(['email' => 'camille@example.org']);
 
@@ -603,7 +607,7 @@ it('refuse au panneau une adresse que Symfony Mime refuse d’écrire, à la cr�
 
     expect(User::query()->count())->toBe(1)
         ->and($compte->refresh()->email)->toBe('camille@example.org');
-})->with('adresses que Mime refuse d’écrire');
+})->with('adresses que la règle refuse');
 
 it('crée au panneau un compte sur une adresse que Symfony Mime écrit, puis l’enregistre sans en changer', function (string $adresse): void {
     actingAs(FilamentAdminPanel::admin(FilamentAdminPanel::crudPermissions('User')), 'admin');
@@ -624,7 +628,7 @@ it('crée au panneau un compte sur une adresse que Symfony Mime écrit, puis l�
         ->and($compte->name)->toBe('Camille Durand');
 })->with('adresses que Mime écrit');
 
-it('refuse à la connexion sociale une adresse que Symfony Mime refuse d’écrire, sans créer de compte', function (string $adresse): void {
+it('refuse à la connexion sociale une adresse que la messagerie n’écrit pas telle quelle, sans créer de compte', function (string $adresse): void {
     adresseMessagerieLeFournisseurRend('google', adresseMessagerieRetourSocial('google', $adresse));
 
     get(route('social.callback', 'google'))
@@ -633,7 +637,7 @@ it('refuse à la connexion sociale une adresse que Symfony Mime refuse d’écri
 
     assertGuest();
     expect(User::query()->count())->toBe(0);
-})->with('adresses que Mime refuse d’écrire');
+})->with('adresses que la règle refuse');
 
 it('refuse de même l’adresse que rend chaque fournisseur', function (string $fournisseur): void {
     adresseMessagerieLeFournisseurRend($fournisseur, adresseMessagerieRetourSocial($fournisseur, 'camille(salle)@example.org'));
@@ -1147,6 +1151,31 @@ it('n’envoie aucun courriel à un compte dont la messagerie n’écrit pas l�
     ...$admisesParLaRegleEmailRefuseesParMime,
     ...$chevronsEntreGuillemets,
     ...$coupeesParLaMessagerie,
+]);
+
+/*
+ * Un domaine que l'IDN ne sait pas convertir : depuis Symfony 8.2.2, Mime le
+ * refuse à l'envoi par une erreur qui cite le domaine, là où il écrivait
+ * l'adresse tronquée, que le serveur de courriel refusait. Le transport
+ * `array` des tests n'écrit pas l'adresse sur le réseau ; la règle la juge
+ * sous cette forme (`getEncodedAddress()`), et aucun courriel n'est tenté.
+ */
+it('ne tente aucun courriel vers un domaine que la messagerie ne sait pas convertir', function (string $adresse): void {
+    config(['queue.default' => 'database']);
+    $compte = User::factory()->create(['email' => $adresse]);
+
+    $compte->notifyNow(new TentativeSurTonAdresse(MotifDeLaTentative::ChangementDAdresse));
+    $compte->notify(new ResetPassword('un-jeton-quelconque'));
+
+    expect(static fn (): string => new Address($adresse)->getEncodedAddress())->toThrow(RfcComplianceException::class)
+        ->and(AdresseQueLaMessagerieSaitEcrire::laMessagerieSaitLEcrire($adresse))->toBeFalse()
+        ->and($compte->routeNotificationFor('mail'))->toBeNull()
+        ->and(DB::table('jobs')->count())->toBe(0)
+        ->and(ExceptionEnregistree::query()->count())->toBe(0)
+        ->and(adresseMessagerieDestinataires())->toBe([]);
+})->with([
+    'une espace insécable au bout' => ["camille@example.org\u{00A0}"],
+    'un tiret bas dans un domaine internationalisé' => ['jean@bü_cher.example.org'],
 ]);
 
 /*

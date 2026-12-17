@@ -71,8 +71,11 @@ final readonly class AdresseQueLaMessagerieSaitEcrire implements ValidationRule
      * La messagerie écrit-elle cette adresse comme destinataire, telle quelle ?
      *
      * Elle l'écrit comme le canal `mail` d'une notification : dans un tableau,
-     * sur un `Message` neuf, comme le courrielleur le crée. Un chevron ouvrant
-     * est refusé avant, quoi que Mime en fasse.
+     * sur un `Message` neuf, comme le courrielleur le crée, puis sous la forme
+     * qui part sur le réseau (`getEncodedAddress()`) : depuis Symfony 8.2.2,
+     * un domaine que l'IDN ne sait pas convertir y lève une erreur qui le
+     * cite, là où l'adresse s'écrivait tronquée. Un chevron ouvrant est refusé
+     * avant, quoi que Mime en fasse.
      */
     public static function laMessagerieSaitLEcrire(string $adresse): bool
     {
@@ -84,10 +87,11 @@ final readonly class AdresseQueLaMessagerieSaitEcrire implements ValidationRule
 
         try {
             new Message($courriel)->to([$adresse]);
+            $destinataires = array_map(static fn (Address $destinataire): string => $destinataire->getEncodedAddress() !== '' ? $destinataire->getAddress() : '', $courriel->getTo());
         } catch (InvalidArgumentException) {
             return false;
         }
 
-        return array_map(static fn (Address $destinataire): string => $destinataire->getAddress(), $courriel->getTo()) === [$adresse];
+        return $destinataires === [$adresse];
     }
 }
