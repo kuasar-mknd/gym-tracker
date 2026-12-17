@@ -1,13 +1,13 @@
 # Multi-stage build for Gym Tracker
 # 1. Base image for runtime dependencies
-FROM dunglas/frankenphp:1-php8.5@sha256:94e4b93b374810913d093166f516a04622bb93129808e6fa7ebbe1f20a2e6a7b AS base
+FROM dunglas/frankenphp:1-php8.5@sha256:5dfb1f8d72fb9bc7eda424708b2cd75ea5fe8bece3db4da855c1250afd16c08c AS base
 
 # Le plancher de PHP. Le digest fige l'image ; Dependabot le monte avec l'étiquette. Une image
 # de base pas encore reconstruite donnerait une version déjà corrigée depuis :
 # la construction s'arrête plutôt que de livrer un PHP sous ce plancher.
-# 8.5.13 corrige les failles publiées avec elle, dont CVE-2026-129474 et CVE-2026-129496.
-RUN php -r 'exit(version_compare(PHP_VERSION, "8.5.13", ">=") ? 0 : 1);' \
-    || { echo "PHP $(php -r 'echo PHP_VERSION;') est sous le plancher 8.5.13." >&2; exit 1; }
+# 8.5.14 corrige les failles publiées avec elle, dont CVE-2026-151070, CVE-2026-151083 et CVE-2026-150185.
+RUN php -r 'exit(version_compare(PHP_VERSION, "8.5.14", ">=") ? 0 : 1);' \
+    || { echo "PHP $(php -r 'echo PHP_VERSION;') est sous le plancher 8.5.14." >&2; exit 1; }
 
 RUN install-php-extensions \
     pcntl \
