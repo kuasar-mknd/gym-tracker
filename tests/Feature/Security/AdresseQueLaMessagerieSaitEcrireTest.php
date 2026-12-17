@@ -57,9 +57,12 @@ use function Pest\Laravel\post;
  * son lien d'ouverture ne partait jamais, et il restait en attente jusqu'à la
  * purge ; au profil, le lien de changement ne partait pas davantage. La
  * mesure ci-dessous dit quelles formes la règle `email` admet et que la
- * messagerie n'écrit pas telle quelle : le commentaire dans la partie locale,
- * et le chevron (`<`) dans une partie locale entre guillemets, que Mime lit,
- * dans une notification, comme l'ouverture d'une forme « Nom <adresse> ». La
+ * messagerie n'écrit pas telle quelle : le commentaire dans la partie locale.
+ * Le chevron (`<`) dans une partie locale entre guillemets, que Mime lisait,
+ * dans une notification, comme l'ouverture d'une forme « Nom <adresse> » : Mime
+ * refuse toujours un chevron ouvrant seul, mais écrit tels quels des chevrons
+ * appariés depuis Symfony 8.2.2 ; la règle refuse tout chevron ouvrant,
+ * d'elle-même, comme un relais pourrait encore le lire. La
  * partie locale entre guillemets sans chevron, le domaine littéral, le domaine
  * sans point, la partie locale de plus de 64 caractères et le commentaire dans
  * le domaine passent l'une et l'autre ; les points consécutifs, aucune.
@@ -88,6 +91,18 @@ $admisesParLaRegleEmailRefuseesParMime = [
     'un commentaire imbriqué' => ['camille((salle))@example.org'],
     'un commentaire dans la partie locale et dans le domaine' => ['camille(salle)@example(sud).org'],
     'un chevron ouvrant entre guillemets' => ['"camille<"@example.org'],
+];
+
+/*
+ * Ce que la règle `email` admet, que Mime écrit tel quel depuis Symfony 8.2.2,
+ * et que la règle refuse d'elle-même : des chevrons dans une partie locale
+ * entre guillemets (un chevron ouvrant seul, Mime le refuse toujours). Avant,
+ * Mime les lisait comme l'ouverture d'une forme
+ * « Nom <adresse> », et le courriel ne partait pas, ou partait à une autre
+ * adresse ; aucun compte n'en recevait rien. Partout ailleurs, ces adresses
+ * suivent celles que Mime refuse.
+ */
+$chevronsEntreGuillemets = [
     'des chevrons entre guillemets' => ['"camille<salle>"@example.org'],
     'une adresse entre chevrons, entre guillemets' => ['"camille<autre@example.net>"@example.org'],
 ];
@@ -176,8 +191,8 @@ $domaineEnPunycode = [
     'un domaine en Punycode et un commentaire' => ['jean@xn--bcher-kva.example(sud).org'],
 ];
 
-dataset('adresses que la règle email admet et que Mime refuse', $admisesParLaRegleEmailRefuseesParMime);
-dataset('adresses que Mime refuse d’écrire', [...$admisesParLaRegleEmailRefuseesParMime, ...$refuseesParLaRegleEmailCommeParMime]);
+dataset('adresses que la règle email admet et que Mime refuse', [...$admisesParLaRegleEmailRefuseesParMime, ...$chevronsEntreGuillemets]);
+dataset('adresses que Mime refuse d’écrire', [...$admisesParLaRegleEmailRefuseesParMime, ...$chevronsEntreGuillemets, ...$refuseesParLaRegleEmailCommeParMime]);
 dataset('adresses que Mime écrit', $ecritesParMime);
 
 /*
@@ -197,14 +212,15 @@ dataset('adresses que l’inscription refuse et que Mime écrit', [
  */
 dataset('adresses d’un compte antérieur à la règle', [
     ...$admisesParLaRegleEmailRefuseesParMime,
+    ...$chevronsEntreGuillemets,
     ...$refuseesParLaRegleEmailCommeParMime,
     ...$refuseesParLaRegleEmailEcritesParMime,
 ]);
 
 /*
  * Deux adresses de compte d'avant la règle que la connexion admet : l'une que
- * Mime refuse d'écrire, l'autre qu'une notification écrirait à une autre
- * adresse.
+ * Mime refuse d'écrire, l'autre qu'une notification écrivait à une autre
+ * adresse avant Symfony 8.2.2, et que la règle refuse toujours.
  */
 dataset('adresses d’un compte que la messagerie n’écrit pas telle quelle', [
     'un commentaire' => ['camille(salle)@example.org'],
@@ -511,18 +527,19 @@ function adresseMessagerieRefusSocial(string $fournisseur): string
  * La règle dit d'une adresse ce qu'en fait la messagerie : elle n'admet que
  * celle à laquelle un courriel part, telle quelle.
  */
-it('mesure ce que la règle email admet et que Symfony Mime refuse d’écrire', function (string $adresse, bool $laRegleEmailLAdmet, bool $unCourrielPart): void {
+it('mesure ce que la règle email admet et que Symfony Mime refuse d’écrire', function (string $adresse, bool $laRegleEmailLAdmet, bool $unCourrielPart, ?bool $laRegleLAdmet = null): void {
     expect([
         'la règle email' => Validator::make(['email' => $adresse], ['email' => ['email']])->passes(),
         'AdresseQueLaMessagerieSaitEcrire' => AdresseQueLaMessagerieSaitEcrire::laMessagerieSaitLEcrire($adresse),
         'Symfony Mime' => adresseMessagerieUnCourrielPart($adresse),
     ])->toBe([
         'la règle email' => $laRegleEmailLAdmet,
-        'AdresseQueLaMessagerieSaitEcrire' => $unCourrielPart,
+        'AdresseQueLaMessagerieSaitEcrire' => $laRegleLAdmet ?? $unCourrielPart,
         'Symfony Mime' => $unCourrielPart,
     ]);
 })->with([
     ...array_map(static fn (array $cas): array => [...$cas, true, false], $admisesParLaRegleEmailRefuseesParMime),
+    ...array_map(static fn (array $cas): array => [...$cas, true, true, false], $chevronsEntreGuillemets),
     ...array_map(static fn (array $cas): array => [...$cas, false, false], $refuseesParLaRegleEmailCommeParMime),
     ...array_map(static fn (array $cas): array => [...$cas, false, true], $refuseesParLaRegleEmailEcritesParMime),
     ...array_map(static fn (array $cas): array => [...$cas, false, false], $coupeesParLaMessagerie),
@@ -1104,7 +1121,8 @@ it('n’envoie aucun lien de vérification à une adresse que Mime refuse d’é
  * l'adresse à commentaire (job en échec, erreur masquée), Laravel refusait un
  * saut de ligne, Mime coupait une espace ou une tabulation, et lisait
  * l'adresse entre les chevrons d'une partie locale entre guillemets : le
- * courriel partait alors à une autre adresse.
+ * courriel partait alors à une autre adresse. Mime l'écrit telle quelle
+ * depuis Symfony 8.2.2 ; la règle la refuse toujours.
  */
 it('n’envoie aucun courriel à un compte dont la messagerie n’écrit pas l’adresse telle quelle, sans erreur ni job en échec', function (string $adresse): void {
     config(['queue.default' => 'database']);
@@ -1127,6 +1145,7 @@ it('n’envoie aucun courriel à un compte dont la messagerie n’écrit pas l�
         ->and(adresseMessagerieDestinataires())->toBe([]);
 })->with([
     ...$admisesParLaRegleEmailRefuseesParMime,
+    ...$chevronsEntreGuillemets,
     ...$coupeesParLaMessagerie,
 ]);
 
