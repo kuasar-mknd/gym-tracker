@@ -7,12 +7,12 @@ declare(strict_types=1);
  * donne dépend du jour où son éditeur l'a reconstruite. Une version de PHP qui
  * corrige une faille ne doit donc pas reposer sur ce jour : le Dockerfile pose
  * un plancher, que la construction vérifie avant tout le reste et sous lequel
- * elle s'arrête (#2092). 8.5.13 corrige les failles publiées avec elle, dont
- * CVE-2026-129474 et CVE-2026-129496.
+ * elle s'arrête (#2092). 8.5.14 corrige les failles publiées avec elle, dont
+ * CVE-2026-151070, CVE-2026-151083 et CVE-2026-150185.
  */
 
 /** Le plus ancien PHP que l'image accepte de livrer. */
-const PLANCHER_DE_PHP = '8.5.13';
+const PLANCHER_DE_PHP = '8.5.14';
 
 /**
  * Les instructions de l'étape `base` du Dockerfile, de son FROM au suivant.
@@ -81,6 +81,6 @@ it('vérifie le plancher de PHP avant toute autre instruction de l’étape de b
     assert(isset($plancher[1]));
 
     expect(version_compare($plancher[1], PLANCHER_DE_PHP, '>='))->toBeTrue(
-        "Le plancher {$plancher[1]} du Dockerfile est sous ".PLANCHER_DE_PHP.', qui corrige CVE-2026-129474 et CVE-2026-129496.',
+        "Le plancher {$plancher[1]} du Dockerfile est sous ".PLANCHER_DE_PHP.', qui corrige CVE-2026-151070, CVE-2026-151083 et CVE-2026-150185.',
     );
 });

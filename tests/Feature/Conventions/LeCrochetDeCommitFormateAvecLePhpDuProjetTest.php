@@ -47,7 +47,7 @@ function crochetReglesDeLintStaged(): array
 /**
  * La contrainte « php » de `composer.json`, sa borne basse, correctif compris,
  * comme le script la lit, et la version qui la précède juste. La contrainte
- * porte un correctif depuis qu'elle exige 8.5.12 (8.5.13 aujourd'hui) : un
+ * porte un correctif depuis qu'elle exige 8.5.12 (8.5.14 aujourd'hui) : un
  * PHP 8.5.0 ne l'atteint plus.
  *
  * @return array{contrainte: string, borne: string, anterieure: string, majeur: int}
