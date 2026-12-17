@@ -16,6 +16,7 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 ### Optimisé
 
 ### Sécurité
+- **Correctifs de sécurité des dépendances du 16 et 17 décembre** (#2585) : Symfony 8.2.2 (avis du 16 décembre, dont un critique sur le pont PSR-7 qu'utilise Octane), Guzzle 8.8.1 avec guzzlehttp/psr7 3.7.0, nette/php-generator 4.2.5 ; roave/security-advisories au dernier instantané. Montés malgré la porte de fraîcheur de trois jours ; `composer audit` ne rapporte plus d'avis. Attendent le lot suivant, sans correctif de faille et publiées depuis le 14 décembre : laravel/framework 13.47 et 13.48, Octane 2.28, Pint 1.33, Rector 2.9.6, dead-code-detector 1.6.1, laravel-activitylog 5.1.8, laravel-backup 10.5.5, laravel-csp 3.33, laravel-health 1.42.3. PHPUnit 13.5 reste bloqué : Pest 5.4.0 refuse PHPUnit au-delà de 13.4.7.
 
 ### Retiré
 
