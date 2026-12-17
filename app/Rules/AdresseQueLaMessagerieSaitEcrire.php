@@ -33,11 +33,15 @@ use Symfony\Component\Mime\Email;
  * l'adresse par `Address::create()`, qui ôte les blancs autour, refuse ce que
  * Mime ne sait pas écrire, caractères de contrôle compris, et lit un chevron
  * (`<`) comme l'ouverture d'une forme « Nom <adresse> ». Une partie locale
- * entre guillemets qui porte un chevron, que la règle `email` admet, est
- * ainsi refusée à l'envoi ou écrite sous une autre adresse : la règle la
- * refuse. Elle suit Laravel et Mime d'une version à l'autre sans recopier leur
- * jugement. Ce que Mime écrit, le serveur de courriel peut encore le refuser
- * (boîte inexistante, domaine sans serveur) : la validation n'en juge pas.
+ * entre guillemets qui porte un chevron, que la règle `email` admet, était
+ * ainsi refusée à l'envoi ou écrite sous une autre adresse. Depuis Symfony
+ * 8.2.2, Mime l'écrit telle quelle ; la règle la refuse toujours, d'elle-même :
+ * un relais sur le chemin du courriel peut encore lire le chevron comme
+ * l'ouverture d'une autre adresse, et aucun compte n'en recevait déjà rien.
+ * Pour le reste, elle suit Laravel et Mime d'une version à l'autre sans
+ * recopier leur jugement. Ce que Mime écrit, le serveur de courriel peut
+ * encore le refuser (boîte inexistante, domaine sans serveur) : la validation
+ * n'en juge pas.
  *
  * Le refus est le message de la règle `email`, celui de toute adresse mal
  * formée : il ne dit rien d'autre que la forme de l'adresse, et rien d'un
@@ -67,18 +71,27 @@ final readonly class AdresseQueLaMessagerieSaitEcrire implements ValidationRule
      * La messagerie écrit-elle cette adresse comme destinataire, telle quelle ?
      *
      * Elle l'écrit comme le canal `mail` d'une notification : dans un tableau,
-     * sur un `Message` neuf, comme le courrielleur le crée.
+     * sur un `Message` neuf, comme le courrielleur le crée, puis sous la forme
+     * qui part sur le réseau (`getEncodedAddress()`) : depuis Symfony 8.2.2,
+     * un domaine que l'IDN ne sait pas convertir y lève une erreur qui le
+     * cite, là où l'adresse s'écrivait tronquée. Un chevron ouvrant est refusé
+     * avant, quoi que Mime en fasse.
      */
     public static function laMessagerieSaitLEcrire(string $adresse): bool
     {
+        if (str_contains($adresse, '<')) {
+            return false;
+        }
+
         $courriel = new Email();
 
         try {
             new Message($courriel)->to([$adresse]);
+            $destinataires = array_map(static fn (Address $destinataire): string => $destinataire->getEncodedAddress() !== '' ? $destinataire->getAddress() : '', $courriel->getTo());
         } catch (InvalidArgumentException) {
             return false;
         }
 
-        return array_map(static fn (Address $destinataire): string => $destinataire->getAddress(), $courriel->getTo()) === [$adresse];
+        return $destinataires === [$adresse];
     }
 }

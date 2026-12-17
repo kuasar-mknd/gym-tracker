@@ -256,8 +256,8 @@ final class User extends Authenticatable implements MustVerifyEmail
      * Rien ne part à une adresse que la messagerie n'écrit pas telle quelle,
      * qu'un compte d'avant #2075 peut porter
      * (`AdresseQueLaMessagerieSaitEcrire`) : le lien n'y parviendrait pas, et
-     * partirait même à une autre adresse si elle porte un chevron entre
-     * guillemets. Celui de Laravel, qui n'est pas mis en
+     * partait même, avant Symfony 8.2.2, à une autre adresse si elle portait
+     * des chevrons entre guillemets. Celui de Laravel, qui n'est pas mis en
      * file, faisait répondre 500 à la demande d'un nouveau lien ; celui d'un
      * compte en attente laissait un job en échec à chaque bon mot de passe.
      * Le contrôleur du renvoi le dit et renvoie au profil, où changer
@@ -284,9 +284,11 @@ final class User extends Authenticatable implements MustVerifyEmail
      * quelle ?
      *
      * Non pour certaines adresses d'avant #2075 : un commentaire dans la
-     * partie locale, un chevron dans une partie locale entre guillemets, ou,
-     * pour un compte créé par la connexion sociale, des points consécutifs ou
-     * un point final. Aucun courriel ne leur parvient.
+     * partie locale, un chevron dans une partie locale entre guillemets, une
+     * barre oblique inverse ou `::` hors des guillemets, un domaine que l'IDN
+     * ne sait pas convertir (une espace insécable au bout), ou, pour un compte
+     * créé par la connexion sociale, des points consécutifs ou un point final.
+     * Aucun courriel ne leur parvient.
      */
     public function laMessagerieSaitEcrireSonAdresse(): bool
     {
@@ -377,9 +379,9 @@ final class User extends Authenticatable implements MustVerifyEmail
      * adresse, qu'un compte d'avant la règle peut porter : ni le lien « mot de
      * passe oublié », ni l'avis d'une tentative sur l'adresse
      * (`TentativeSurTonAdresse`), ni aucun autre. Il échouait sinon, erreur
-     * masquée (`CourrielleurQuiTaitLesAdresses`), ou partait à une autre
-     * adresse quand la messagerie en lisait une entre les chevrons d'une
-     * partie locale entre guillemets. Toute autre adresse se rend seule, sans
+     * masquée (`CourrielleurQuiTaitLesAdresses`), ou, avant Symfony 8.2.2,
+     * partait à une autre adresse quand la messagerie en lisait une entre les
+     * chevrons d'une partie locale entre guillemets. Toute autre adresse se rend seule, sans
      * nom, comme Laravel la rendait (`$this->email`). Une notification à la
      * demande (`Notification::route()`) ne passe pas par ici : chaque envoi
      * de ce genre juge lui-même son adresse (`SurveilleSonAdresse`) ou ne part
