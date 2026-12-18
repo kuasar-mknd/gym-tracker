@@ -17379,12 +17379,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Roave/SecurityAdvisories.git",
-                "reference": "f7d2669d2d02b94249f2a51756800cbaa43d5818"
+                "reference": "5ecedcb16da0b67b7c3c527ee89b98b2bf78e18d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/f7d2669d2d02b94249f2a51756800cbaa43d5818",
-                "reference": "f7d2669d2d02b94249f2a51756800cbaa43d5818",
+                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/5ecedcb16da0b67b7c3c527ee89b98b2bf78e18d",
+                "reference": "5ecedcb16da0b67b7c3c527ee89b98b2bf78e18d",
                 "shasum": ""
             },
             "conflict": {
@@ -17470,7 +17470,7 @@
                 "barryvdh/laravel-translation-manager": "<0.6.8",
                 "barzahlen/barzahlen-php": "<2.0.1",
                 "baserproject/baser-core": "<5.3",
-                "baserproject/basercms": "<=5.2.2",
+                "baserproject/basercms": "<=5.2.9",
                 "bassjobsen/bootstrap-3-typeahead": ">4.0.2",
                 "bazaarvoice/bazaarvoice-magento2-ext": ">=8,<9.1.11",
                 "bbpress/bbpress": "<2.6.5",
@@ -18666,8 +18666,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-17T21:49:47+00:00",
-            "published-time": "2026-12-17T21:49:52+00:00"
+            "time": "2026-12-18T01:14:38+00:00",
+            "published-time": "2026-12-18T01:14:43+00:00"
         },
         {
             "name": "sebastian/cli-parser",

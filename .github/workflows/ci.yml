@@ -774,7 +774,7 @@ jobs:
                       --except=database --except=cache --except=queue --except=session --except=storage --except=scheduler \
                       --except="Laravel\\Doctor\\Diagnostics\\ComposerAuditPasses"
 
-            # Vingt-deux contrôles bloquants ; les deux audits de CVE sont déjà
+            # Vingt-neuf contrôles bloquants ; les deux audits de CVE sont déjà
             # tenus par `composer audit` et OSV plus haut, et l'outillage de
             # chaîne d'approvisionnement parle du poste, pas du dépôt. La
             # fraîcheur des paquets est désactivée dans config/checkpoint.php.
