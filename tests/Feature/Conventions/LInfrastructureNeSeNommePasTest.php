@@ -51,6 +51,7 @@ function infrastructureEmpreintesInterdites(): array
         '5cfee4b5453450e2af83ad70aa5f716a19148c198f4858c41d1468db7d3d509f',
         '001201f1285b4db603934b0bdf25f79831b922e8d52eeff28d5189a592fea07d',
         'da1dd959e2f83569c781fac67bef41e4819fbddc879ce59651b1e3e96c671248',
+        '298a4e63efcf921924e5de2d1ecdef206510d4ca541cbb63de94576e24c65add',
     ], true);
 }
 

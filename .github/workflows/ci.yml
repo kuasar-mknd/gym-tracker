@@ -649,7 +649,7 @@ jobs:
             # deterministe et ne depend pas de ce que le runner embarque.
             - name: Semgrep (default + php + owasp-top-ten)
               run: |
-                  docker run --rm -v "$PWD":/src -w /src semgrep/semgrep:1.189.0 \
+                  docker run --rm -v "$PWD":/src -w /src semgrep/semgrep:1.190.0 \
                     semgrep scan --config p/default --config p/php --config p/owasp-top-ten \
                     --severity ERROR --error .
 
@@ -671,9 +671,9 @@ jobs:
             # choisit l'image, se monte dans la même PR, et
             # LesActionsDeLaCiSontFigeesTest refuse qu'elles s'écartent.
             - name: TruffleHog
-              uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+              uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
               with:
-                  version: '3.100.1'
+                  version: '3.100.2'
                   path: ./
                   base: ''
                   head: ''
@@ -774,21 +774,12 @@ jobs:
                       --except=database --except=cache --except=queue --except=session --except=storage --except=scheduler \
                       --except="Laravel\\Doctor\\Diagnostics\\ComposerAuditPasses"
 
-            # Vingt-deux contrôles bloquants ; les deux audits de CVE sont déjà
+            # Vingt-neuf contrôles bloquants ; les deux audits de CVE sont déjà
             # tenus par `composer audit` et OSV plus haut, et l'outillage de
-            # chaîne d'approvisionnement parle du poste, pas du dépôt.
+            # chaîne d'approvisionnement parle du poste, pas du dépôt. La
+            # fraîcheur des paquets est désactivée dans config/checkpoint.php.
             - name: Checkpoint
-              run: php artisan checkpoint:scan --no-interaction --skip="Composer CVE Audit,NPM CVE Audit,Supply Chain Tooling,Package Freshness (Supply Chain)"
-
-            # La fraîcheur des paquets est un signal, pas un verdict : un
-            # correctif de faille monte le jour de sa publication, et
-            # roave/security-advisories à son dernier instantané, ce qui la
-            # déclencherait trois jours de suite. Elle ne lit que le `time` du
-            # verrou, la date du commit étiqueté, pas celle de la publication.
-            # Elle s'annonce, sans bloquer.
-            - name: Checkpoint, fraîcheur des paquets
-              continue-on-error: true
-              run: php artisan checkpoint:scan --no-interaction --only="Package Freshness (Supply Chain)"
+              run: php artisan checkpoint:scan --no-interaction --skip="Composer CVE Audit,NPM CVE Audit,Supply Chain Tooling"
 
             # Le lockfile entier (dev compris : plusieurs paquets marques dev sont
             # bundles par Vite et partent au navigateur) est scanne contre la base
@@ -800,7 +791,7 @@ jobs:
             - name: Vulnérabilités npm (OSV)
               run: |
                   set +e
-                  docker run --rm -v "$PWD":/repo:ro -w /repo ghcr.io/google/osv-scanner:v2.7.1 scan --lockfile=package-lock.json --format=json > osv.json
+                  docker run --rm -v "$PWD":/repo:ro -w /repo ghcr.io/google/osv-scanner:v2.8.0 scan --lockfile=package-lock.json --format=json > osv.json
                   code=$?
                   set -e
                   if [ "$code" != "0" ] && [ "$code" != "1" ]; then
