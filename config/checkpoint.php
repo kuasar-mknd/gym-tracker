@@ -79,6 +79,7 @@ return [
     |
     */
 
+    // Plus lu : le contrôle de fraîcheur est désactivé plus haut.
     'package_freshness' => [
         'minimum_age_days' => 3,
         'whitelist' => [
