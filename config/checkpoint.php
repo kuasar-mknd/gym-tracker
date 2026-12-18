@@ -37,7 +37,9 @@ return [
         Checks\SsrfCheck::class => true,
         Checks\TlsVerificationCheck::class => true,
         Checks\CorsConfigCheck::class => true,
-        Checks\PackageFreshnessCheck::class => true,
+        // Désactivé : chaque dépendance monte dès sa publication, sans délai
+        // (.ai/rules/dependencies.md, « Une version se monte dès sa publication »).
+        Checks\PackageFreshnessCheck::class => false,
         Checks\SuspiciousVendorAutoloadCheck::class => true,
         Checks\SupplyChainToolingCheck::class => true,
         Checks\PathTraversalCheck::class => true,

@@ -34,7 +34,7 @@ RUN mkdir -p /etc/mysql/conf.d && printf '[client]\nskip-ssl-verify-server-cert\
 # l'image a tourne sur 25, qui n'etait pas LTS, quand la CI testait sur 24, et
 # les actifs livres n'etaient pas ceux qui avaient ete testes.
 # `LeMemeNodePartoutTest` tient la meme majeure ici, en CI et sur le poste.
-FROM --platform=$BUILDPLATFORM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:26-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS frontend-builder
 WORKDIR /app
 COPY package*.json ./
 # Meme commande que la CI (`npm ci` nu) : le lock qui a ete teste est celui
@@ -49,7 +49,7 @@ COPY public/*.ico public/*.png public/*.svg ./public/
 RUN npm run build
 
 # 3. Builder stage for Composer dependencies
-FROM --platform=$BUILDPLATFORM composer:2@sha256:7300b1d7254fa3d1db0d6b30f006f7898fc768f28db6720607cb66e59566032f AS composer-builder
+FROM --platform=$BUILDPLATFORM composer:2@sha256:d301f89c4b4af25be5c735b80cac42e3caaa06c638006b10fa81ab39c4d92646 AS composer-builder
 WORKDIR /app
 COPY composer.* ./
 RUN composer install --no-dev --no-autoloader --no-scripts --ignore-platform-reqs
