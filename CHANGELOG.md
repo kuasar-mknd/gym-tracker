@@ -27,6 +27,7 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 
 ### Corrigé
 - **Le filtre des comptes en attente avec Filament 5.12.7** (#2596) : les requêtes d'un filtre à trois états reçoivent désormais leurs paramètres par leur nom, et `$requete` recevait un constructeur de requête sans modèle. Les deux méthodes nomment leur paramètre `$query`.
+- **L'image se construit de nouveau** (#2598) : phpredis porte désormais sa version, 6.3.0. L'installeur prenait la 6.4.0, publiée le 22 décembre, et s'arrêtait à sa configuration.
 
 ### Sécurité
 - **phpseclib 4.0.5** (#2596) : corrige les avis publiés le 21 décembre sur la 4.0.4 ; `composer audit` ne rapporte plus d'avis.
