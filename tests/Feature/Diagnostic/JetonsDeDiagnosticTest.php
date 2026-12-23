@@ -485,7 +485,7 @@ it('compte l’essai avant de le juger : un refus pour trop d’essais compte au
     RateLimiter::clear($cle);
 
     foreach (range(1, CreeUnJetonDeDiagnosticAction::ESSAIS_PAR_MINUTE) as $essai) {
-        RateLimiter::hit($cle, 60);
+        RateLimiter::increment($cle, 60);
     }
 
     expect(fn (): array => jetonsDeDiagnosticCreer($admin, $secretTotp, code: '000000'))

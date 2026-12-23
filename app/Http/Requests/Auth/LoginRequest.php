@@ -58,7 +58,7 @@ class LoginRequest extends FormRequest
         ];
 
         if (! app(ConnecterLeCompte::class)->execute($identifiants, $this->boolean('remember'), $this->session())) {
-            RateLimiter::hit($this->throttleKey());
+            RateLimiter::increment($this->throttleKey());
 
             $this->plafond()->compterUnEchec();
 

@@ -100,7 +100,7 @@ final class AuthentificationParApplication extends AppAuthentication
                         ]);
                     }
 
-                    RateLimiter::hit($cleDuLimiteur);
+                    RateLimiter::increment($cleDuLimiteur);
 
                     $livewire->validateOnly(
                         $cheminDuMotDePasse,

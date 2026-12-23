@@ -178,26 +178,38 @@ trait ResolvesOwnerAtRouteBinding
         $model = $this;
 
         foreach (explode('.', $this->ownershipPath()) as $name) {
-            // Passe par le builder plutot que par un appel de methode dynamique :
-            // il resout la relation par son nom, sans contraintes, et signale
-            // lui-meme un nom qui ne correspond a rien.
-            $relation = $model->newQuery()->getRelation($name);
-
-            if (! $relation instanceof BelongsTo) {
-                // @codeCoverageIgnoreStart
-                throw new \LogicException(sprintf(
-                    '%s::%s() must be a belongsTo relation to carry ownership.',
-                    $model::class,
-                    $name,
-                ));
-                // @codeCoverageIgnoreEnd
-            }
-
+            $relation = self::relationDAppartenance($model, $name);
             $relations[] = $relation;
             $model = $relation->getRelated();
         }
 
         return $relations;
+    }
+
+    /**
+     * La relation `belongsTo` que ce nom declare sur ce modele.
+     *
+     * Passe par le builder plutot que par un appel de methode dynamique :
+     * il resout la relation par son nom, sans contraintes, et signale
+     * lui-meme un nom qui ne correspond a rien.
+     *
+     * @return BelongsTo<\Illuminate\Database\Eloquent\Model, \Illuminate\Database\Eloquent\Model>
+     */
+    private static function relationDAppartenance(\Illuminate\Database\Eloquent\Model $model, string $name): BelongsTo
+    {
+        $relation = $model->newQuery()->getRelation($name);
+
+        if (! $relation instanceof BelongsTo) {
+            // @codeCoverageIgnoreStart
+            throw new \LogicException(sprintf(
+                '%s::%s() must be a belongsTo relation to carry ownership.',
+                $model::class,
+                $name,
+            ));
+            // @codeCoverageIgnoreEnd
+        }
+
+        return $relation;
     }
 
     /**

@@ -81,21 +81,21 @@ class UsersTable
     }
 
     /**
-     * @param  Builder<User>  $requete
+     * @param  Builder<User>  $query
      * @return Builder<User>
      */
-    private static function lesComptesEnAttente(Builder $requete): Builder
+    private static function lesComptesEnAttente(Builder $query): Builder
     {
-        return $requete->enAttente();
+        return $query->enAttente();
     }
 
     /**
-     * @param  Builder<User>  $requete
+     * @param  Builder<User>  $query
      * @return Builder<User>
      */
-    private static function lesComptesOuverts(Builder $requete): Builder
+    private static function lesComptesOuverts(Builder $query): Builder
     {
-        return $requete->ouverts();
+        return $query->ouverts();
     }
 
     /** @return array<\Filament\Tables\Columns\Column> */

@@ -33,7 +33,7 @@ final class DefiDeDoubleAuthentification extends MultiFactorChallenge
     {
         parent::hitRateLimiter($user);
 
-        RateLimiter::hit($this->cleDuJour($user), self::SECONDES_PAR_JOUR);
+        RateLimiter::increment($this->cleDuJour($user), self::SECONDES_PAR_JOUR);
     }
 
     #[\Override]

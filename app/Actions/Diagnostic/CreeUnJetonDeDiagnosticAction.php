@@ -157,7 +157,7 @@ final readonly class CreeUnJetonDeDiagnosticAction
     {
         $cle = 'diagnostic:creation:'.$createur->id;
 
-        if (RateLimiter::hit($cle, 60) > self::ESSAIS_PAR_MINUTE) {
+        if (RateLimiter::increment($cle, 60) > self::ESSAIS_PAR_MINUTE) {
             throw new CreationDeJetonRefusee(CreationDeJetonRefusee::TROP_D_ESSAIS);
         }
 

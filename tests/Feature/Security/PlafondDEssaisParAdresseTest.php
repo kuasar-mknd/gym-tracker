@@ -41,7 +41,7 @@ class PlafondDEssaisParAdresseTest extends TestCase
         $clef = PlafondParAdresse::clef($adresse);
 
         for ($i = 0; $i < PlafondParAdresse::ECHECS; $i++) {
-            RateLimiter::hit($clef, PlafondParAdresse::SECONDES_DE_LA_FENETRE);
+            RateLimiter::increment($clef, PlafondParAdresse::SECONDES_DE_LA_FENETRE);
         }
     }
 
@@ -521,7 +521,7 @@ class PlafondDEssaisParAdresseTest extends TestCase
     private function echecsEnDur(string $adresse, int $nombre): void
     {
         for ($i = 0; $i < $nombre; $i++) {
-            RateLimiter::hit('echecs-de-connexion:'.$adresse, 3600);
+            RateLimiter::increment('echecs-de-connexion:'.$adresse, 3600);
         }
     }
 

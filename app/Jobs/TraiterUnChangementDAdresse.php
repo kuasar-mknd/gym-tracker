@@ -61,7 +61,7 @@ final class TraiterUnChangementDAdresse implements ShouldBeEncrypted, ShouldQueu
             $cle = 'courriels-du-changement-d-adresse:'.$compte->id;
 
             if (! RateLimiter::tooManyAttempts($cle, self::COURRIELS_PAR_HEURE_ET_PAR_COMPTE) && $donnerSuite->execute($compte, $this->adresse)) {
-                RateLimiter::hit($cle, 3600);
+                RateLimiter::increment($cle, 3600);
             }
         });
     }

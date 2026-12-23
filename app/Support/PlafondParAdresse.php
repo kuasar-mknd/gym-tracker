@@ -80,7 +80,7 @@ final readonly class PlafondParAdresse
     public function compterUnEchec(): void
     {
         if (! $this->exempte) {
-            RateLimiter::hit($this->clef, self::SECONDES_DE_LA_FENETRE);
+            RateLimiter::increment($this->clef, self::SECONDES_DE_LA_FENETRE);
         }
     }
 

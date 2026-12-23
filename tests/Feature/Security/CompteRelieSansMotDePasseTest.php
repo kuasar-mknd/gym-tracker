@@ -288,7 +288,7 @@ it('donne aussi le chemin au refus du limiteur du changement d’adresse d’un 
     $this->freezeSecond();
     $compte = compteRelieOuvertParGoogle();
     foreach (range(1, 5) as $_essai) {
-        RateLimiter::hit('update-password-'.$compte->id);
+        RateLimiter::increment('update-password-'.$compte->id);
     }
     $this->actingAs($compte);
 
@@ -304,8 +304,8 @@ it('garde le refus du limiteur tel quel à un compte sans fournisseur', function
     $this->freezeSecond();
     $compte = User::factory()->create();
     foreach (range(1, 5) as $_essai) {
-        RateLimiter::hit('delete-account-'.$compte->id);
-        RateLimiter::hit('update-password-'.$compte->id);
+        RateLimiter::increment('delete-account-'.$compte->id);
+        RateLimiter::increment('update-password-'.$compte->id);
     }
     $this->actingAs($compte);
 

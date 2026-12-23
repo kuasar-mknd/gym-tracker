@@ -24,7 +24,7 @@ class AdminRateLimiter
             abort(429, 'Too Many Requests');
         }
 
-        RateLimiter::hit($key, 60);
+        RateLimiter::increment($key, 60);
 
         return $next($request);
     }
