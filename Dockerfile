@@ -1,6 +1,6 @@
 # Multi-stage build for Gym Tracker
 # 1. Base image for runtime dependencies
-FROM dunglas/frankenphp:1-php8.5@sha256:5dfb1f8d72fb9bc7eda424708b2cd75ea5fe8bece3db4da855c1250afd16c08c AS base
+FROM dunglas/frankenphp:1-php8.5@sha256:b4d48156eddb8f24b56b27f19d046745d2b27c7a576f2d762c31d02937361e93 AS base
 
 # Le plancher de PHP. Le digest fige l'image ; Dependabot le monte avec l'étiquette. Une image
 # de base pas encore reconstruite donnerait une version déjà corrigée depuis :
@@ -34,7 +34,7 @@ RUN mkdir -p /etc/mysql/conf.d && printf '[client]\nskip-ssl-verify-server-cert\
 # l'image a tourne sur 25, qui n'etait pas LTS, quand la CI testait sur 24, et
 # les actifs livres n'etaient pas ceux qui avaient ete testes.
 # `LeMemeNodePartoutTest` tient la meme majeure ici, en CI et sur le poste.
-FROM --platform=$BUILDPLATFORM node:26-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS frontend-builder
 WORKDIR /app
 COPY package*.json ./
 # Meme commande que la CI (`npm ci` nu) : le lock qui a ete teste est celui
@@ -49,7 +49,7 @@ COPY public/*.ico public/*.png public/*.svg ./public/
 RUN npm run build
 
 # 3. Builder stage for Composer dependencies
-FROM --platform=$BUILDPLATFORM composer:2@sha256:d301f89c4b4af25be5c735b80cac42e3caaa06c638006b10fa81ab39c4d92646 AS composer-builder
+FROM --platform=$BUILDPLATFORM composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e AS composer-builder
 WORKDIR /app
 COPY composer.* ./
 RUN composer install --no-dev --no-autoloader --no-scripts --ignore-platform-reqs

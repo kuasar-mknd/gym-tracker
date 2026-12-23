@@ -495,7 +495,7 @@ it('répond sans attendre au refus du limiteur de la connexion, compte ou non', 
     $cle = Str::transliterate($adresse.'|127.0.0.1');
 
     foreach (range(1, 5) as $_essai) {
-        RateLimiter::hit($cle);
+        RateLimiter::increment($cle);
     }
 
     $secondes = RateLimiter::availableIn($cle);

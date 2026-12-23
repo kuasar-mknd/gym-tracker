@@ -19,6 +19,18 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 
 ### Retiré
 
+## [1.8.3] - 2026-12-23
+
+### Modifié
+- **Dépendances sans attente au 23 décembre** (#2596) : remplace #2589 à #2593 et #2595. Composer : laravel/framework 13.49, Filament 5.12.7, laravel-backup 10.5.7, laravel-health 1.43, laravel-schedule-monitor 4.3.5, socialiteproviders/apple 6.2, Carbon 3.16.1, league/commonmark 2.11.1 ; Pest 5.5, PHPStan 2.4.1, Rector 2.9.7, Collision 8.10, Boost 2.11.2, Doctor 0.1.1 et leurs dépendances ; roave/security-advisories à son dernier instantané. npm : Vue 3.5.48, Vite 8.4.5, @vitejs/plugin-vue 6.1.2, laravel-vite-plugin 3.2.2, eslint-plugin-vue 10.14, globals 17.15.1, lint-staged 17.7.1 et leurs dépendances ; les planchers de `package.json` suivent. Image : FrankenPHP, Node et Composer à leurs digests actuels, sans changement de version. Reste bloqué : PHPUnit 13.5 (Pest 5.5.0 refuse PHPUnit au-delà de 13.4.7).
+- **Le code suit les versions montées** (#2596) : Laravel 13.49 déprécie `RateLimiter::hit()`, remplacé partout par `increment()`, que `hit()` appelait déjà avec les mêmes arguments. PHPStan 2.4.1 précise des types : les libellés des objectifs du panneau perdent un repli que rien n'atteignait, et la traversée des relations d'appartenance passe par une méthode typée.
+
+### Corrigé
+- **Le filtre des comptes en attente avec Filament 5.12.7** (#2596) : les requêtes d'un filtre à trois états reçoivent désormais leurs paramètres par leur nom, et `$requete` recevait un constructeur de requête sans modèle. Les deux méthodes nomment leur paramètre `$query`.
+
+### Sécurité
+- **phpseclib 4.0.5** (#2596) : corrige les avis publiés le 21 décembre sur la 4.0.4 ; `composer audit` ne rapporte plus d'avis.
+
 ## [1.8.2] - 2026-12-18
 
 ### Modifié
@@ -1028,7 +1040,8 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 - Statistiques de base.
 - Design PWA axé sur le mobile.
 
-[Unreleased]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.2...HEAD
+[Unreleased]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.3...HEAD
+[1.8.3]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.2...v1.8.3
 [1.8.2]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.7.0...v1.8.0

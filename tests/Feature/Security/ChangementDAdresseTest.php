@@ -125,7 +125,7 @@ it('change l’adresse avec le bon mot de passe et prévient l’ancienne', func
     Notification::fake();
     $compte = changementDAdresseLeCompte();
     $this->actingAs($compte);
-    RateLimiter::hit('update-password-'.$compte->id);
+    RateLimiter::increment('update-password-'.$compte->id);
 
     $this->from('/profile/edit')
         ->patch('/profile', ['name' => 'Titulaire', 'email' => 'nouvelle@example.org', 'current_password' => 'password'])

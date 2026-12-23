@@ -127,7 +127,7 @@ class ProfileUpdateRequest extends FormRequest
     {
         $validator->after(function (\Illuminate\Validation\Validator $validator): void {
             if ($validator->errors()->has('current_password')) {
-                RateLimiter::hit($this->throttleKey());
+                RateLimiter::increment($this->throttleKey());
             }
         });
     }

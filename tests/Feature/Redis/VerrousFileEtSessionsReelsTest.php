@@ -118,7 +118,7 @@ it('range les limiteurs sur la connexion des données quand le magasin durable e
     app()->forgetInstance(\Illuminate\Cache\RateLimiter::class);
     Facade::clearResolvedInstance(\Illuminate\Cache\RateLimiter::class);
 
-    RateLimiter::hit('redis-reel:limiteur-durable', 60);
+    RateLimiter::increment('redis-reel:limiteur-durable', 60);
 
     $cles = static fn (string $connexion): array => array_values(array_filter(
         (array) Redis::connection($connexion)->command('keys', ['*']),

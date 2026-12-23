@@ -72,7 +72,7 @@ class DeleteUserRequest extends FormRequest
 
     public function hitRateLimiter(): void
     {
-        RateLimiter::hit($this->throttleKey());
+        RateLimiter::increment($this->throttleKey());
     }
 
     public function viderLeCompteurDeTentatives(): void

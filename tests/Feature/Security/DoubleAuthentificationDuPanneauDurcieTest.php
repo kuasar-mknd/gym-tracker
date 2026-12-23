@@ -254,7 +254,7 @@ describe('le plafond journalier du défi (5.4)', function (): void {
         $administrateur = administrateurDuSecondFacteur();
         $cleDuJour = 'filament:auth:multi_factor_challenge:rate_limit_jour:'.Filament::getUserScopedAuthIdentifier($administrateur);
         foreach (range(1, DefiDeDoubleAuthentification::ESSAIS_PAR_JOUR) as $essai) {
-            RateLimiter::hit($cleDuJour, 86_400);
+            RateLimiter::increment($cleDuJour, 86_400);
         }
 
         Livewire::test(ConnexionDuPanneau::class)

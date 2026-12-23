@@ -248,11 +248,11 @@ class ExigeUnJetonDeDiagnostic
         $parMinute = 'diagnostic:debit:minute:'.$jeton->identifiant;
         $parHeure = 'diagnostic:debit:heure:'.$jeton->identifiant;
 
-        if (RateLimiter::hit($parMinute, 60) > self::REQUETES_PAR_MINUTE) {
+        if (RateLimiter::increment($parMinute, 60) > self::REQUETES_PAR_MINUTE) {
             return max(1, RateLimiter::availableIn($parMinute), $this->attenteDeLHeureEpuisee($parHeure));
         }
 
-        if (RateLimiter::hit($parHeure, 3600) > self::REQUETES_PAR_HEURE) {
+        if (RateLimiter::increment($parHeure, 3600) > self::REQUETES_PAR_HEURE) {
             return max(1, RateLimiter::availableIn($parHeure));
         }
 
