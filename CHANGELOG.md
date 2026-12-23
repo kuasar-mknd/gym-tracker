@@ -30,6 +30,7 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 
 ### Sécurité
 - **phpseclib 4.0.5** (#2596) : corrige les avis publiés le 21 décembre sur la 4.0.4 ; `composer audit` ne rapporte plus d'avis.
+- **openspout 5.16.1** (#2597) : corrige l'avis publié le 23 décembre, qu'aucune version 4 ne corrige. Filament n'accepte encore que la 4 : la version est imposée par un alias, et l'export Excel de Filament, que l'application n'utilise pas, ne marche pas avec elle. Un test refuse d'en ajouter un d'ici là (`.ai/rules/dependencies.md`).
 
 ## [1.8.2] - 2026-12-18
 
