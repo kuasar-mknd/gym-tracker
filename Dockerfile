@@ -9,10 +9,12 @@ FROM dunglas/frankenphp:1-php8.5@sha256:b4d48156eddb8f24b56b27f19d046745d2b27c7a
 RUN php -r 'exit(version_compare(PHP_VERSION, "8.5.14", ">=") ? 0 : 1);' \
     || { echo "PHP $(php -r 'echo PHP_VERSION;') est sous le plancher 8.5.14." >&2; exit 1; }
 
+# phpredis porte sa version : sans elle, l'installeur prend la 6.4.0, qui pose une
+# question de plus, et ses réponses décalées activent phpser, absent de l'image.
 RUN install-php-extensions \
     pcntl \
     pdo_mysql \
-    redis \
+    redis-6.3.0 \
     bcmath \
     intl \
     zip \
