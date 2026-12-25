@@ -44,8 +44,10 @@ jobs:
                   # aurait sa propre facon de mentir.
                   verte() {
                       local fichier="$1"
-                      gh api "repos/$REPO/actions/workflows/$fichier/runs?head_sha=$SHA&status=success" \
-                        --jq '.total_count' 2>/dev/null || echo 0
+                      # Pas de filtre `status=success` : l'API le met à jour
+                      # en retard, et rend alors zéro pour un run vert.
+                      gh api "repos/$REPO/actions/workflows/$fichier/runs?head_sha=$SHA" \
+                        --jq '[.workflow_runs[] | select(.conclusion == "success")] | length' 2>/dev/null || echo 0
                   }
 
                   CI=$(verte "ci.yml")

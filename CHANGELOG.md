@@ -12,6 +12,7 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 ### Modifié
 
 ### Corrigé
+- **Le tag se pose dès la passe verte** (#PRNUM) : la recherche d'un run vert ne passe plus par un filtre de l'API de GitHub, en retard de plusieurs minutes.
 
 ### Optimisé
 
