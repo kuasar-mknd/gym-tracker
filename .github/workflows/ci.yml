@@ -6,6 +6,8 @@ on:
         tags: ['v*']
     pull_request:
         branches: ['main']
+    # auto-release.yml le lance sur le tag qu'il vient de poser.
+    workflow_dispatch:
 
 env:
     FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -816,7 +818,7 @@ jobs:
         runs-on: ${{ matrix.runner }}
         timeout-minutes: 60
         needs: [laravel-tests, browser-tests, frontend-build, lint, audit, semgrep, secrets, workflows]
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         strategy:
             matrix:
                 include:

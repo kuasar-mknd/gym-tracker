@@ -2,6 +2,14 @@
 
 Cette page dit ce qu'il faut pour qu'un tag `v*` publie l'image, et que faire quand il ne la publie pas.
 
+## Le tag se pose seul
+
+`.github/workflows/auto-release.yml` pose le tag de la version inscrite en tête de `CHANGELOG.md` si elle n'en a pas encore, dès que la CI et la passe nocturne sont vertes sur la pointe de `main`, puis lance `ci.yml` et `release.yml` sur ce tag. Inscrire une version au journal suffit donc à la publier.
+
+Seul le propriétaire du dépôt peut provoquer une release : la pointe de `main` doit venir d'une PR qu'il a écrite et fusionnée, depuis une branche de ce dépôt. Une PR venue d'un fork, une fusion faite par un autre compte ou une montée de Dependabot ne publie rien. Si l'une d'elles suit une version en attente, la prochaine PR du propriétaire la publie.
+
+Un tag peut toujours se poser à la main, avec un accès en écriture au dépôt.
+
 ## Publication d'un tag
 
 ### Conditions
