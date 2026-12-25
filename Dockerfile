@@ -1,6 +1,6 @@
 # Multi-stage build for Gym Tracker
 # 1. Base image for runtime dependencies
-FROM dunglas/frankenphp:1-php8.5@sha256:b4d48156eddb8f24b56b27f19d046745d2b27c7a576f2d762c31d02937361e93 AS base
+FROM dunglas/frankenphp:1-php8.5@sha256:844173728f930a0d5ce86a2b75255b32966b57842f2a302c63fa2c13db687ffb AS base
 
 # Le plancher de PHP. Le digest fige l'image ; Dependabot le monte avec l'étiquette. Une image
 # de base pas encore reconstruite donnerait une version déjà corrigée depuis :
@@ -9,12 +9,12 @@ FROM dunglas/frankenphp:1-php8.5@sha256:b4d48156eddb8f24b56b27f19d046745d2b27c7a
 RUN php -r 'exit(version_compare(PHP_VERSION, "8.5.14", ">=") ? 0 : 1);' \
     || { echo "PHP $(php -r 'echo PHP_VERSION;') est sous le plancher 8.5.14." >&2; exit 1; }
 
-# phpredis porte sa version : sans elle, l'installeur prend la 6.4.0, qui pose une
-# question de plus, et ses réponses décalées activent phpser, absent de l'image.
+# phpredis porte sa version : sans elle, l'installeur prend la dernière publiée à
+# chaque construction, et l'image change sans diff.
 RUN install-php-extensions \
     pcntl \
     pdo_mysql \
-    redis-6.3.0 \
+    redis:6.4.0 \
     bcmath \
     intl \
     zip \

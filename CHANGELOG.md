@@ -19,20 +19,22 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 
 ### Retiré
 
-## [1.8.3] - 2026-12-24
+## [1.8.3] - 2026-12-25
 
 ### Modifié
 - **Dépendances sans attente au 23 décembre** (#2596) : remplace #2589 à #2593 et #2595. Composer : laravel/framework 13.49, Filament 5.12.7, laravel-backup 10.5.7, laravel-health 1.43, laravel-schedule-monitor 4.3.5, socialiteproviders/apple 6.2, Carbon 3.16.1, league/commonmark 2.11.1 ; Pest 5.5, PHPStan 2.4.1, Rector 2.9.7, Collision 8.10, Boost 2.11.2, Doctor 0.1.1 et leurs dépendances ; roave/security-advisories à son dernier instantané. npm : Vue 3.5.48, Vite 8.4.5, @vitejs/plugin-vue 6.1.2, laravel-vite-plugin 3.2.2, eslint-plugin-vue 10.14, globals 17.15.1, lint-staged 17.7.1 et leurs dépendances ; les planchers de `package.json` suivent. Image : FrankenPHP, Node et Composer à leurs digests actuels, sans changement de version. Reste bloqué : PHPUnit 13.5 (Pest 5.5.0 refuse PHPUnit au-delà de 13.4.7).
+- **Dépendances au 25 décembre** (#PRNUM) : Composer : laravel-backup 10.6, laravel-health 1.44, laravel-activitylog 5.1.9, laravel-permission 8.6.7, league/commonmark 2.11.4, openspout 5.17, pki-framework 1.7, web-token 4.4, pest-plugin-profanity 5.0.3 ; roave/security-advisories à son dernier instantané. npm : Vite 8.4.6 (Rolldown 1.6), Chart.js 4.6.4 et leurs dépendances. Image : FrankenPHP 1.14.3 et phpredis 6.4.0, dont l'installeur d'extensions, réécrit, passe chaque option par son nom, ce qui lève l'erreur du 23 décembre. CI : TruffleHog 3.101.0 et osv-scanner 2.8.1. Restent bloqués : PHPUnit 13.5 (Pest 5.5.0), Rollup 5 (workbox-build 7.4.1) et openspout 4.33.1, que son avis couvre encore.
 - **Le code suit les versions montées** (#2596) : Laravel 13.49 déprécie `RateLimiter::hit()`, remplacé partout par `increment()`, que `hit()` appelait déjà avec les mêmes arguments. PHPStan 2.4.1 précise des types : les libellés des objectifs du panneau perdent un repli que rien n'atteignait, et la traversée des relations d'appartenance passe par une méthode typée.
 
 ### Corrigé
 - **Le filtre des comptes en attente avec Filament 5.12.7** (#2596) : les requêtes d'un filtre à trois états reçoivent désormais leurs paramètres par leur nom, et `$requete` recevait un constructeur de requête sans modèle. Les deux méthodes nomment leur paramètre `$query`.
-- **L'image se construit de nouveau** (#2598) : phpredis porte désormais sa version, 6.3.0. L'installeur prenait la 6.4.0, publiée le 22 décembre, et s'arrêtait à sa configuration.
+- **L'image se construit de nouveau** (#2598) : phpredis porte désormais une version exacte. L'installeur prenait la dernière, publiée le 22 décembre, et s'arrêtait à sa configuration.
 
 ### Sécurité
 - **phpseclib 4.0.5** (#2596) : corrige les avis publiés le 21 décembre sur la 4.0.4 ; `composer audit` ne rapporte plus d'avis.
 - **openspout 5.16.1** (#2597) : corrige l'avis publié le 23 décembre, qu'aucune version 4 ne corrige. Filament n'accepte encore que la 4 : la version est imposée par un alias, et l'export Excel de Filament, que l'application n'utilise pas, ne marche pas avec elle. Un test refuse d'en ajouter un d'ici là (`.ai/rules/dependencies.md`).
 - **spomky-labs/pki-framework 1.6.5** (#2599) : corrige l'avis publié le 23 décembre au soir sur la 1.6.4.
+- **eloquent-power-joins 4.4.1** (#PRNUM) : corrige l'avis publié le 24 décembre sur cette dépendance de Filament.
 
 ## [1.8.2] - 2026-12-18
 
