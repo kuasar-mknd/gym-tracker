@@ -23,7 +23,7 @@
         "laravel/socialite": "^5.24",
         "laravel/tinker": "^3.0",
         "opcodesio/log-viewer": "^3.24",
-        "openspout/openspout": "5.16.1 as 4.33.1",
+        "openspout/openspout": "5.17.0 as 4.33.1",
         "shuvroroy/filament-spatie-laravel-backup": "^4.2.1",
         "shuvroroy/filament-spatie-laravel-health": "^3.5",
         "socialiteproviders/apple": "^6.1",

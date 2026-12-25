@@ -671,9 +671,9 @@ jobs:
             # choisit l'image, se monte dans la même PR, et
             # LesActionsDeLaCiSontFigeesTest refuse qu'elles s'écartent.
             - name: TruffleHog
-              uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
+              uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47 # v3.101.0
               with:
-                  version: '3.100.2'
+                  version: '3.101.0'
                   path: ./
                   base: ''
                   head: ''
@@ -791,7 +791,7 @@ jobs:
             - name: Vulnérabilités npm (OSV)
               run: |
                   set +e
-                  docker run --rm -v "$PWD":/repo:ro -w /repo ghcr.io/google/osv-scanner:v2.8.0 scan --lockfile=package-lock.json --format=json > osv.json
+                  docker run --rm -v "$PWD":/repo:ro -w /repo ghcr.io/google/osv-scanner:v2.8.1 scan --lockfile=package-lock.json --format=json > osv.json
                   code=$?
                   set -e
                   if [ "$code" != "0" ] && [ "$code" != "1" ]; then
