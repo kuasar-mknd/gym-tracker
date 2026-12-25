@@ -46,10 +46,11 @@ function releaseAutomatiqueRejouee(array $change = []): array
         'commitDeLaPr' => RELEASE_SHA,
         'ci.yml' => ['push'],
         'mutation.yml' => ['schedule'],
+        'conclusion' => 'success',
     ], $change);
 
-    /** @var array{pointe: string, journal: string, tags: list<string>, pr: array{merged: bool, base: string, depot: string, auteur: string, fusion: string}, commitDeLaPr: string, 'ci.yml': list<string>, 'mutation.yml': list<string>} $etat */
-    $runs = fn (array $evenements): array => ['workflow_runs' => array_map(fn (mixed $evenement): array => ['event' => $evenement], $evenements)];
+    /** @var array{pointe: string, journal: string, tags: list<string>, pr: array{merged: bool, base: string, depot: string, auteur: string, fusion: string}, commitDeLaPr: string, 'ci.yml': list<string>, 'mutation.yml': list<string>, conclusion: string} $etat */
+    $runs = fn (array $evenements, string $conclusion = 'success'): array => ['workflow_runs' => array_map(fn (mixed $evenement): array => ['event' => $evenement, 'conclusion' => $conclusion], $evenements)];
 
     $dossier = storage_path('framework/testing/release-'.uniqid());
     File::ensureDirectoryExists($dossier);
@@ -66,7 +67,7 @@ function releaseAutomatiqueRejouee(array $change = []): array
             'merged_by' => ['login' => $etat['pr']['fusion']],
         ],
         'actions/workflows/ci.yml/runs' => $runs($etat['ci.yml']),
-        'actions/workflows/mutation.yml/runs' => $runs($etat['mutation.yml']),
+        'actions/workflows/mutation.yml/runs' => $runs($etat['mutation.yml'], $etat['conclusion']),
     ];
 
     foreach ($reponses as $chemin => $reponse) {
@@ -143,6 +144,7 @@ it('n’écrit rien quand la version ne vient pas du propriétaire ou n’est pa
     'une version plus ancienne que la dernière' => [['tags' => ['v1.10.0']], 1, 'plus ancien que v1.10.0'],
     'une version qui porte une commande' => [['journal' => "## [1.8.3;id] - 2026-12-25\n"], 1, 'forme X.Y.Z'],
     'une CI verte de PR seulement' => [['ci.yml' => ['pull_request']], 0, 'ci.yml n\'a pas'],
+    'une passe de mutation rouge' => [['conclusion' => 'failure'], 0, 'mutation.yml n\'a pas'],
     'aucune passe de mutation verte' => [['mutation.yml' => []], 0, 'mutation.yml n\'a pas'],
 ]);
 
@@ -166,4 +168,22 @@ it('ne publie jamais depuis une pull_request, et seulement sur main ou un tag', 
         ->and(releaseAutomatiqueWorkflow('release.yml')['on'])->toHaveKeys(['push', 'workflow_dispatch'])->toHaveCount(2)
         ->and(data_get(releaseAutomatiqueWorkflow('release.yml'), 'jobs.promotion.if'))->toBe("startsWith(github.ref, 'refs/tags/v')")
         ->and(data_get(releaseAutomatiqueWorkflow('release.yml'), 'jobs.release.needs'))->toBe('promotion');
+});
+
+it('lit la conclusion des runs dans la réponse, sans le filtre de statut en retard de l’API', function (string $fichier): void {
+    $workflow = File::get(base_path('.github/workflows/'.$fichier));
+
+    expect(preg_match('/runs\?[^"]*status=/', $workflow))->toBe(0)
+        ->and($workflow)->toContain('select(.conclusion == "success"');
+})->with(['auto-release.yml', 'release.yml']);
+
+it('scanne les secrets du dernier commit quand la CI se lance à la main, comme pour un push', function (): void {
+    $etapes = data_get(releaseAutomatiqueWorkflow('ci.yml'), 'jobs.secrets.steps');
+    assert(is_array($etapes));
+
+    $scan = collect($etapes)->firstWhere('name', 'TruffleHog');
+
+    expect(data_get($scan, 'with.base'))->toBe("\${{ github.event_name == 'workflow_dispatch' && format('{0}~1', github.sha) || '' }}")
+        ->and(data_get($scan, 'with.head'))->toBe("\${{ github.event_name == 'workflow_dispatch' && github.sha || '' }}")
+        ->and($scan)->not->toHaveKey('if');
 });

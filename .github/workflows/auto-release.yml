@@ -88,10 +88,12 @@ jobs:
                     || rien "la PR #$numero n'est pas écrite et fusionnée par le propriétaire, depuis ce dépôt."
 
                   # Un run vert de chaque, sur ce commit et sur main : celui
-                  # d'une PR ne compte pas.
+                  # d'une PR ne compte pas. La conclusion se lit dans la réponse :
+                  # le filtre `status=success` de l'API a rendu zéro run douze
+                  # minutes après la fin d'une passe verte (25/12/2026).
                   for fichier in ci.yml mutation.yml; do
-                      verts=$(gh api "repos/$REPO/actions/workflows/$fichier/runs?head_sha=$SHA&branch=main&status=success" \
-                        --jq '[.workflow_runs[] | select(.event != "pull_request")] | length')
+                      verts=$(gh api "repos/$REPO/actions/workflows/$fichier/runs?head_sha=$SHA&branch=main" \
+                        --jq '[.workflow_runs[] | select(.conclusion == "success" and .event != "pull_request")] | length')
                       [ "$verts" -gt 0 ] || rien "$fichier n'a pas encore de run vert sur $SHA."
                   done
 

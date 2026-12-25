@@ -677,8 +677,13 @@ jobs:
               with:
                   version: '3.101.0'
                   path: ./
-                  base: ''
-                  head: ''
+                  # Un run lancé à la main (celui d'auto-release.yml sur son
+                  # tag) scanne le dernier commit, comme un push sur main.
+                  # Sans base ni head, l'action scanne l'historique de toutes
+                  # les branches, et tombe sur ce qu'une autre PR contient :
+                  # une adresse d'exemple d'un test (25/12/2026).
+                  base: ${{ github.event_name == 'workflow_dispatch' && format('{0}~1', github.sha) || '' }}
+                  head: ${{ github.event_name == 'workflow_dispatch' && github.sha || '' }}
                   # --exclude-detectors=Lob n'est pas du confort : sans lui, un scan
                   # de l'historique complet remonte 25 faux positifs, tous des noms de
                   # methodes de test faisant exactement 40 caracteres, que le detecteur
