@@ -1,90 +1,105 @@
 name: Auto Release
 
-# Publie une release de correctif quand une montée de dépendance Dependabot a
-# été fusionnée ET que la CI est verte sur main.
+# Pose le tag de la version en attente, celle que CHANGELOG.md nomme en tête et
+# qui n'a pas encore de tag, quand la CI et la passe de mutation sont vertes
+# sur la pointe de main. Remplace la version de #1373, en pause : elle partait
+# d'une montée Dependabot et choisissait seule un numéro de correctif. Ici, le
+# propriétaire choisit la version et son moment en l'inscrivant au journal.
 #
-# Le déclencheur est `workflow_run` sur la CI, et non `push` : c'est ce qui donne
-# son sens au « si tout fonctionne ». Sur un push, la release partirait avant que
-# les tests, Dusk et la construction de l'image aient rendu leur verdict.
-# EN PAUSE — decision #1373. Le declenchement automatique est retire le temps
-# d'arbitrer la politique de release ; la logique reste intacte et se relance a
-# la main. Pour reactiver, remettre le bloc workflow_run ci-dessous.
-#
-# Raison de la pause : le declencheur est bien limite a Dependabot, mais le
-# CONTENU d'une release ne l'est pas. `--generate-notes` couvre tout le delta
-# depuis le tag precedent, donc une montee de dependance publierait aussi le
-# travail applicatif accumule sur main. Mesure au moment de la decision :
-# 35 commits depuis v1.5.0, dont 10 seulement de Dependabot. Deux consequences
-# — Dependabot decidait du moment de publication du travail applicatif, et un
-# increment de patch sous-evaluait un lot contenant des correctifs de securite
-# et un changement de comportement.
+# Le dépôt est public : personne d'autre que le propriétaire ne doit pouvoir
+# provoquer une release. D'où :
+#   - aucun déclenchement à la main, ni par une PR, une issue ou un commentaire ;
+#   - les runs d'une PR ou d'un fork (dont la branche peut s'appeler main) écartés ;
+#   - la pointe de main doit venir d'une PR écrite ET fusionnée par le
+#     propriétaire, depuis une branche de ce dépôt : une montée fusionnée par
+#     Dependabot ne publie rien ;
+#   - aucun code du dépôt extrait ni exécuté, aucune donnée du run lue hors de
+#     son empreinte ; le numéro de version ne passe que s'il est X.Y.Z.
 on:
-    workflow_dispatch:
+    workflow_run:
+        workflows: ['CI', 'Mutation testing']
+        types: [completed]
+        branches: [main]
 
-# on:
-#     workflow_run:
-#         workflows: ['CI']
-#         types: [completed]
-#         branches: [main]
+permissions: {}
 
-permissions:
-    contents: write
+# Les deux workflows finissent parfois ensemble : un seul passage à la fois.
+concurrency:
+    group: auto-release
+    cancel-in-progress: false
 
 jobs:
-    release:
-        if: github.event.workflow_run.conclusion == 'success'
+    tag:
+        if: >-
+            github.event.workflow_run.conclusion == 'success' &&
+            github.event.workflow_run.head_branch == 'main' &&
+            github.event.workflow_run.head_repository.full_name == github.repository &&
+            contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event.workflow_run.event)
         runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: write
+            actions: write
+            pull-requests: read
         steps:
-            - name: Checkout code
-              uses: actions/checkout@v7
-              with:
-                  ref: ${{ github.event.workflow_run.head_sha }}
-                  # Les tags sont nécessaires pour calculer la version suivante.
-                  fetch-depth: 0
-
-            - name: Identify the merged pull request
-              id: pr
+            - name: Poser le tag de la version en attente
               env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-                  HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   REPO: ${{ github.repository }}
+                  PROPRIETAIRE: ${{ github.repository_owner }}
+                  SHA: ${{ github.event.workflow_run.head_sha }}
               run: |
-                  author=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" \
-                      --jq '.[0].user.login // ""' 2>/dev/null || echo "")
-                  echo "author=$author" >> "$GITHUB_OUTPUT"
-                  echo "Auteur de la PR fusionnée : ${author:-aucune}"
+                  set -euo pipefail
 
-            # Toute autre origine est ignorée : une release automatique sur du
-            # travail applicatif retirerait à un humain le choix du moment et du
-            # numéro de version.
-            - name: Compute the next patch version
-              id: version
-              if: steps.pr.outputs.author == 'dependabot[bot]'
-              run: |
-                  latest=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
-                  latest=${latest:-v0.0.0}
-                  version=${latest#v}
-                  major=${version%%.*}
-                  rest=${version#*.}
-                  minor=${rest%%.*}
-                  patch=${rest#*.}
-                  next="v${major}.${minor}.$((patch + 1))"
-                  echo "next=$next" >> "$GITHUB_OUTPUT"
-                  echo "$latest -> $next"
+                  rien() {
+                      echo "Rien à publier : $1"
+                      exit 0
+                  }
 
-            - name: Create the release
-              if: steps.version.outputs.next != ''
-              env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-                  NEXT: ${{ steps.version.outputs.next }}
-                  HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-              # `gh release create` plutôt qu'un tag poussé : un tag créé avec le
-              # GITHUB_TOKEN ne déclenche aucun workflow, donc release.yml ne se
-              # réveillerait jamais. La release est donc publiée directement ici.
-              # release.yml reste en place pour les tags posés à la main.
-              run: |
-                  gh release create "$NEXT" \
-                      --target "$HEAD_SHA" \
-                      --title "$NEXT" \
-                      --generate-notes \
-                      --latest
+                  pointe=$(gh api "repos/$REPO/commits/main" --jq '.sha')
+                  [ "$pointe" = "$SHA" ] || rien "main a avancé depuis $SHA."
+
+                  version=$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/CHANGELOG.md?ref=$SHA" \
+                    | sed -n 's/^## \[\([^]]*\)\].*/\1/p' | grep -vx 'Unreleased' | sed -n '1p')
+                  [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+                      echo "::error::La version en tête de CHANGELOG.md n'est pas de la forme X.Y.Z."
+                      exit 1
+                  }
+                  tag="v$version"
+
+                  tags=$(gh api --paginate "repos/$REPO/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")')
+                  if grep -qxF "$tag" <<< "$tags"; then
+                      rien "$tag existe déjà."
+                  fi
+                  plus_haut=$(printf '%s\n%s\n' "$tags" "$tag" | sort -V | tail -n 1)
+                  [ "$plus_haut" = "$tag" ] || {
+                      echo "::error::$tag est plus ancien que $plus_haut, déjà publié."
+                      exit 1
+                  }
+
+                  # Qui a écrit et fusionné la pointe de main : la PR se relit à
+                  # son adresse, la liste ne dit pas qui l'a fusionnée.
+                  numero=$(gh api "repos/$REPO/commits/$SHA/pulls" \
+                    --jq "[.[] | select(.merge_commit_sha == \"$SHA\")] | first | .number // empty")
+                  [ -n "$numero" ] || rien "la pointe de main ne vient d'aucune PR."
+                  origine=$(gh api "repos/$REPO/pulls/$numero" \
+                    --jq '[.merged, .base.ref, .head.repo.full_name, .user.login, .merged_by.login] | map(tostring) | join(" ")')
+                  [ "$origine" = "true main $REPO $PROPRIETAIRE $PROPRIETAIRE" ] \
+                    || rien "la PR #$numero n'est pas écrite et fusionnée par le propriétaire, depuis ce dépôt."
+
+                  # Un run vert de chaque, sur ce commit et sur main : celui
+                  # d'une PR ne compte pas.
+                  for fichier in ci.yml mutation.yml; do
+                      verts=$(gh api "repos/$REPO/actions/workflows/$fichier/runs?head_sha=$SHA&branch=main&status=success" \
+                        --jq '[.workflow_runs[] | select(.event != "pull_request")] | length')
+                      [ "$verts" -gt 0 ] || rien "$fichier n'a pas encore de run vert sur $SHA."
+                  done
+
+                  gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$SHA" --jq '.ref'
+
+                  # Un tag posé avec GITHUB_TOKEN ne réveille aucun workflow, un
+                  # lancement explicite si. Les deux refont leurs contrôles.
+                  for fichier in ci.yml release.yml; do
+                      gh api -X POST "repos/$REPO/actions/workflows/$fichier/dispatches" -f ref="$tag"
+                      echo "$fichier lancé sur $tag."
+                  done
