@@ -176,3 +176,14 @@ it('lit la conclusion des runs dans la réponse, sans le filtre de statut en ret
     expect(preg_match('/runs\?[^"]*status=/', $workflow))->toBe(0)
         ->and($workflow)->toContain('select(.conclusion == "success"');
 })->with(['auto-release.yml', 'release.yml']);
+
+it('scanne les secrets du dernier commit quand la CI se lance à la main, comme pour un push', function (): void {
+    $etapes = data_get(releaseAutomatiqueWorkflow('ci.yml'), 'jobs.secrets.steps');
+    assert(is_array($etapes));
+
+    $scan = collect($etapes)->firstWhere('name', 'TruffleHog');
+
+    expect(data_get($scan, 'with.base'))->toBe("\${{ github.event_name == 'workflow_dispatch' && format('{0}~1', github.sha) || '' }}")
+        ->and(data_get($scan, 'with.head'))->toBe("\${{ github.event_name == 'workflow_dispatch' && github.sha || '' }}")
+        ->and($scan)->not->toHaveKey('if');
+});
