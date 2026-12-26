@@ -40,8 +40,5 @@ return static function (Configuration $config): Configuration {
     return $config
         // Used through the @routes Blade directive at resources/views/app.blade.php:42,
         // which no static analysis of PHP imports can see.
-        ->addNamedFilter(NamedFilter::fromString('tightenco/ziggy'))
-        // Never imported here: required only to give filament/actions the fixed
-        // major (see `.ai/rules/dependencies.md`, openspout).
-        ->addNamedFilter(NamedFilter::fromString('openspout/openspout'));
+        ->addNamedFilter(NamedFilter::fromString('tightenco/ziggy'));
 };

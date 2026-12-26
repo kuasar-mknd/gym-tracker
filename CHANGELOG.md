@@ -19,6 +19,12 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 
 ### Retiré
 
+## [1.8.4] - 2026-12-26
+
+### Modifié
+- **Dépendances au 26 décembre** : Composer : filament-spatie-laravel-backup 4.2.2 (il vérifie à son tour la permission de créer une sauvegarde, que l'application vérifiait déjà), league/commonmark 2.11.5, guzzlehttp/psr7 3.8, guzzlehttp/promises 3.2.1 ; php-code-coverage 14.7.2 et sebastian/global-state 9.0.3 pour les tests. npm : minimatch 11.0.26, lru-cache 11.6.7 et nonrecursive-glob-match 1.1.13, sous l'outillage de construction. Images et actions étaient déjà à leur dernière version. Restent bloqués : PHPUnit 13.5 et paratest 7.31 (Pest 5.5.0 refuse PHPUnit au-delà de 13.4.7), Rollup 5 (workbox-build 7.4.1).
+- **openspout revient à la version que Filament demande** : l'avis du 23 décembre ne couvre plus la 4.33.1, qui en porte le correctif. L'alias qui imposait la 5, son exception et le test qui interdisait tout export Filament partent avec lui.
+
 ## [1.8.3] - 2026-12-25
 
 ### Modifié
@@ -1046,7 +1052,8 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 - Statistiques de base.
 - Design PWA axé sur le mobile.
 
-[Unreleased]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.3...HEAD
+[Unreleased]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.4...HEAD
+[1.8.4]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.3...v1.8.4
 [1.8.3]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.2...v1.8.3
 [1.8.2]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.0...v1.8.1
