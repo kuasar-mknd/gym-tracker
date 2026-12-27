@@ -19,6 +19,11 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 
 ### Retiré
 
+## [1.8.5] - 2026-12-27
+
+### Modifié
+- **Dépendances au 27 décembre** : Composer : guzzlehttp/guzzle 8.9.1 (il masque les identifiants d'une adresse dans ses messages d'erreur, et lit en UTC l'échéance d'un cookie sans fuseau) et guzzlehttp/promises 3.3.0, Carbon 3.17.0, nette/utils 4.1.7 ; phpdocumentor/type-resolver 2.1.1 pour les tests et l'analyse. npm, sous l'outillage de construction, d'analyse et de test : ajv 8.21.0, fast-deep-equal 3.1.5, eta 4.6.2, minimatch 11.0.28, lru-cache 11.6.8 et vue-component-type-helpers 3.4.5. Images et actions étaient déjà à leur dernière version. Restent bloqués, leur consommateur à sa dernière version les refusant encore : PHPUnit 13.5 et paratest 7.31 (Pest 5.5.0 refuse PHPUnit au-delà de 13.4.7), iamcal/sql-parser 0.8 (Larastan 3.16.0), openspout 5 et chillerlan/php-qrcode 6 (Filament 5.12.7), chillerlan/php-settings-container 4 (php-qrcode 5.0.5), PHP_CodeSniffer 4 et slevomat/coding-standard 8.32 (PHP Insights 2.15.1), voku/portable-ascii 3 (Laravel 13.49.0), web-token/jwt-library 5 (web-push 11.0.1), Rollup 5 (workbox-build 7.4.1).
+
 ## [1.8.4] - 2026-12-26
 
 ### Modifié
@@ -1052,7 +1057,8 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 - Statistiques de base.
 - Design PWA axé sur le mobile.
 
-[Unreleased]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.4...HEAD
+[Unreleased]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.5...HEAD
+[1.8.5]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.4...v1.8.5
 [1.8.4]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.3...v1.8.4
 [1.8.3]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.2...v1.8.3
 [1.8.2]: https://github.com/kuasar-mknd/gym-tracker/compare/v1.8.1...v1.8.2
