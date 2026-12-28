@@ -19,6 +19,11 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 
 ### Retiré
 
+## [1.8.6] - 2026-12-28
+
+### Modifié
+- **Dépendances au 28 décembre** : Composer : voku/portable-ascii 2.1.2 (elle réécrit le retrait des caractères de contrôle, que l'application n'appelle pas) ; barryvdh/laravel-ide-helper 3.9.0 pour le développement. Paquets npm, images et actions étaient déjà à leur dernière version. Restent bloqués, leur consommateur à sa dernière version les refusant encore : PHPUnit 13.5 et paratest 7.31 (Pest 5.5.0 refuse PHPUnit au-delà de 13.4.7), iamcal/sql-parser 0.8 (Larastan 3.16.0), openspout 5 et chillerlan/php-qrcode 6 (Filament 5.12.7), chillerlan/php-settings-container 4 (php-qrcode 5.0.5), PHP_CodeSniffer 4 et slevomat/coding-standard 8.32 (PHP Insights 2.15.1), voku/portable-ascii 3 (Laravel 13.49.0), web-token/jwt-library 5 (web-push 11.0.1), Rollup 5 (workbox-build 7.4.1).
+
 ## [1.8.5] - 2026-12-27
 
 ### Modifié
