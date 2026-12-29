@@ -62,7 +62,7 @@ it('accepte le mot de passe quand le service ne répond pas, sans rapporter d’
 
 it('ne rappelle pas le service pendant une minute après un échec', function (): void {
     $appels = 0;
-    Http::fake(['api.pwnedpasswords.com/*' => function () use (&$appels): void {
+    Http::fake(['api.pwnedpasswords.com/*' => function () use (&$appels): never {
         $appels++;
 
         throw new ConnectionException('cURL error 28: timeout');

@@ -19,7 +19,7 @@ use Tests\Support\Appareil;
  */
 function cookieDeSessionSous(array $environnement): array
 {
-    $script = 'require $argv[1]."/vendor/autoload.php"; new Illuminate\\Foundation\\Application($argv[1]); echo json_encode(array_intersect_key(require $argv[1]."/config/session.php", array_flip(["cookie", "secure"])));';
+    $script = 'require $argv[1]."/vendor/autoload.php"; new '.\Illuminate\Foundation\Application::class.'($argv[1]); echo json_encode(array_intersect_key(require $argv[1]."/config/session.php", array_flip(["cookie", "secure"])));';
     $environnement += ['SESSION_COOKIE' => false, 'SESSION_DOMAIN' => false, 'SESSION_PATH' => false, 'SESSION_SECURE_COOKIE' => false, 'APP_NAME' => 'GymTracker'];
     $resultat = Process::env($environnement)->run([PHP_BINARY, '-r', $script, base_path()]);
 

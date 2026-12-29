@@ -69,7 +69,7 @@ it('renouvelle la version des records quand la transaction de l’écrivain s’
     $cle = "stats-version.records.{$compte->id}";
     $avant = VersionDeCache::lire($cle);
 
-    expect(fn (): mixed => DB::transaction(function () use ($serie, $compte): void {
+    expect(fn (): mixed => DB::transaction(function () use ($serie, $compte): never {
         app(PersonalRecordService::class)->synchroniserLesRecordsDeLaSerie($serie, $compte);
 
         throw new RuntimeException('Transaction annulée par le test.');

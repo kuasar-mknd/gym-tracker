@@ -249,13 +249,13 @@ it('rapporte l’échec du parcours, et non celui de la capture qui le suit', fu
     $parcours->confierLeNavigateur($navigateur);
 
     try {
-        expect(fn () => $parcours->browse(function (Browser $navigateur): void {
+        expect(fn () => $parcours->browse(function (Browser $navigateur): never {
             throw new RuntimeException('la première page n’est jamais venue');
         }))->toThrow(new RuntimeException('la première page n’est jamais venue'));
 
         expect($parcours->signalements)->toHaveCount(4)
             ->and($parcours->signalements[0])
-            ->toStartWith('parcoursFictif : capture d’écran impossible (Facebook\WebDriver\Exception\TimeoutException : timeout: Timed out receiving message from renderer: 10.000')
+            ->toStartWith('parcoursFictif : capture d’écran impossible ('.\Facebook\WebDriver\Exception\TimeoutException::class.' : timeout: Timed out receiving message from renderer: 10.000')
             ->toEndWith("L’échec rapporté pour ce parcours est le sien, pas celui-ci (#2029).\n")
             ->and($parcours->signalements[1])
             ->toBe("parcoursFictif : source de la page impossible (Facebook\WebDriver\Exception\TimeoutException : timeout: la source ne vient pas). L’échec rapporté pour ce parcours est le sien, pas celui-ci (#2029).\n")
@@ -390,7 +390,7 @@ it('écarte le navigateur d’un pilote qui ne répond plus, et le parcours suiv
         $navigateurMuet->madeSourceAssertion = true;
         $parcours->confierLeNavigateur($navigateurMuet);
 
-        expect(fn () => $parcours->browse(function (Browser $navigateur): void {
+        expect(fn () => $parcours->browse(function (Browser $navigateur): never {
             throw new RuntimeException('le parcours est tombé');
         }))->toThrow(new RuntimeException('le parcours est tombé'));
 

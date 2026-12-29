@@ -272,7 +272,7 @@ it('n’envoie le lien qu’après la validation de la transaction qui le demand
     $compte = User::factory()->create(['email' => motDePasseOublieAdresse()]);
 
     try {
-        DB::transaction(static function () use ($compte): void {
+        DB::transaction(static function () use ($compte): never {
             app(SendPasswordResetLinkAction::class)->execute($compte->email);
 
             Notification::assertNothingSent();
@@ -336,14 +336,14 @@ it('reconnaît chaque façon connue de demander ou d’envoyer un lien', functio
     'un jeton par la façade' => ['$user->notify(new ResetPassword(Password::createToken($user)));', true],
     'un jeton par un courtier' => ['$jeton = app(\'auth.password\')->broker(config(\'auth.defaults.passwords\'))->createToken($user);', true],
     'un jeton par le dépôt' => ['Password::getRepository()->create($user);', true],
-    'l’avis nommé en entier' => ['$user->notify(new \\Illuminate\\Auth\\Notifications\\ResetPassword($jeton));', true],
+    'l’avis nommé en entier' => ['$user->notify(new \\'.\Illuminate\Auth\Notifications\ResetPassword::class.'($jeton));', true],
     'l’avis par sa classe' => ['Notification::send($user, app(ResetPassword::class, [\'token\' => $jeton]));', true],
     'un avis dérivé' => ['final class Lien extends ResetPassword {}', true],
     'un avis maison' => ['$user->notify(new LienDeReinitialisationResetPassword($jeton));', true],
     'le jeton d’API de Sanctum' => ['$user->createToken(\'api\')->plainTextToken;', false],
     'le lien des courriels' => ['ResetPassword::createUrlUsing(LiensDesCourriels::lienDeReinitialisation(...));', false],
     'les migrations jouées' => ['$migrator->getRepository()->getRan();', false],
-    'l’import de l’avis' => ['use Illuminate\\Auth\\Notifications\\ResetPassword;', false],
+    'l’import de l’avis' => ['use '.\Illuminate\Auth\Notifications\ResetPassword::class.';', false],
     'un contrôleur au nom voisin' => ['Route::post(\'x\', [ResetPasswordController::class, \'store\']);', false],
 ]);
 
@@ -428,8 +428,8 @@ function motDePasseOublieUsagesDuCourtier(string $code): array
 it('reconnaît chaque façon connue d’atteindre le courtier', function (string $code, bool $atteint): void {
     expect(motDePasseOublieAtteintLeCourtier($code))->toBe($atteint);
 })->with([
-    'la façade importée' => ['use Illuminate\\Support\\Facades\\Password;', true],
-    'la façade sous un autre nom' => ['use Illuminate\\Support\\Facades\\Password as Courtier;', true],
+    'la façade importée' => ['use '.\Illuminate\Support\Facades\Password::class.';', true],
+    'la façade sous un autre nom' => ['use '.\Illuminate\Support\Facades\Password::class.' as Courtier;', true],
     'la façade dans un import groupé' => ['use Illuminate\\Support\\Facades\\{Hash, Password};', true],
     'la façade nommée en entier' => ['\\Illuminate\\Support\\Facades\\Password::createToken($user);', true],
     'l’alias global' => ['\\Password::sendResetLink($donnees);', true],
@@ -441,7 +441,7 @@ it('reconnaît chaque façon connue d’atteindre le courtier', function (string
     'la fabrique injectée' => ['public function __construct(private PasswordBrokerFactory $courtiers) {}', true],
     'le dépôt des jetons' => ['app(TokenRepositoryInterface::class)->create($user);', true],
     'la table des jetons' => ['DB::table(\'password_reset_tokens\')->insert($ligne);', true],
-    'la règle de validation' => ['use Illuminate\\Validation\\Rules\\Password;', false],
+    'la règle de validation' => ['use '.\Illuminate\Validation\Rules\Password::class.';', false],
     'ses règles par défaut' => ['Password::defaults(static fn (): Password => Password::min(8)->mixedCase());', false],
     'la règle nommée en entier' => ['\\Illuminate\\Validation\\Rules\\Password::min(8);', false],
     'la traduction homonyme' => ['throw ValidationException::withMessages([\'password\' => __(\'auth.password\')]);', false],
