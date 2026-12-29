@@ -22,7 +22,7 @@ function signatureDesGabaritsPrecompile(string $cheminRelatif, string $gabarit):
 
 function signatureDesGabaritsAttribut(): string
 {
-    return 'nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"';
+    return 'nonce="{{ \\'.\Illuminate\Support\Facades\Vite::class.'::cspNonce() }}"';
 }
 
 it('signe les scripts en ligne des gabarits de Filament, de filament-exceptions, du lecteur de journaux et de Pulse', function (string $cheminRelatif): void {
@@ -59,7 +59,7 @@ it('est branché sur le compilateur Blade, qui en fait un nonce lu à chaque ren
     Blade::setPath(base_path('vendor/filament/filament/resources/views/components/layout/base.blade.php'));
 
     expect(Blade::compileString('<script>e()</script>'))
-        ->toBe('<script nonce="<?php echo e(\Illuminate\Support\Facades\Vite::cspNonce()); ?>">e()</script>');
+        ->toBe('<script nonce="<?php echo e(\\'.\Illuminate\Support\Facades\Vite::class.'::cspNonce()); ?>">e()</script>');
 });
 
 /**

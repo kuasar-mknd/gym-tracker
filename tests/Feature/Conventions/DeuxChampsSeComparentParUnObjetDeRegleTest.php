@@ -898,7 +898,7 @@ it('reconnaît chaque écriture d’une comparaison entre deux champs', function
     'Numeric construit dans une variable' => ["\$regle = new Numeric();\n\$regle->lessThan('start_value');", true],
     'Numeric construit entre parenthèses dans une variable' => ["\$regle = (new Numeric);\n\$regle->min(0)->greaterThanOrEqualTo('start_value');", true],
     'Numeric en paramètre typé' => ["\$regler = fn (Numeric \$regle): Numeric => \$regle->lessThanOrEqualTo('start_value');", true],
-    'Numeric nommé en entier en paramètre typé' => ['$regler = fn (\\Illuminate\\Validation\\Rules\\Numeric $regle): mixed => $regle->max($borne);', true],
+    'Numeric nommé en entier en paramètre typé' => ['$regler = fn (\\'.\Illuminate\Validation\Rules\Numeric::class.' $regle): mixed => $regle->max($borne);', true],
     'un champ du panneau, gte()' => ["\$champs = [TextInput::make('target_value')->label('Cible')->numeric()->gte('start_value')];", true],
     'un champ du panneau, lt() sur un alias' => ["\$champs = [Choix::make('fin')->label('Fin')->lt('debut')];", true],
     'un champ du panneau nommé en entier' => ["\$champs = [\\Filament\\Forms\\Components\\TextInput::make('a')->label('A')->lte('b')];", true],

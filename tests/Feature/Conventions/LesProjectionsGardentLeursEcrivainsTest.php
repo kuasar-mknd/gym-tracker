@@ -1069,7 +1069,7 @@ function projectionsCasDEcriture(): array
         'un succès en SQL brut' => ['DB::delete(\'delete from user_achievements where user_id = ?\', [1]);', 'les succès débloqués'],
         'une copie créée par la relation' => ['$seance->workoutLines()->create([\'user_id\' => 1]);', 'le propriétaire recopié sur les lignes de séance'],
         'une date propagée' => ['$seance->workoutLines()->update([\'workout_started_at\' => $date]);', 'la date de séance recopiée sur ses lignes'],
-        'une copie en masse' => ['$lignes[] = [\'user_id\' => 1]; \App\Models\Set::insert($lignes);', 'le propriétaire recopié sur les séries'],
+        'une copie en masse' => ['$lignes[] = [\'user_id\' => 1]; \\'.\App\Models\Set::class.'::insert($lignes);', 'le propriétaire recopié sur les séries'],
         'une copie dans son modèle' => ['$set->user_id = 1;', 'le propriétaire recopié sur les séries', 'app/Models/Set.php'],
         'une copie par la table' => ['DB::table(\'habit_logs\')->insert([\'user_id\' => 1]);', 'le propriétaire recopié sur les journaux d’habitude'],
         'une valeur en cache' => ['Cache::put(self::cleDeCache(1, 2, 3), [], 300);', 'les valeurs proposées pour une ligne de séance'],

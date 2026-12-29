@@ -249,7 +249,7 @@ it('lie chaque test de tests/Feature/Redis au groupe et à la garde du vrai Redi
     expect(preg_match(
         "/pest\\(\\)->group\\(RedisReel::GROUPE\\)\\s*->in\\('".preg_quote(GROUPE_REDIS_DOSSIER, '/')."'\\);/",
         $source,
-    ))->toBe(1, 'tests/Pest.php ne range plus tests/Feature/Redis au groupe redis, dont Tests\\TestCase exige un vrai Redis.');
+    ))->toBe(1, 'tests/Pest.php ne range plus tests/Feature/Redis au groupe redis, dont '.\Tests\TestCase::class.' exige un vrai Redis.');
 
     expect(RedisReel::GROUPE)->toBe('redis');
 

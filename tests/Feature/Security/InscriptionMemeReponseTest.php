@@ -187,7 +187,7 @@ it('chiffre l’inscription dans la file, et ne la met en file qu’une fois la 
     DB::table('jobs')->delete();
 
     try {
-        DB::transaction(static function (): void {
+        DB::transaction(static function (): never {
             TraiterUneInscription::dispatch('annulee@example.org', 'Annulée', Hash::make('x'), 'fr');
 
             throw new RuntimeException('Transaction annulée.');

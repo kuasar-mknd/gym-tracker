@@ -781,8 +781,8 @@ it('ne compte un job comme envoyé que passé à un appel qui l envoie', functio
         '<?php',
         'namespace App\\Console;',
         'use App\\Jobs\\SondeDeLaGarde;',
-        'use Illuminate\\Support\\Facades\\Bus;',
-        'use Illuminate\\Support\\Facades\\Schedule;',
+        'use '.\Illuminate\Support\Facades\Bus::class.';',
+        'use '.\Illuminate\Support\Facades\Schedule::class.';',
         $code,
     ]);
     $emplois = array_filter(
@@ -821,10 +821,10 @@ it('ne compte un middleware comme branché que là où une requête le traverse'
         '<?php',
         'namespace App\\Providers;',
         'use App\\Http\\Middleware\\SondeDeLaGarde;',
-        'use Illuminate\\Routing\\Attributes\\Controllers\\Middleware as MiddlewareDeControleur;',
-        'use Illuminate\\Routing\\Attributes\\Controllers\\WithoutMiddleware;',
-        'use Illuminate\\Routing\\Controllers\\Middleware;',
-        'use Illuminate\\Support\\Facades\\Route;',
+        'use '.\Illuminate\Routing\Attributes\Controllers\Middleware::class.' as MiddlewareDeControleur;',
+        'use '.\Illuminate\Routing\Attributes\Controllers\WithoutMiddleware::class.';',
+        'use '.\Illuminate\Routing\Controllers\Middleware::class.';',
+        'use '.\Illuminate\Support\Facades\Route::class.';',
         $code,
     ]);
     $branches = appelantsMiddlewaresBranchesPar(appelantsEmploisDuSource($source));

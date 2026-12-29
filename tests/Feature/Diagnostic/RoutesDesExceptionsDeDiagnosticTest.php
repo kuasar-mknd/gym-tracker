@@ -249,7 +249,7 @@ it('rend du détail exactement ces clés sans TexteBrut : la clé non_fiable n�
             'route' => 'workouts.show',
             'gabarit' => 'workouts/{workout}',
         ])
-        ->and($reponse->json('donnees.exception.pile'))->toBe([['fichier' => 'app/Models/User.php', 'ligne' => 30, 'appel' => 'App\\Models\\User->connecter']])
+        ->and($reponse->json('donnees.exception.pile'))->toBe([['fichier' => 'app/Models/User.php', 'ligne' => 30, 'appel' => \App\Models\User::class.'->connecter']])
         ->and((string) $reponse->getContent())->not->toContain('"non_fiable":');
     $reponse->assertJsonMissingPath('donnees.exception.non_fiable');
 });

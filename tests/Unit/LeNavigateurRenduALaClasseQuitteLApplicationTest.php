@@ -150,7 +150,7 @@ it('rend le navigateur à la classe hors de l’application, la file et les brou
         // Tombé, le parcours garde sa capture et sa console, prises avant.
         $executeur->ordres = [];
 
-        expect(fn () => $parcours->browse(function (Browser $navigateur): void {
+        expect(fn () => $parcours->browse(function (Browser $navigateur): never {
             throw new RuntimeException('le parcours est tombé');
         }))->toThrow(new RuntimeException('le parcours est tombé'));
 

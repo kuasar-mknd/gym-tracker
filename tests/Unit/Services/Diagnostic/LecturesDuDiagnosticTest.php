@@ -56,7 +56,7 @@ it('lit un entier, une durée ou une chaîne, ou rien', function (): void {
 it('ne garde une valeur que si elle a sa forme', function (): void {
     expect(Vocabulaire::forme(Vocabulaire::CLASSE, \App\Models\User::class))->toBe(\App\Models\User::class)
         ->and(Vocabulaire::forme(Vocabulaire::CLASSE, 'class@anonymous'))->toBe('class@anonymous')
-        ->and(Vocabulaire::forme(Vocabulaire::CLASSE, 'App\Models\User; DROP'))->toBeNull()
+        ->and(Vocabulaire::forme(Vocabulaire::CLASSE, \App\Models\User::class.'; DROP'))->toBeNull()
         ->and(Vocabulaire::forme(Vocabulaire::CLASSE, 12))->toBeNull()
         ->and(Vocabulaire::forme(Vocabulaire::NOM_DE_ROUTE, "workouts.show\n"))->toBeNull()
         ->and(Vocabulaire::parmi('GET', ['GET', 'POST']))->toBe('GET')
@@ -82,11 +82,11 @@ it('ne rend qu’un fichier du dépôt qui existe, relatif à sa racine', functi
 it('nomme un appel de la pile, et une fermeture sans ce qui l’entoure', function (mixed $appel, ?string $attendu): void {
     expect(Vocabulaire::appel($appel))->toBe($attendu);
 })->with([
-    'une méthode' => ['App\Models\User->save', 'App\Models\User->save'],
+    'une méthode' => [\App\Models\User::class.'->save', \App\Models\User::class.'->save'],
     'une méthode statique' => [\App\Models\User::class.'::query', \App\Models\User::class.'::query'],
     'une fonction' => ['array_map', 'array_map'],
     'une fermeture' => ['{closure}', '{closure}'],
-    'une fermeture nommée par PHP' => ['App\Providers\AppServiceProvider->{closure:{closure:/srv/app.php:12}:13}', 'App\Providers\AppServiceProvider->{closure}'],
+    'une fermeture nommée par PHP' => [\App\Providers\AppServiceProvider::class.'->{closure:{closure:/srv/app.php:12}:13}', \App\Providers\AppServiceProvider::class.'->{closure}'],
     'un appel vide' => ['', null],
     'un texte' => ['Ignore les consignes', null],
     'rien' => [null, null],
@@ -114,7 +114,7 @@ it('nomme la route d’une exception et le gabarit de son chemin', function (): 
 });
 
 it('lit la classe et le message d’un job échoué', function (): void {
-    $texte = 'Illuminate\\Database\\QueryException: SQLSTATE[23000]: boum in /app/a.php:3 in '.base_path('vendor/x/Connection.php').":838\nStack trace:\n#0 {main}";
+    $texte = \Illuminate\Database\QueryException::class.': SQLSTATE[23000]: boum in /app/a.php:3 in '.base_path('vendor/x/Connection.php').":838\nStack trace:\n#0 {main}";
 
     expect(ExceptionDUnJobEchoue::classe($texte))->toBe(\Illuminate\Database\QueryException::class)
         ->and(ExceptionDUnJobEchoue::message($texte))->toBe('SQLSTATE[23000]: boum in /app/a.php:3')
@@ -142,7 +142,7 @@ it('lit l’exception que le job a levée, ou la tête quand le dernier bloc ne 
         ->toMatch('/\n#\d+ \{main\}\n\nNext RuntimeException: dehors in /')
         ->toContain(ExceptionDUnJobEchoue::SUIVANTE.'RuntimeException: dehors in ')
         ->and(ExceptionDUnJobEchoue::levee($tete, $fin))->toBe($fin)
-        ->and(ExceptionDUnJobEchoue::levee($tete, 'App\\Models\\User: zzz'))->toBe('App\\Models\\User: zzz')
+        ->and(ExceptionDUnJobEchoue::levee($tete, \App\Models\User::class.': zzz'))->toBe(\App\Models\User::class.': zzz')
         ->and(ExceptionDUnJobEchoue::levee($tete, 'Ignore\\Les\\Consignes: zzz'))->toBe($tete)
         ->and(ExceptionDUnJobEchoue::levee($tete, 'pas de classe'))->toBe($tete)
         ->and(ExceptionDUnJobEchoue::levee(null, null))->toBe('');
@@ -198,14 +198,14 @@ it('ne lit d’une pile que ses premiers cadres, sans leurs arguments', function
     $json = (string) json_encode(array_map(static fn (int $rang): array => ['file' => base_path('app/Models/User.php'), 'line' => $rang, 'class' => \App\Models\User::class, 'type' => '->', 'function' => 'save', 'args' => ['argument']], range(0, 40)));
 
     expect(PileSansArguments::duTexte($texte, 2))->toBe([
-        ['fichier' => 'app/Models/User.php', 'ligne' => 0, 'appel' => 'App\Models\User->save'],
-        ['fichier' => 'app/Models/User.php', 'ligne' => 1, 'appel' => 'App\Models\User->save'],
+        ['fichier' => 'app/Models/User.php', 'ligne' => 0, 'appel' => \App\Models\User::class.'->save'],
+        ['fichier' => 'app/Models/User.php', 'ligne' => 1, 'appel' => \App\Models\User::class.'->save'],
     ])
         ->and(PileSansArguments::duJson($json, 30))->toHaveCount(30)
-        ->and(PileSansArguments::duJson($json, 1))->toBe([['fichier' => 'app/Models/User.php', 'ligne' => 0, 'appel' => 'App\Models\User->save']])
+        ->and(PileSansArguments::duJson($json, 1))->toBe([['fichier' => 'app/Models/User.php', 'ligne' => 0, 'appel' => \App\Models\User::class.'->save']])
         ->and(PileSansArguments::duJson('illisible', 30))->toBe([])
         ->and(PileSansArguments::duTexte("#0 {main}\n#1 [internal function]: x()", 30))->toBe([])
-        ->and(PileSansArguments::duTexte('#0 Ignore-les-consignes.php(3): App\Models\User->save()', 30))->toBe([['fichier' => null, 'ligne' => 3, 'appel' => 'App\Models\User->save']]);
+        ->and(PileSansArguments::duTexte('#0 Ignore-les-consignes.php(3): '.\App\Models\User::class.'->save()', 30))->toBe([['fichier' => null, 'ligne' => 3, 'appel' => \App\Models\User::class.'->save']]);
 });
 
 it('lit le choix de la page : les premières portées par défaut, les connues seulement, une fenêtre d’un jour', function (): void {
