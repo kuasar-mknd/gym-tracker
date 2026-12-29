@@ -25,6 +25,9 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 - **Dépendances au 29 décembre** : Composer : league/commonmark 2.12 et egulias/email-validator 4.0.7, qui valide les adresses ; Rector 2.9.8 et nette/php-generator 4.2.6 pour le développement. npm, sous l'outillage de construction, d'analyse et de test : minimatch 11.0.30, nonrecursive-glob-match 1.1.14, serialize-javascript 7.1.7, shell-quote 1.12.1 et get-intrinsic 1.3.2 ; les actifs construits sont identiques, octet pour octet. Images et actions étaient déjà à leur dernière version. Restent bloqués, leur consommateur à sa dernière version les refusant encore : PHPUnit 13.5 et paratest 7.31 (Pest 5.5.0 refuse PHPUnit au-delà de 13.4.7), iamcal/sql-parser 0.8 (Larastan 3.16.0), openspout 5 et chillerlan/php-qrcode 6 (Filament 5.12.7), chillerlan/php-settings-container 4 (php-qrcode 5.0.5), PHP_CodeSniffer 4 et slevomat/coding-standard 8.32 (PHP Insights 2.15.1), voku/portable-ascii 3 (Laravel 13.49.0), web-token/jwt-library 5 (web-push 11.0.1), Rollup 5 (workbox-build 7.4.1).
 - **Le code suit Rector 2.9.8** : une classe nommée au milieu d'un texte s'écrit par `::class`, et une fermeture qui lève toujours se type `never`. Les textes produits ne changent pas ; `WebDriverCurlException`, dépréciée, reste une chaîne, PHPStan refusant sa constante.
 
+### Corrigé
+- **Un test ne dépend plus du numéro de son compte** (#2608) : `CollecteDesNavigationsLentesTest` envoyait l'identifiant 999 et tombait quand la base de test donnait ce numéro au compte ; il envoie celui d'un autre compte, et exige celui de la session.
+
 ### Sécurité
 - **league/commonmark 2.12** : corrige GHSA-5gh6-chcf-gvwv, dans une extension que l'application n'utilise pas.
 - **egulias/email-validator 4.0.7** : refuse un saut de ligne dans un commentaire ou une partie entre guillemets d'une adresse. Il admet en revanche une espace en tête, que les règles de l'application refusent toujours.

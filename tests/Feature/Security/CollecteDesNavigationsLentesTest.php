@@ -113,14 +113,17 @@ it('ne garde ni l’adresse IP, ni l’en-tête User-Agent, ni l’identifiant d
 });
 
 it('ne prend pas l’appareil du corps de la requête', function (): void {
-    $this->actingAs(User::factory()->create())
-        ->postJson(route('navigations-lentes.store'), [...navigationLenteRapport(), 'appareil' => 'Pirate', 'user_id' => 999, 'created_at' => '2020-01-01'])
+    $compte = User::factory()->create();
+    $autreCompte = User::factory()->create();
+
+    $this->actingAs($compte)
+        ->postJson(route('navigations-lentes.store'), [...navigationLenteRapport(), 'appareil' => 'Pirate', 'user_id' => $autreCompte->id, 'created_at' => '2020-01-01'])
         ->assertNoContent();
 
     $ligne = NavigationLente::query()->sole();
 
     expect($ligne->appareil)->not->toBe('Pirate')
-        ->and($ligne->user_id)->not->toBe(999)
+        ->and($ligne->user_id)->toBe($compte->id)
         ->and($ligne->created_at->toDateString())->toBe('2026-12-04');
 });
 
