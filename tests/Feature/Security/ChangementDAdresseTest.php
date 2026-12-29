@@ -639,7 +639,7 @@ it('envoie le courriel pour de bon, et seulement une fois la transaction validé
     $valide = User::factory()->create(['email' => 'valide@example.org']);
 
     try {
-        DB::transaction(function () use ($annule): void {
+        DB::transaction(function () use ($annule): never {
             $annule->update(['email' => 'annule-apres@example.org']);
 
             throw new RuntimeException('annulé');

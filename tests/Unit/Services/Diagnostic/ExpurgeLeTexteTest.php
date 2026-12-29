@@ -106,13 +106,13 @@ it('retire les séquences ANSI entières et les contrôles, sauf le saut de lign
 });
 
 it('réduit un message d’erreur SQL au SQLSTATE, au code, au verbe, à la table et aux noms', function (): void {
-    $message = 'Illuminate\Database\QueryException: SQLSTATE[23000]: Integrity constraint violation: 1062 '
+    $message = \Illuminate\Database\QueryException::class.': SQLSTATE[23000]: Integrity constraint violation: 1062 '
         ."Duplicate entry 'Jean d'Artagnan' for key 'users.users_email_unique' "
         .'(Connection: mysql, Host: 192.0.2.10, Port: 3306, Database: gym, '
         ."SQL: insert into `users` (`name`, `email`) values (Jean d'Artagnan, jean@example.org))";
 
     expect(expurgeLeTexte($message)->texte)->toBe(
-        'Illuminate\Database\QueryException: SQLSTATE[23000]: Integrity constraint violation: 1062 '
+        \Illuminate\Database\QueryException::class.': SQLSTATE[23000]: Integrity constraint violation: 1062 '
         ."Duplicate entry '?' for key 'users.users_email_unique' (insert `users`)",
     );
 });

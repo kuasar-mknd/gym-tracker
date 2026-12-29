@@ -67,7 +67,7 @@ final class PagesGardees
         $fin = $debut === false ? false : strpos($source, '])', $debut);
 
         if ($debut === false || $fin === false) {
-            throw new RuntimeException(sprintf('La liste `PAGES_GARDEES` est introuvable dans %s : si sa forme a changé, Tests\Support\PagesGardees doit suivre.', self::MODULE));
+            throw new RuntimeException(sprintf('La liste `PAGES_GARDEES` est introuvable dans %s : si sa forme a changé, '.self::class.' doit suivre.', self::MODULE));
         }
 
         $corps = substr($source, $debut + strlen(self::DEBUT_DE_LA_LISTE), $fin - $debut - strlen(self::DEBUT_DE_LA_LISTE));
@@ -107,7 +107,7 @@ final class PagesGardees
         $fin = $debut === false ? false : strpos($source, "\n})", $debut);
 
         if ($debut === false || $fin === false) {
-            throw new RuntimeException(sprintf('`PROPS_JAMAIS_GARDEES` est introuvable dans %s : si sa forme a changé, Tests\Support\PagesGardees doit suivre.', self::MODULE));
+            throw new RuntimeException(sprintf('`PROPS_JAMAIS_GARDEES` est introuvable dans %s : si sa forme a changé, '.self::class.' doit suivre.', self::MODULE));
         }
 
         $corps = substr($source, $debut + strlen(self::DEBUT_DES_PROPS_JAMAIS_GARDEES), $fin - $debut - strlen(self::DEBUT_DES_PROPS_JAMAIS_GARDEES));
@@ -145,7 +145,7 @@ final class PagesGardees
         $fin = $debut === false ? false : strpos($source, "\n})", $debut);
 
         if ($debut === false || $fin === false) {
-            throw new RuntimeException(sprintf('`CHAMPS_D_UN_INSTANT` est introuvable dans %s : si sa forme a changé, Tests\Support\PagesGardees doit suivre.', self::MODULE));
+            throw new RuntimeException(sprintf('`CHAMPS_D_UN_INSTANT` est introuvable dans %s : si sa forme a changé, '.self::class.' doit suivre.', self::MODULE));
         }
 
         $corps = substr($source, $debut + strlen(self::DEBUT_DES_CHAMPS_D_UN_INSTANT), $fin - $debut - strlen(self::DEBUT_DES_CHAMPS_D_UN_INSTANT));

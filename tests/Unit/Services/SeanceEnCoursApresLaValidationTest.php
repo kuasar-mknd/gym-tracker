@@ -210,7 +210,7 @@ it('oublie la séance qu’une transaction annulée a lue avant de s’annuler',
     /** @var ArrayObject<string, Workout|null> $lueDansLaTransaction */
     $lueDansLaTransaction = new ArrayObject(['seance' => null]);
 
-    expect(fn (): mixed => DB::transaction(function () use ($compte, $lueDansLaTransaction): void {
+    expect(fn (): mixed => DB::transaction(function () use ($compte, $lueDansLaTransaction): never {
         Workout::factory()->create(['user_id' => $compte->id, 'ended_at' => null]);
         $lueDansLaTransaction['seance'] = app(ActiveWorkoutService::class)->for($compte);
 

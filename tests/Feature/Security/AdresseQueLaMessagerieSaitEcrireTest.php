@@ -146,6 +146,15 @@ $coupeesParLaMessagerie = [
     'un saut de ligne en tête' => ["\ncamille@example.org"],
     'un retour chariot au bout' => ["camille@example.org\r"],
     'une tabulation au bout' => ["camille@example.org\t"],
+];
+
+/*
+ * Une espace en tête, que Mime ôte de même : depuis egulias/email-validator
+ * 4.0.7, la règle `email` l'admet (la RFC 5322 permet un blanc devant la
+ * partie locale). `TrimStrings`, le motif ASCII et la règle la refusent
+ * toujours.
+ */
+$coupeesParLaMessagerieAdmisesParLaRegleEmail = [
     'une espace en tête' => [' camille@example.org'],
 ];
 
@@ -547,6 +556,7 @@ it('mesure ce que la règle email admet et que Symfony Mime refuse d’écrire',
     ...array_map(static fn (array $cas): array => [...$cas, false, false], $refuseesParLaRegleEmailCommeParMime),
     ...array_map(static fn (array $cas): array => [...$cas, false, true], $refuseesParLaRegleEmailEcritesParMime),
     ...array_map(static fn (array $cas): array => [...$cas, false, false], $coupeesParLaMessagerie),
+    ...array_map(static fn (array $cas): array => [...$cas, true, false], $coupeesParLaMessagerieAdmisesParLaRegleEmail),
     ...array_map(static fn (array $cas): array => [...$cas, true, true], $ecritesParMime),
 ]);
 
@@ -1113,6 +1123,7 @@ it('n’envoie aucun lien de vérification à une adresse que Mime refuse d’é
 })->with(['en attente' => [true], 'hors attente' => [false]])->with([
     ...$admisesParLaRegleEmailRefuseesParMime,
     ...$coupeesParLaMessagerie,
+    ...$coupeesParLaMessagerieAdmisesParLaRegleEmail,
 ]);
 
 /*
@@ -1151,6 +1162,7 @@ it('n’envoie aucun courriel à un compte dont la messagerie n’écrit pas l�
     ...$admisesParLaRegleEmailRefuseesParMime,
     ...$chevronsEntreGuillemets,
     ...$coupeesParLaMessagerie,
+    ...$coupeesParLaMessagerieAdmisesParLaRegleEmail,
 ]);
 
 /*

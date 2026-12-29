@@ -54,7 +54,7 @@
         "phpstan/phpstan-deprecation-rules": "^2.0.7",
         "phpstan/phpstan-strict-rules": "^2.1.3",
         "phpunit/phpunit": "^13.4.4",
-        "rector/rector": "^2.9.5",
+        "rector/rector": "^2.9.8",
         "roave/security-advisories": "dev-latest",
         "shipmonk/dead-code-detector": "^1.6"
     },

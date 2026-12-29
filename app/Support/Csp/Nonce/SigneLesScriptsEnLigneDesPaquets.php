@@ -79,7 +79,7 @@ final class SigneLesScriptsEnLigneDesPaquets
                     return $balise[0];
                 }
 
-                return '<script'.$balise[1].' nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">';
+                return '<script'.$balise[1].' nonce="{{ \\'.Vite::class.'::cspNonce() }}">';
             },
             $gabarit,
         );

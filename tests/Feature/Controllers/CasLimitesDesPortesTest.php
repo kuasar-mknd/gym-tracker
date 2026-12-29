@@ -32,7 +32,7 @@ it('rend la cle de regroupement quand l ecriture d une erreur du navigateur echo
     $donnees = ['type' => 'error', 'message' => 'boum', 'url' => 'https://gym.example/x'];
     $cle = ErreurNavigateur::cleDuRegroupement($compte->id, ErreurNavigateur::empreinteDe('error', 'boum', null, null));
 
-    ErreurNavigateur::creating(static function (): void {
+    ErreurNavigateur::creating(static function (): never {
         throw new RuntimeException('base muette');
     });
 

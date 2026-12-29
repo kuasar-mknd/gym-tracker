@@ -166,7 +166,7 @@ it('rend le détail sans arguments de pile, et sans texte hors de TexteBrut', fu
         'gabarit' => 'workouts/{workout}',
         'le' => '2026-10-12T10:00:00+02:00',
         'pile' => [
-            ['fichier' => 'app/Http/Controllers/WorkoutController.php', 'ligne' => 40, 'appel' => 'App\Http\Controllers\WorkoutController->update'],
+            ['fichier' => 'app/Http/Controllers/WorkoutController.php', 'ligne' => 40, 'appel' => \App\Http\Controllers\WorkoutController::class.'->update'],
             ['fichier' => null, 'ligne' => 2, 'appel' => '{closure}'],
             ['fichier' => null, 'ligne' => null, 'appel' => 'array_map'],
         ],

@@ -189,7 +189,7 @@ final class FermetureDuPrecache
         $fin = $debut === false ? false : strpos($source, '])', $debut);
 
         if ($debut === false || $fin === false) {
-            throw new RuntimeException(sprintf('`%s` est introuvable dans %s : si sa forme a changé, Tests\Support\FermetureDuPrecache doit suivre.', $nomDeLaListe, self::MODULE));
+            throw new RuntimeException(sprintf('`%s` est introuvable dans %s : si sa forme a changé, '.self::class.' doit suivre.', $nomDeLaListe, self::MODULE));
         }
 
         $corps = substr($source, $debut + strlen($debutDeLaListe), $fin - $debut - strlen($debutDeLaListe));

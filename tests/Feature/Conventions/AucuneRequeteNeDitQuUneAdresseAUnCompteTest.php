@@ -94,7 +94,7 @@ it('lit la table que vise une règle écrite en texte', function (string $regle,
     expect(aucuneRequeteTableVisee($regle))->toBe($table);
 })->with([
     'la table nommée' => ['unique:users,email', 'users'],
-    'le modèle nommé' => ['unique:App\\Models\\User', 'users'],
+    'le modèle nommé' => ['unique:'.\App\Models\User::class, 'users'],
     'la connexion devant la table' => ['exists:mysql.users,id', 'users'],
     'une autre table' => ['unique:exercises', 'exercises'],
     'une autre règle' => ['email', null],
@@ -105,7 +105,7 @@ it('reconnaît chaque écriture connue d’une règle sur la table des comptes',
     expect(aucuneRequeteEcritUneRegleSurLesComptes($code))->toBe($ecrit);
 })->with([
     'la chaîne et le modèle' => ["'email' => ['required', 'unique:'.User::class],", true],
-    'la chaîne et le modèle nommé en entier' => ["'email' => 'unique:'.\\App\\Models\\User::class,", true],
+    'la chaîne et le modèle nommé en entier' => ['\'email\' => \'unique:\'.\\'.\App\Models\User::class.'::class,', true],
     'la chaîne et la table' => ["'email' => 'required|email|unique:users,email',", true],
     'l’existence par la table' => ["\$request->validate(['email' => 'exists:users']);", true],
     'l’objet par le modèle' => ['Rule::unique(User::class)->ignore($this->user()?->id),', true],

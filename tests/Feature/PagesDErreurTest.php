@@ -24,7 +24,7 @@ use function Pest\Laravel\post;
 
 beforeEach(function (): void {
     Route::middleware('web')->get('/__sonde-des-pages-d-erreur/{code}', static function (string $code): never {
-        abort((int) $code, 'Détail interne App\Models\Workout 4242');
+        abort((int) $code, 'Détail interne '.\App\Models\Workout::class.' 4242');
     });
 });
 

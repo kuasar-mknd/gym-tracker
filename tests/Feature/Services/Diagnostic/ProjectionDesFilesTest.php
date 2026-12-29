@@ -52,7 +52,7 @@ function filesDiagnosticEchec(array $colonnes = []): string
             ."Stack trace:\n"
             .'#0 '.base_path('vendor/laravel/framework/src/Illuminate/Database/Connection.php')."(589): PDOStatement->execute()\n"
             ."#1 {main}\n\n"
-            .'Next Illuminate\\Database\\QueryException: SQLSTATE[23000]: boum (Connection: mysql, SQL: insert into `users` values (charge-utile-canari)) in '.base_path('vendor/laravel/framework/src/Illuminate/Database/Connection.php').":838\n"
+            .('Next '.\Illuminate\Database\QueryException::class.': SQLSTATE[23000]: boum (Connection: mysql, SQL: insert into `users` values (charge-utile-canari)) in ').base_path('vendor/laravel/framework/src/Illuminate/Database/Connection.php').":838\n"
             ."Stack trace:\n"
             .'#0 '.base_path('vendor/laravel/framework/src/Illuminate/Database/Connection.php')."(794): Illuminate\\Database\\Connection->runQueryCallback('insert into `us...', Array, Object(Closure))\n"
             .'#1 '.base_path('app/Jobs/SyncUserGoals.php')."(40): Illuminate\\Database\\Connection->insert('argument-canari')\n"
@@ -127,8 +127,8 @@ it('rend le détail d’un échec, la pile sans arguments, et le message sous Te
         'echoue_le' => '2026-10-12T10:00:00+02:00',
         'exception' => \Illuminate\Database\QueryException::class,
         'pile' => [
-            ['fichier' => 'vendor/laravel/framework/src/Illuminate/Database/Connection.php', 'ligne' => 794, 'appel' => 'Illuminate\Database\Connection->runQueryCallback'],
-            ['fichier' => 'app/Jobs/SyncUserGoals.php', 'ligne' => 40, 'appel' => 'Illuminate\Database\Connection->insert'],
+            ['fichier' => 'vendor/laravel/framework/src/Illuminate/Database/Connection.php', 'ligne' => 794, 'appel' => \Illuminate\Database\Connection::class.'->runQueryCallback'],
+            ['fichier' => 'app/Jobs/SyncUserGoals.php', 'ligne' => 40, 'appel' => \Illuminate\Database\Connection::class.'->insert'],
         ],
     ])
         ->and($avec['non_fiable'] ?? null)->toEqual([
@@ -159,7 +159,7 @@ it('range un vrai échec sous l’exception que le job a levée, pas sous celle 
         ->and(array_map(static fn (array $echec): array => [$echec['job'], $echec['exception'], $echec['nombre']], $liste['echecs']))
         ->toBe([[JobDuDiagnosticQuiEchoue::class, UniqueConstraintViolationException::class, 1]])
         ->and($detail['exception'] ?? null)->toBe(UniqueConstraintViolationException::class)
-        ->and(data_get($detail, 'pile.0.appel'))->toBe('Illuminate\Database\Connection->runQueryCallback')
+        ->and(data_get($detail, 'pile.0.appel'))->toBe(\Illuminate\Database\Connection::class.'->runQueryCallback')
         ->and($message)->toBeInstanceOf(TexteNonFiable::class)
         ->and(new ExpurgeLeTexte()($message instanceof TexteNonFiable ? $message->brut : '')->texte)
         ->toBe("SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '?' for key 'users.users_email_unique' (insert `users`)");
@@ -183,7 +183,7 @@ it('lit l’exception levée même quand celle qu’elle enveloppe dépasse ce q
     expect(strlen($exception))->toBeGreaterThan(ExceptionDUnJobEchoue::OCTETS_LUS)
         ->and(data_get($liste, 'echecs.0.exception'))->toBe(RuntimeException::class)
         ->and(data_get($detail, 'exception'))->toBe(RuntimeException::class)
-        ->and(data_get($detail, 'pile'))->toBe([['fichier' => 'app/Jobs/SyncUserGoals.php', 'ligne' => 40, 'appel' => 'App\Jobs\SyncUserGoals->handle']])
+        ->and(data_get($detail, 'pile'))->toBe([['fichier' => 'app/Jobs/SyncUserGoals.php', 'ligne' => 40, 'appel' => \App\Jobs\SyncUserGoals::class.'->handle']])
         ->and(data_get($detail, 'non_fiable.message'))->toEqual(new TexteNonFiable('dehors', ProjectionDesFiles::BUDGET_DU_MESSAGE));
 });
 
@@ -199,7 +199,7 @@ it('lit la pile que PHP a écrite après le message, même quand le message en i
         .'#0 '.base_path('app/Jobs/SyncUserGoals.php')."(40): App\\Jobs\\SyncUserGoals->handle()\n#1 {main}"]);
 
     expect(data_get(new ProjectionDesFiles()->detail($uuid, filesDiagnosticFenetre(), false), 'pile'))
-        ->toBe([['fichier' => 'app/Jobs/SyncUserGoals.php', 'ligne' => 40, 'appel' => 'App\Jobs\SyncUserGoals->handle']]);
+        ->toBe([['fichier' => 'app/Jobs/SyncUserGoals.php', 'ligne' => 40, 'appel' => \App\Jobs\SyncUserGoals::class.'->handle']]);
 });
 
 /*
