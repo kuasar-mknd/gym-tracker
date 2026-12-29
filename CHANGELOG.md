@@ -19,6 +19,14 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 
 ### Retiré
 
+## [1.8.8] - 2026-12-29
+
+### Modifié
+- **Dépendances parues dans la nuit du 29 décembre** : Composer : league/commonmark 2.12.1 ; php-code-coverage 14.7.3 pour les tests, et roave/security-advisories à son dernier instantané. npm, sous l'outillage de construction : magic-string 1.5.4. Les blocages sont ceux de la 1.8.7.
+
+### Sécurité
+- **Livewire 4.4.14** : corrige GHSA-cj62-77f8-5j8p, critique, publié le 29 décembre après la CI de la 1.8.7. Livewire sert le panneau d'administration. L'image de la 1.8.7, qui porte encore la version visée, n'a pas été publiée : passer directement à la 1.8.8.
+
 ## [1.8.7] - 2026-12-29
 
 ### Modifié
