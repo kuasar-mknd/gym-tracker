@@ -15,7 +15,7 @@
         "filament/filament": "^5.12.6",
         "inertiajs/inertia-laravel": "^3.7.0",
         "laravel-notification-channels/webpush": "^13.0",
-        "laravel/framework": "^13.46",
+        "laravel/framework": "^13.50",
         "laravel/horizon": "^5.42",
         "laravel/octane": "^2.27",
         "laravel/pulse": "^1.12",

@@ -19,6 +19,15 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 
 ### Retiré
 
+## [1.8.9] - 2026-12-30
+
+### Modifié
+- **Dépendances au 30 décembre** : Composer : laravel/framework 13.50 (son plancher monte avec lui), Filament Shield 4.4.1, league/commonmark 2.12.2 et openspout 4.33.2, qui borne la mémoire prise par la lecture d'un tableur ; nette/php-generator 4.2.7 pour le développement, et roave/security-advisories à son dernier instantané. npm, sous l'outillage de construction et d'analyse : minimatch 11.0.31 et json-schema-traverse 1.1 ; les actifs construits sont identiques, octet pour octet. Images et actions étaient déjà à leur dernière version. Les blocages sont ceux de la 1.8.7.
+- **Rôles du panneau** : avec Shield 4.4, la garde d'un rôle s'affiche sans se modifier, le panneau n'en ayant qu'une, et une permission que le formulaire ne montre pas reste au rôle quand on l'enregistre, au lieu d'en être retirée.
+
+### Corrigé
+- **La règle `email` refuse de nouveau une espace en tête** : Laravel 13.50 écarte lui-même ce qu'egulias/email-validator 4.0.7 admettait depuis la 1.8.7. Les autres règles de l'application la refusaient déjà.
+
 ## [1.8.8] - 2026-12-29
 
 ### Modifié
