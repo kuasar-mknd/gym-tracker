@@ -21,11 +21,8 @@ declare(strict_types=1);
  * la 1.12.0 corrigée.
  *
  * Une majeure fautive sans correctif publié ne se corrige qu'en changeant de
- * majeure : minimatch 10 et glob 11 et 13 n'en ont pas, et leurs consommateurs
- * n'acceptent pas encore minimatch 11 ni glob 14. Au 2026-11-06, glob 13.0.7
- * reporte le correctif sur la 13, mais l'avis ne nomme que 14.0.2 : OSV et
- * `avisNpmTenusSurLeVerrou()` la tiennent pour vulnérable, et l'override reste
- * en 14 jusqu'à la mise à jour de l'avis. Un tel override n'est admis
+ * majeure : glob 11 n'en a pas, et workbox-build, son seul consommateur,
+ * n'accepte pas encore glob 15. Un tel override n'est admis
  * que relu : chaque consommateur qui charge l'autre majeure est inscrit, à sa
  * version, dans `overridesNpmHorsDeLeurMajeureRelus()`, après relecture de ce
  * qu'il appelle contre l'API de la majeure imposée. Un consommateur absent de
@@ -56,14 +53,19 @@ declare(strict_types=1);
  * paquet `@eslint/config-array` 0.23.7 déclarent eux-mêmes minimatch ^11.0.5 :
  * ils sortent de la liste, que seul editorconfig tient encore pour minimatch.
  *
+ * Relu le 2026-12-31 : editorconfig 4.0.3 et js-beautify 2.1.0 déclarent
+ * eux-mêmes minimatch ~11.0.10 et glob ^15.0.8, et sortent de la liste avec
+ * leurs overrides. workbox-build 7.4.1, qui déclare toujours glob ^11.0.1,
+ * passe de la 14 à la 15, que GHSA-ph72-6qx5-m2gq impose : son seul appel,
+ * `globSync(motif, { cwd, follow, ignore })`, y est inchangé ; ce que glob 15
+ * retire (les flux, `minipass`), il ne s'en sert pas.
+ *
  * @return array<string, array{majeure: int, consommateurs: list<string>}>
  */
 function overridesNpmHorsDeLeurMajeureRelus(): array
 {
     return [
-        'minimatch@10' => ['majeure' => 11, 'consommateurs' => ['editorconfig@3.0.2']],
-        'glob@11' => ['majeure' => 14, 'consommateurs' => ['workbox-build@7.4.1']],
-        'glob@13' => ['majeure' => 14, 'consommateurs' => ['js-beautify@2.0.3']],
+        'glob@11' => ['majeure' => 15, 'consommateurs' => ['workbox-build@7.4.1']],
     ];
 }
 
@@ -87,7 +89,7 @@ function avisNpmTenusSurLeVerrou(): array
 {
     return [
         'minimatch' => ['avis' => 'GHSA-g3hv-75wg-m249', 'vulnerable' => '>=7.0.0 <11.0.1', 'admisSous' => []],
-        'glob' => ['avis' => 'GHSA-3g3m-2fjr-6pw4', 'vulnerable' => '>=9.0.0 <=14.0.1', 'admisSous' => []],
+        'glob' => ['avis' => 'GHSA-3g3m-2fjr-6pw4, GHSA-ph72-6qx5-m2gq', 'vulnerable' => '>=9.0.0 <=15.0.3', 'admisSous' => []],
         'deepmerge' => ['avis' => 'GHSA-gcqx-w48m-w2h4', 'vulnerable' => '>=4.2.0 <=4.3.1', 'admisSous' => ['@rollup/plugin-node-resolve@16.1.0']],
     ];
 }
