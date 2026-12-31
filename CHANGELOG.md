@@ -19,6 +19,15 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 
 ### Retiré
 
+## [1.8.10] - 2026-12-31
+
+### Modifié
+- **Dépendances au 31 décembre** : Composer : composants Symfony 8.2.3, league/commonmark 2.13.1, lcobucci/jwt 5.7.2 et laravel/agent-detector 2.0.6, et roave/security-advisories à son dernier instantané. npm : @kurkle/color 0.6.7, qui calcule les couleurs des graphiques (seul changement réel des actifs construits) ; sous l'outillage de construction et de test, js-beautify 2.1, editorconfig 4.0.3, commander 15.1, path-scurry 4.1.8 et electron-to-chromium 1.5.517. Images et actions étaient déjà à leur dernière version. Les blocages sont ceux de la 1.8.7.
+- **Overrides npm** : ceux de minimatch 10 et de glob 13 et 14 partent, editorconfig et js-beautify acceptant désormais les versions corrigées.
+
+### Sécurité
+- **glob 15** : corrige GHSA-ph72-6qx5-m2gq (modéré), qui vise glob 10.4 à 15.0.3, sous l'outillage de construction (workbox-build) ; rien n'en part au navigateur.
+
 ## [1.8.9] - 2026-12-30
 
 ### Modifié
