@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Exceptions;
+use Tests\Support\BuildDuDiagnostic;
 use Tests\Support\ExceptionQueLeDiagnosticNeChargePas;
 
 uses(Tests\TestCase::class);
@@ -62,6 +63,32 @@ it('ne garde une valeur que si elle a sa forme', function (): void {
         ->and(Vocabulaire::parmi('GET', ['GET', 'POST']))->toBe('GET')
         ->and(Vocabulaire::parmi('get', ['GET', 'POST']))->toBeNull()
         ->and(Vocabulaire::parmi(null, ['GET']))->toBeNull();
+});
+
+it('cherche le fichier sous la racine de l’application, d’où que le processus soit lancé', function (): void {
+    $ici = getcwd();
+    chdir(sys_get_temp_dir());
+
+    try {
+        expect(Vocabulaire::fichier('app/Models/User.php'))->toBe('app/Models/User.php')
+            ->and(Vocabulaire::fichier(base_path('app/Models/User.php')))->toBe('app/Models/User.php');
+    } finally {
+        chdir((string) $ici);
+    }
+});
+
+it('ne rend qu’un fichier du build que le build a écrit, sous public/build/assets', function (): void {
+    BuildDuDiagnostic::avec(['app-abc.js']);
+
+    try {
+        expect(Vocabulaire::fichierDuBuild('https://example.org/build/assets/app-abc.js?v=1'))->toBe('build/assets/app-abc.js')
+            ->and(Vocabulaire::fichierDuBuild('/build/assets/app-abc.js'))->toBe('build/assets/app-abc.js')
+            ->and(Vocabulaire::fichierDuBuild('https://example.org'))->toBeNull()
+            ->and(Vocabulaire::fichierDuBuild('build/assets/absent-def.js'))->toBeNull()
+            ->and(Vocabulaire::fichierDuBuild(null))->toBeNull();
+    } finally {
+        BuildDuDiagnostic::retirer();
+    }
 });
 
 it('ne rend qu’un fichier du dépôt qui existe, relatif à sa racine', function (bool $sousLaRacine, ?string $chemin, ?string $attendu): void {
@@ -236,6 +263,12 @@ it('ne rapporte pas une pile en texte que l’expression ne sait pas lire', func
 
     expect($cadres)->toBe([]);
     Exceptions::assertNothingReported();
+});
+
+it('ne touche pas à une requête quand on ne lui nomme aucune colonne', function (): void {
+    $sqlite = new SQLiteConnection(new PDO('sqlite::memory:'));
+
+    expect(LecturesBornees::requete(new Builder($sqlite)->from('t'), [])->toSql())->toBe('select * from "t"');
 });
 
 it('ne pose l’indication de durée que sur une connexion MySQL', function (): void {

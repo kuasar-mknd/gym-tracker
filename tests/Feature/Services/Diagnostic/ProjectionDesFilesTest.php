@@ -306,11 +306,13 @@ it('ne dit pas l’âge du plus ancien job d’une file quand la connexion n’e
         ->and($age('', 1_000))->toBeNull();
 });
 
-it('dit Horizon illisible quand son magasin ne répond pas, sans lever', function (): void {
+it('dit Horizon illisible quand son magasin ne répond pas, sans lever ni rapporter', function (): void {
+    Exceptions::fake();
     test()->mock(MasterSupervisorRepository::class)->shouldReceive('all')->andThrow(new RuntimeException('cache injoignable'));
 
     expect(new EtatDeHorizon()())->toBe(['statut' => 'illisible', 'processus' => null, 'files' => []])
         ->and(new ProjectionDesFiles()->liste(filesDiagnosticFenetre())['horizon']['statut'])->toBe('illisible');
+    Exceptions::assertNothingReported();
 });
 
 it('ne lit pas une connexion qui n’est pas Redis, même quand elle sait dire un âge', function (): void {
