@@ -191,3 +191,10 @@ it('ne mêle jamais une partie nommée « Biceps » ni une saisie libre à une f
         ->and($libre)->toMatchArray(['label' => 'Cuisse gauche', 'current' => 60.0])
         ->and(nomsDesLignesDeCorps($lignes))->toContain('Poignet gauche');
 });
+
+it('ne range que par le début du nom : une saisie libre qui finit par « taille » passe après un biceps', function (): void {
+    $user = User::factory()->create();
+    mensurationsDeCorps($user, ['Tour de taille' => [80], 'Biceps' => [38]]);
+
+    expect(nomsDesLignesDeCorps(lignesDeCorps($user)))->toBe(['Biceps', 'Tour de taille']);
+});

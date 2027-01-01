@@ -14,6 +14,20 @@ use Illuminate\Support\Facades\DB;
 
 use function PHPUnit\Framework\assertNotNull;
 
+it('horodate les lignes de la séance lancée, que insert() ne date pas', function (): void {
+    Date::setTestNow('2026-12-06 12:00:00');
+    $user = User::factory()->create();
+    $template = WorkoutTemplate::factory()->create(['user_id' => $user->id]);
+    WorkoutTemplateLine::factory()->create(['workout_template_id' => $template->id, 'order' => 1]);
+
+    $workout = app(CreateWorkoutFromTemplateAction::class)->execute($user, $template);
+
+    $ligne = WorkoutLine::query()->where('workout_id', $workout->id)->firstOrFail();
+
+    expect($ligne->created_at?->toDateTimeString())->toBe('2026-12-06 12:00:00')
+        ->and($ligne->updated_at?->toDateTimeString())->toBe('2026-12-06 12:00:00');
+});
+
 it('creates a workout from a template with lines and sets', function (): void {
     // Arrange
     $user = User::factory()->create();
