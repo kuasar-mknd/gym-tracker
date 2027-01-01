@@ -19,6 +19,11 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 
 ### Retiré
 
+## [1.8.11] - 2027-01-01
+
+### Modifié
+- **Dépendances au 1er janvier** : Composer : league/commonmark 2.13.2 et openspout 4.33.3, qui borne le temps pris par un format de cellule mal formé dans un tableur ; PHP_CodeSniffer 3.13.7 pour l'analyse. npm, sous l'outillage de construction et d'analyse : minimatch 11.0.33, @isaacs/nonrecursive-glob-match 1.1.15, electron-to-chromium 1.5.518 et node-releases 2.0.72 ; le contenu des actifs construits ne change pas. Images et actions étaient déjà à leur dernière version. Les blocages sont ceux de la 1.8.7.
+
 ## [1.8.10] - 2026-12-31
 
 ### Modifié
