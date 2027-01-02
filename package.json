@@ -64,6 +64,6 @@
         "glob@11": "^15.0.4"
     },
     "optionalDependencies": {
-        "@rollup/rollup-linux-arm64-gnu": "^4.71.1"
+        "@rollup/rollup-linux-arm64-gnu": "^5.2.1"
     }
 }
