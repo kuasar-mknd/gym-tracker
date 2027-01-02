@@ -19,6 +19,11 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/spec/v2.0.0
 
 ### Retiré
 
+## [1.8.12] - 2027-01-02
+
+### Modifié
+- **Dépendances au 2 janvier** : Vue 3.5.49 et Chart.js 4.6.5, des versions de correctifs, entrent dans les actifs livrés. Composer : Horizon 5.53.0, dont le tableau de bord change d'aspect et qui oublie le minuteur d'un job remis en file, et league/commonmark 2.13.3 ; Telescope 5.30.0, Boost 2.11.3 et PHP CS Fixer 3.96.2 pour le développement. npm, sous l'outillage : browserslist 4.30.1, baseline-browser-mapping 2.11.47, enhanced-resolve 5.28.0, glob 15.0.21, lru-cache 11.6.9 et entities 9.0.1. Sail : Mailpit 1.35.2. Les autres images et les actions étaient déjà à leur dernière version. Les blocages sont ceux de la 1.8.7.
+
 ## [1.8.11] - 2027-01-01
 
 ### Modifié
